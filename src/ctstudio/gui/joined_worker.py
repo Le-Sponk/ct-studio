@@ -6,6 +6,11 @@ thread has ended (joined): a window never deletes or waits on a thread still run
 thread that cannot start delivers that failure at once, so its owner is never left busy.
 Each start has a serial: ``shutdown`` drops a result still on its way, and the worker can
 start again afterwards (a refused window close keeps using it).
+
+Shared with the other background work (Deep Clean #1 g): ``guarded`` is the job body of the
+pages that keep a ``QThreadPool`` (it waits for its jobs when the page is deleted, and the
+Tools page lets a newer check overlap an older one); ``may_have_started`` and
+``start_pending`` are the thread-start checks of the build and launch controllers.
 """
 
 from __future__ import annotations
@@ -16,6 +21,44 @@ from collections.abc import Callable
 from typing import cast
 
 from PySide6.QtCore import QObject, Signal
+
+
+def guarded(
+    work: Callable[[], object],
+    *,
+    logger: logging.Logger,
+    failure: str,
+    expected: tuple[type[Exception], ...] = (),
+) -> object:
+    """``work()``'s result, or the exception it raised. An unexpected one is logged with its
+    trace as ``failure``; an ``expected`` one (a message for the user) is not."""
+    try:
+        return work()
+    except expected as exc:
+        return exc
+    except Exception as exc:  # any failure must reach the window, not end the thread
+        logger.exception(
+            failure, stacklevel=2
+        )  # names the calling job (a page's or JoinedWorker's)
+        return exc
+
+
+def may_have_started(thread: threading.Thread) -> bool:
+    """After ``start()`` raised: may the thread still run (so it must be kept and waited for)?
+
+    Supported CPython 3.12/3.13 enumerate() snapshots active AND pending-bootstrap threads
+    under its registry lock. Inspect ident afterwards: a worker that exited before that
+    snapshot still retains its ident. Reversing this order can miss it. A pending registry
+    entry is ambiguous even if native creation was interrupted: retain ownership rather than
+    assume a bounded wait proves no native worker exists.
+    """
+    return thread in threading.enumerate() or thread.ident is not None
+
+
+def start_pending(thread: threading.Thread) -> bool:
+    """Registered but not yet running: CPython lists a thread before its bootstrap makes
+    ``join`` legal. Never wait on (or let go of) such a thread; ask again later."""
+    return not thread.is_alive() and thread in threading.enumerate()
 
 
 class _Relay(QObject):
@@ -54,15 +97,9 @@ class JoinedWorker:
         serial = self._serial
 
         def job() -> None:
-            result: object
-            try:
-                result = work()
-            except expected as exc:
-                result = exc
-            except Exception as exc:  # any failure must reach the window, not end the thread
-                logger.exception(failure)
-                result = exc
-            relay.done.emit((serial, result))
+            relay.done.emit(
+                (serial, guarded(work, logger=logger, failure=failure, expected=expected))
+            )
 
         thread = threading.Thread(target=job, name=self.name, daemon=True)
         self._thread = thread

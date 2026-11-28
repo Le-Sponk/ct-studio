@@ -35,6 +35,7 @@ from ctstudio.core.tools.saved_editors import EditorChoice
 from ctstudio.gui.blender_launch import BlenderLaunchService
 from ctstudio.gui.editor_launch import EditorLaunchService, PreparedEditors
 from ctstudio.gui.folder_reveal import FolderRevealService
+from ctstudio.gui.joined_worker import may_have_started, start_pending
 from ctstudio.gui.project_details import DetailsSnapshot, ProjectDetailsService
 
 _LOG = logging.getLogger(__name__)
@@ -239,8 +240,7 @@ class LaunchController(QObject):
         try:
             thread.start()
         except BaseException as exc:  # start can be interrupted after native creation
-            if thread in threading.enumerate() or thread.ident is not None:
-                # Enumeration must precede ident: pending bootstrap has no ident yet.
+            if may_have_started(thread):
                 self._start_error = exc
             else:
                 self._start_failed(context, exc)
@@ -266,11 +266,8 @@ class LaunchController(QObject):
         """Wait up to ``timeout`` s; True when no worker is left (its result is then dropped)."""
         thread = self._thread
         if thread is not None:
-            # A busy callback can run before start(); native bootstrap can also be
-            # in threading's registry before its acknowledgement makes join legal.
-            if not thread.is_alive() and thread in threading.enumerate():
-                return False
-            if thread.ident is None:
+            # A busy callback can run before start(); its bootstrap can also be pending.
+            if start_pending(thread) or thread.ident is None:
                 return False
             thread.join(timeout)
             if thread.is_alive():

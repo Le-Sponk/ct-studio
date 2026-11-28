@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 from pathlib import Path
 
 import pytest
@@ -124,6 +125,28 @@ def test_an_unexpected_error_is_shown_too(
         page.recheck(force=True)
     assert "could not check the tools" in label(page, "settingsProblem").text().lower()
     assert button(page, "recheckButton").isEnabled()
+
+
+def test_only_an_unexpected_failure_is_logged_as_a_fault(
+    qtbot: QtBot,
+    doctor: FakeDoctor,
+    settings_file: Path,
+    opened: list[str],
+    chosen: list[Path | None],
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """A message for the user (CTStudioError) is shown, not logged; anything else is both."""
+    page = make_page(qtbot, doctor, settings_file, opened, chosen)
+    with caplog.at_level(logging.ERROR, logger="ctstudio"):
+        doctor.error = CTStudioError("The tool check stopped.", hint="Try Re-check again.")
+        with qtbot.waitSignal(page.checked, timeout=WAIT):
+            page.recheck(force=True)
+        assert [r.getMessage() for r in caplog.records] == []
+        doctor.error = RuntimeError("boom")
+        with qtbot.waitSignal(page.checked, timeout=WAIT):
+            page.recheck(force=True)
+    assert [r.getMessage() for r in caplog.records] == ["The tool check failed"]
+    assert "could not check the tools" in label(page, "settingsProblem").text().lower()
 
 
 # --- in the main window -------------------------------------------------------------------------

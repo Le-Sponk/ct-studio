@@ -33,6 +33,7 @@ from PySide6.QtWidgets import (
 from ctstudio.core.errors import CTStudioError
 from ctstudio.core.tools.doctor import STATUS_LABELS, ToolCheck, found_how
 from ctstudio.core.tools.registry import TOOL_BY_ID
+from ctstudio.gui.joined_worker import guarded
 from ctstudio.gui.services import ToolsResult, ToolsService
 from ctstudio.gui.views.plain import busy_bar, plain_label
 from ctstudio.gui.views.wrap_text import breakable
@@ -242,15 +243,12 @@ class ToolsPage(QWidget):
         service = self.service
 
         def job() -> None:
-            payload: ToolsResult | _Failed
-            try:
-                payload = work()
-            except CTStudioError as exc:
-                payload = _Failed(exc, service.configured())
-            except Exception as exc:  # any failure must reach the page, not die here
-                _LOG.exception("The tool check failed")
-                payload = _Failed(exc, service.configured())
-            relay.done.emit(generation, payload)
+            result = guarded(
+                work, logger=_LOG, failure="The tool check failed", expected=(CTStudioError,)
+            )
+            if isinstance(result, Exception):
+                result = _Failed(result, service.configured())
+            relay.done.emit(generation, result)
 
         self._update()
         self.pool.start(job)

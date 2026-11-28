@@ -23,6 +23,7 @@ from PySide6.QtCore import QObject, QThreadPool, Signal
 from PySide6.QtWidgets import QComboBox, QLabel, QVBoxLayout, QWidget
 
 from ctstudio.core.project.settings import SettingsError
+from ctstudio.gui.joined_worker import guarded
 from ctstudio.gui.views.plain import busy_bar, plain_label
 from ctstudio.gui.views.wrap_text import breakable
 
@@ -159,15 +160,10 @@ class MachineChoiceSection(QWidget):
         self._start(lambda: _Result({name: save()}, saved=name), saving=True)
 
     def _start(self, work: Callable[[], _Result], *, saving: bool = False) -> None:
-        relay, subject = self._relay, self._texts.subject
+        relay, failure = self._relay, f"Reading or saving {self._texts.subject} failed"
 
         def job() -> None:
-            try:
-                payload: object = work()
-            except Exception as exc:  # any failure must reach the section, not die here
-                _LOG.exception("Reading or saving %s failed", subject)
-                payload = exc
-            relay.done.emit(payload)
+            relay.done.emit(guarded(work, logger=_LOG, failure=failure))
 
         self._running, self._saving = True, saving
         self.note.clear()

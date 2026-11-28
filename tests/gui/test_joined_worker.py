@@ -14,7 +14,8 @@ from pytestqt.qtbot import QtBot
 from waits import settled
 
 from ctstudio.core.errors import CTStudioError
-from ctstudio.gui.joined_worker import JoinedWorker
+from ctstudio.gui import joined_worker
+from ctstudio.gui.joined_worker import JoinedWorker, guarded, may_have_started, start_pending
 
 pytestmark = [pytest.mark.gui, pytest.mark.timeout(60)]
 _LOG = logging.getLogger("ctstudio.test.joined_worker")
@@ -150,3 +151,69 @@ def test_a_result_still_on_its_way_at_shutdown_is_dropped(qtbot: QtBot) -> None:
     QCoreApplication.sendPostedEvents()
     assert seen.payloads == ["new"], "a result from before the shutdown was delivered"
     assert not job.busy
+
+
+# --- the primitives shared with the pool pages and the build and launch controllers (g) ---
+
+
+def test_guarded_returns_the_result_or_the_exception(caplog: pytest.LogCaptureFixture) -> None:
+    def broken() -> NoReturn:
+        raise RuntimeError("disk gone")
+
+    def refused() -> NoReturn:
+        raise CTStudioError("No.")
+
+    with caplog.at_level(logging.ERROR, logger=_LOG.name):
+        assert guarded(lambda: 3, logger=_LOG, failure="f") == 3
+        assert isinstance(
+            guarded(refused, logger=_LOG, failure="f", expected=(CTStudioError,)), CTStudioError
+        )
+        assert caplog.records == []
+        assert isinstance(guarded(broken, logger=_LOG, failure="it broke"), RuntimeError)
+    assert [r.getMessage() for r in caplog.records] == ["it broke"]
+    assert caplog.records[0].exc_info is not None
+    # The record points at the job that failed, not at the shared helper.
+    assert caplog.records[0].funcName == "test_guarded_returns_the_result_or_the_exception"
+
+
+def _ended() -> threading.Thread:
+    thread = threading.Thread(target=lambda: None, name=NAME)
+    thread.start()
+    thread.join()
+    return thread
+
+
+def test_a_thread_that_never_started_is_neither_running_nor_pending() -> None:
+    thread = threading.Thread(target=lambda: None, name=NAME)
+    assert not may_have_started(thread) and not start_pending(thread)
+
+
+def test_a_thread_that_ran_may_have_started_and_is_not_pending() -> None:
+    thread = _ended()
+    assert may_have_started(thread) and not start_pending(thread)
+
+
+def test_a_registered_thread_still_bootstrapping_counts_as_started_and_pending(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """CPython lists a thread before it runs (no ident yet): keep it, and do not join it."""
+    thread = threading.Thread(target=lambda: None, name=NAME)
+    real = threading.enumerate
+
+    def listed() -> list[threading.Thread]:
+        return [*real(), thread]
+
+    monkeypatch.setattr(joined_worker.threading, "enumerate", listed)
+    assert thread.ident is None
+    assert may_have_started(thread) and start_pending(thread)
+
+
+def test_a_running_thread_is_not_pending() -> None:
+    gate = threading.Event()
+    thread = threading.Thread(target=gate.wait, args=(5,), name=NAME)
+    thread.start()
+    try:
+        assert may_have_started(thread) and not start_pending(thread)
+    finally:
+        gate.set()
+        thread.join()

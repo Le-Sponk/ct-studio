@@ -81,6 +81,7 @@ not on whole packages, and each change is its own tested commit:
 | d | `gui/views/plain.py`: `plain_label` (plain text, wrapped; `fill`, `selectable`) and `busy_bar` (`slim`) replace the same 4–8 setup lines in 17 view files | −43 in 18 files (3,925 → 3,882) |
 | e | The offscreen font loader leaves `MainWindow` for `gui/offscreen_font.py`: `run_gui` calls it before the window (smoke frames), a GUI-test fixture once per test; the last two hand-built labels use `plain_label` | +9 in 5 files (920 → 929; `main_window.py` 397 → 372) |
 | f | Five copies of "run one job on a thread, hand the result back after the thread ended" (welcome page, build settings, project details, new-project wizard, status checker) become `gui/joined_worker.py`; a thread that cannot start now reports in the status checker (it stayed busy for good), the wizard and the welcome page (the error escaped; the page stayed busy) | −63 in the 5 users (1,195 → 1,132), +93 for the shared helper with its docs |
+| g | The three `QThreadPool` pages (Tools, Editors, machine choice) keep their pool (it waits for its jobs when the page is deleted; Tools lets a newer check overlap an older one, which a one-job worker would change) but share the worker's job body `guarded`; the build and launch controllers share its thread-start checks `may_have_started` and `start_pending` (the part of f's plan left for g) | −24 in the 5 users (1,569 → 1,545), +35 in `joined_worker.py` (93 → 128, mostly the checks' docs) |
 
 Kept on purpose (audit list C): the tool adapters; schema fields; `Project.lock_owner`
 (set from the lock on open and read by nobody yet; one line that says who holds a read-only
@@ -146,3 +147,15 @@ exact Check on Windows and Ubuntu):
   reported first, "busy" announced too early, the welcome start failure lost). Delta review:
   all four findings fixed; one gap closed (busy must stay on during `updated` while a re-run
   is queued: a test and a 15th mutant, round 9, caught).
+- f `0427f17`: gate 5635/10/178 (an earlier gate failed on the welcome page's early "busy").
+- g: 8 mutants, all caught (`guarded` logging an expected failure or none, each half of
+  `may_have_started` and `start_pending`, the Tools page logging user messages or passing a
+  bare exception). New tests: the three primitives in `test_joined_worker.py` (including a
+  thread registered but not yet running) and Tools-page logging. Related suites: 818 passed.
+  Review NEEDS_REVISION (equivalent at every site; keeping the pools judged right): the two
+  retyped log messages (Editors, machine choice) were not pinned; caplog tests added (they
+  pass on the old code too), and `guarded` logs with `stacklevel=2` so a record names the
+  failing job (3 more mutants, all caught; the build-steps read-failure test moved to its own
+  file to keep `test_build_jobs.py` within 400 lines). Two older launch test gaps went to
+  Phase 13 (P13-T06). f `0427f17` Check: Windows 140951191708 (5630/15), Ubuntu
+  140951191908 (5631/14).

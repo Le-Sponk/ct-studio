@@ -32,6 +32,7 @@ from ctstudio.core.project.manifest import Manifest
 from ctstudio.core.project.project import Project
 from ctstudio.core.project.settings import BUILD_IGNORED, SettingsError, UserSettings
 from ctstudio.core.tools.process import CancelToken
+from ctstudio.gui.joined_worker import may_have_started, start_pending
 
 _LOG = logging.getLogger(__name__)
 THREAD_NAME = "ctstudio-build"
@@ -128,7 +129,7 @@ class BuildController(QObject):
         try:
             thread.start()
         except BaseException as exc:
-            if _may_have_started(thread):
+            if may_have_started(thread):
                 # Cancellation and ownership include native bootstrap before ident is set.
                 self._start_error = exc
                 self.cancel()
@@ -150,9 +151,7 @@ class BuildController(QObject):
         self.cancel()
         thread = self._thread
         if thread is not None:
-            if not thread.is_alive() and thread in threading.enumerate():
-                # CPython registers startup before bootstrap permits join(). Never wait
-                # indefinitely or release a native worker whose start is still pending.
+            if start_pending(thread):
                 return False
             thread.join(timeout)
             if thread.is_alive():
@@ -191,18 +190,6 @@ class BuildController(QObject):
             self.failed.emit(error)
         else:
             self.finished.emit(summary)
-
-
-def _may_have_started(thread: threading.Thread) -> bool:
-    """Include pending native startup, using only public threading APIs.
-
-    Supported CPython 3.12/3.13 enumerate() snapshots active AND pending-bootstrap
-    threads under its registry lock. Inspect ident afterwards: a worker that exited
-    before that snapshot still retains its ident. Reversing this order can miss it.
-    A pending registry entry is ambiguous even if native creation was interrupted:
-    retain ownership rather than assume a bounded wait proves no native worker exists.
-    """
-    return thread in threading.enumerate() or thread.ident is not None
 
 
 @dataclass(frozen=True)

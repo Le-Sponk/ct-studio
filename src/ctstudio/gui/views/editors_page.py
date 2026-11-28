@@ -39,6 +39,7 @@ from ctstudio.core.project.settings import SettingsError
 from ctstudio.core.tools.registry import TOOL_BY_ID
 from ctstudio.core.tools.spec import CustomTool
 from ctstudio.gui.editor_settings import KIND_LABELS, KINDS, EditorKinds, EditorPreferencesService
+from ctstudio.gui.joined_worker import guarded
 from ctstudio.gui.views.custom_tool_dialog import CustomToolDialog
 from ctstudio.gui.views.editors_parts import (
     EnterList,
@@ -273,12 +274,9 @@ class EditorsPage(QWidget):
         relay = self._relay
 
         def job() -> None:
-            try:
-                payload: object = work()
-            except Exception as exc:  # any failure must reach the page, not die here
-                _LOG.exception("Reading or saving editor choices failed")
-                payload = exc
-            relay.done.emit(payload)
+            relay.done.emit(
+                guarded(work, logger=_LOG, failure="Reading or saving editor choices failed")
+            )
 
         # The window's own focus widget: right even while the add/edit dialog is in front.
         # Qt returns None when nothing in the window has had the focus (the stubs omit it).

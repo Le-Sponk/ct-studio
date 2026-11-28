@@ -65,6 +65,10 @@ refuses (a launch or the watcher will not stop), the window stays open but
 `WelcomePage._stopped` stays set, so New, Open and the recent list do nothing until restart.
 Older than Deep Clean #1 and rare (needs a stuck service); give the page a resume on refusal
 (or stop it last) with a test that refuses the close and then opens a project.
+Also (Deep Clean #1 g review, older test gaps): `LaunchController.shutdown`'s
+`or thread.ident is None` (a busy callback calling shutdown before `start()`) and its
+`start` call to `may_have_started` with a thread registered but not yet running have no
+launch-level test; the shared primitives are unit-tested. Add both launch tests.
 ### [ ] P13-T07 — Security review
 Subprocess argument handling, manifest path traversal, hook script execution consent, download
 verification, no secrets in logs/diagnostics.

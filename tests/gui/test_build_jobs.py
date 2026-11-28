@@ -382,19 +382,3 @@ def test_the_service_reads_fresh_and_skips_an_unchanged_save(tmp_path: Path) -> 
     before = sorted(p.name for p in path.parent.iterdir())
     assert service.save(7) == 7
     assert sorted(p.name for p in path.parent.iterdir()) == before, "an unchanged save wrote"
-
-
-def test_a_read_that_fails_unexpectedly_leaves_the_choice_off(qtbot: QtBot) -> None:
-    held = HeldJobs()
-    held.load_error = RuntimeError("synthetic read failure")
-    with page_with(qtbot, held=held) as (page, _held, _services):
-        banner = page.jobs.banner.text()
-        assert "Could not read" in banner and "synthetic read failure" in banner, banner
-        assert not page.jobs.combo.isEnabled(), "a choice that was never read is on"
-        page.jobs.combo.activated.emit(2)  # past Qt's own disabling
-        assert settled(qtbot, lambda: not page.jobs.busy)
-        assert held.names() == ["load"], "a pick before any good read was saved"
-        held.load_error = None
-        page.reload()
-        assert settled(qtbot, lambda: not page.jobs.busy and page.jobs.combo.isEnabled())
-        assert page.jobs.banner.isHidden(), "a good reread kept the old error"

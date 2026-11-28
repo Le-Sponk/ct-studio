@@ -5,6 +5,7 @@ Every test drives the real main window and the real settings file (synthetic con
 
 from __future__ import annotations
 
+import logging
 import threading
 
 import pytest
@@ -245,8 +246,9 @@ def _unreadable(*_args: object, **_kwargs: object) -> None:
 
 
 def test_a_failed_first_read_leaves_the_choices_off_until_a_good_read(
-    qtbot: QtBot, monkeypatch: pytest.MonkeyPatch
+    qtbot: QtBot, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
 ) -> None:
+    caplog.set_level(logging.ERROR, logger="ctstudio")
     real_load = settings.load
     monkeypatch.setattr(settings, "load", _unreadable)
     held = HeldPreferences()
@@ -254,6 +256,9 @@ def test_a_failed_first_read_leaves_the_choices_off_until_a_good_read(
         shown = page.banner.text()
         assert page.banner.isVisible(), "the failed read was not shown"
         assert shown == "Could not read or save the editor settings: RuntimeError", shown
+        page_logger = "ctstudio.gui.views.editors_page"  # the welcome page fails its read too
+        faults = [r for r in caplog.records if r.exc_info and r.name == page_logger]
+        assert [r.getMessage() for r in faults] == ["Reading or saving editor choices failed"]
         assert not any(box.isEnabled() for box in page.combos.values()), "editable unread"
         combo(page, ".brres").activated.emit(2)  # past Qt's disabling: still no save
         assert settled(qtbot, lambda: not page.busy)
