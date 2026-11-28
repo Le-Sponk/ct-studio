@@ -86,7 +86,7 @@ def persist_snapshot(
     raw = tomli_w.dumps(manifest_io.as_data(manifest)).encode("utf-8")
     if project.manifest_path.read_bytes() != snapshot.raw:
         raise _conflict(f"The project file changed after loading {what}; nothing was saved.", what)
-    if manifest == snapshot.manifest:
+    if manifest_io.same(manifest, snapshot.manifest):
         return replace(snapshot, backup=None)
     backup = fsutil.replace_with_backup(project.manifest_path, raw, expected=snapshot.raw)
     return DetailsSnapshot(snapshot.root, manifest, raw, backup)
@@ -100,7 +100,7 @@ def _check_editable(project: Project, snapshot: DetailsSnapshot, what: str = "de
         )
     if project.root.resolve() != snapshot.root:
         raise _conflict(f"These {what} belong to a different project folder.", what)
-    if project.manifest != snapshot.manifest:
+    if not manifest_io.same(project.manifest, snapshot.manifest):
         raise _conflict(f"The current project settings changed; its {what} were not saved.", what)
 
 

@@ -159,3 +159,17 @@ exact Check on Windows and Ubuntu):
   file to keep `test_build_jobs.py` within 400 lines). Two older launch test gaps went to
   Phase 13 (P13-T06). f `0427f17` Check: Windows 140951191708 (5630/15), Ubuntu
   140951191908 (5631/14).
+- g `90ec16a`: gate 5641/10/178.
+- h, TD-014 (a behaviour fix, its own commit): `manifest_io.same` treats a NaN kept from the
+  file as equal to any NaN, through nested tables and arrays; the details and
+  build-settings save guard and the Build page's "changed outside" check use it. Before, an
+  unchanged project with a `nan` unknown key could not save Project details or build
+  settings, and the Build page called the file changed outside CT Studio. 7 mutants, all
+  caught (`test_manifest_same.py`, `test_manifest_nan_windows.py`; both fail on the old code).
+  The no-op-save comparison in `persist_snapshot` also uses it; a mutant there would be
+  equivalent (the edited manifest shares the snapshot's NaN objects), so none was kept.
+  Review NEEDS_REVISION: the first rule kept nan and -nan apart, but tomli-w writes every NaN
+  as plain `nan`, so after one save a `-nan` project was refused again; the sign is now
+  ignored (tests: a `-nan` project saving twice, the Build page after such a save, and a pin
+  that tomli-w still drops the sign). g `90ec16a` Check: Windows 141074144079 (5636/15),
+  Ubuntu 141074143742 (5637/14).

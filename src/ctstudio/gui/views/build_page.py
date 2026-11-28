@@ -253,7 +253,7 @@ class BuildPage(QWidget):
                 self.problem.setText("Saved. The next build uses these settings.")
                 self.saved.emit()
             # After publishing a save: only a file that differs from the open project counts.
-            self._outside = payload.manifest != project.manifest
+            self._outside = not manifest_io.same(payload.manifest, project.manifest)
             self._fill(payload)
         else:
             action = "save" if self._saving else "read"

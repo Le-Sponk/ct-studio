@@ -10,6 +10,7 @@ write them (docs/user/PROJECT_FILE.md).
 from __future__ import annotations
 
 import logging
+import math
 import tomllib
 from collections.abc import Mapping
 from dataclasses import fields, is_dataclass
@@ -253,3 +254,33 @@ def as_data(obj: object) -> dict[str, object]:
         elif value is not None:
             out[f.name] = value
     return {**out, **extra}
+
+
+def same(a: m.Manifest, b: m.Manifest) -> bool:
+    """Do two manifests hold the same data? Like ``==``, except that a NaN kept from the file
+    (an unknown key, ``extra``) equals any NaN: TOML allows ``nan``, and two separate reads of
+    one unchanged file would otherwise look different (TD-014). The sign is ignored because a
+    save writes every NaN as plain ``nan`` (tomli-w), so ``-nan`` cannot survive one; an edit
+    made outside CT Studio is still caught by the raw-bytes check. Where a NaN forces the
+    deep comparison, types count (``1`` and ``1.0`` differ: they are written differently)."""
+    return a == b or _same(as_data(a), as_data(b))
+
+
+def _same(x: object, y: object) -> bool:
+    if isinstance(x, float) and isinstance(y, float) and math.isnan(x) and math.isnan(y):
+        return True
+    if type(x) is not type(y):
+        return False
+    if isinstance(x, Mapping):
+        return _same_tables(cast("Mapping[object, object]", x), cast("Mapping[object, object]", y))
+    if isinstance(x, list | tuple):
+        return _same_items(list(cast("list[object]", x)), list(cast("list[object]", y)))
+    return x == y
+
+
+def _same_tables(left: Mapping[object, object], right: Mapping[object, object]) -> bool:
+    return left.keys() == right.keys() and all(_same(left[k], right[k]) for k in left)
+
+
+def _same_items(left: list[object], right: list[object]) -> bool:
+    return len(left) == len(right) and all(_same(i, j) for i, j in zip(left, right, strict=True))

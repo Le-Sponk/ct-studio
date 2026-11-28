@@ -2605,7 +2605,7 @@ RiiStudio" warns before launching on a non-ASCII path (PHASE_02 P2-T05/P2-T08). 
   and version cells are never shortened. With the enlarged font on Linux (DejaVu Sans) the
   "Used for" column gives way by a few pixels; those cells show their whole text as a
   tooltip, which the test also asserts.
-- **TD-008 · Deep Clean #1 · two gate scripts at complexity C.** `scripts/bootstrap_tools.py`
+- **TD-008 · resolved by Deep Clean #1 step b (`d682f5d`).** `scripts/bootstrap_tools.py`
   `unpack` and `scripts/check.py` `run_step` are C(12); xenon only gates `core`. Split them in
   the next Deep Clean. (P2-GATE; pre-existing.)
 
@@ -2635,7 +2635,11 @@ RiiStudio" warns before launching on a non-ASCII path (PHASE_02 P2-T05/P2-T08). 
   The complete 23-test project-lock file passed five consecutive reruns afterward. Measure
   takeover-guard contention and the dead-process test fixture under full-suite load before
   changing the lock algorithm or test bounds. Keep this visible at the Phase 5 review.
-- **TD-014 · Deep Clean #1 · unknown TOML NaN values falsely look like stale state.**
+- **TD-014 · resolved in Deep Clean #1 step h (`manifest_io.same`).** Unknown TOML NaN values
+  falsely looked like stale state; the guards now compare manifests with any NaN equal to
+  any NaN (nested tables and arrays too; the sign is ignored because a save writes every NaN
+  as plain `nan`).
+  Original note:
   P5-T03d review reproduced this in both the new mode service and ProjectDetailsService
   loaded from HEAD: separately parsed NaN values compare unequal, so an otherwise unchanged
   manifest is refused by the live-snapshot guard. It fails closed and retains all disk data;
