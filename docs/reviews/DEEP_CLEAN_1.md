@@ -187,3 +187,25 @@ exact Check on Windows and Ubuntu):
   TD-014 `50aef5c` Check: Windows 141088271458 (5650/15), Ubuntu 141088271279 (5651/14).
   TD-013 review: APPROVE (retry only while the guard is held; a delete that succeeds ends the
   loop, so a lock that went live meanwhile is never deleted).
+  TD-013 `fd6c19a` Check: Windows 141095402170 (5652/15), Ubuntu 141095401960 (5653/14).
+- h, dependencies and docs: `pytest-benchmark` removed (no test used its fixture; the 5
+  benchmarks time themselves and still run with `-m benchmark`); a test now checks that
+  ARCHITECTURE §1 names exactly the pytest plugins `pyproject.toml` installs.
+  ARCHITECTURE.md trimmed from 1,141 to 865 lines: the per-task history notes (86 lines naming
+  task ids) are rewritten as a present-tense description, section numbers kept (tests and code
+  cite them), the §6 manifest sketch and §15 budgets unchanged, future work marked with its
+  phase. Doc errors corrected against the code while doing so: §3 lacked
+  `gui/joined_worker.py`, `gui/offscreen_font.py`, `gui/views/plain.py`, §5 `.ctstudio/lock`;
+  `core/tools/dolphin.py` does not exist yet (Phase 11); the machine settings hold no game
+  files folder and the theme is `colour_scheme`; the `_d` copy is written for test and
+  release builds alike; a Linux `.exe` is refused only when no Wine is set; `[hooks]` and
+  `extra_import_args` are stored but not run yet (Phase 7); the CLI also has `new` and
+  `setup`; modules log with `logging.getLogger(__name__)` (`versions.py`, the one module
+  using the `get_logger` alias, moves over in the consistency step). Dropped: test evidence and
+  measurements (kept in the tests, BENCHMARKS.md and the reviews) and widget internals that
+  their module docstrings already describe.
+  `PHASE_01_skeleton_and_quality.md` still names pytest-benchmark: a historical plan, left as
+  written. Review NEEDS_REVISION (no Must): the Blender launch refusal order, a dropped result's
+  opened project being closed, the outside post-effects folder being watched, no-op mode saves,
+  the runner's cleanup still attempting other saves and a damaged colour setting were restored
+  in the doc.

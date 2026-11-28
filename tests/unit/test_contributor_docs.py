@@ -71,3 +71,23 @@ def test_benchmark_guidance_keeps_the_measured_baseline_without_inventing_linux_
     assert "0.394 s" in text and "200 MiB" in text
     assert "same machine" in text.lower() and "no performance threshold" in text.lower()
     assert "Linux" in text and "timing not recorded" in text
+
+
+def _test_plugins_in_architecture() -> set[str]:
+    row = next(
+        line for line in _text("docs/ARCHITECTURE.md").splitlines() if line.startswith("| Tests |")
+    )
+    named = [part.strip() for part in row.split("|")[2].split(",")]
+    return {name for name in named if name.startswith("pytest-")}
+
+
+def test_the_architecture_names_exactly_the_pytest_plugins_the_project_installs() -> None:
+    """Deep Clean #1: pytest-benchmark was listed and installed but no test used it."""
+    dev = tomllib.loads(_text("pyproject.toml"))["dependency-groups"]["dev"]
+    installed = {re.split(r"[<>=!~; \[]", item, maxsplit=1)[0] for item in dev}
+    assert _test_plugins_in_architecture() == {
+        name for name in installed if name.startswith("pytest-")
+    }
+    assert "pytest-benchmark" not in installed, (
+        "no test uses its fixture; the benchmarks time themselves"
+    )
