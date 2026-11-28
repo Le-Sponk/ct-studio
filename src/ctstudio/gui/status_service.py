@@ -185,4 +185,5 @@ class _Work:
             return None, str(exc)
         except Exception as exc:
             _LOG.exception("Reading the saved check results failed")
-            return None, f"The saved check results could not be read: {exc or type(exc).__name__}"
+            reason = str(exc).rstrip(".") or type(exc).__name__
+            return None, f"The saved check results could not be read: {reason}."

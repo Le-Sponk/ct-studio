@@ -10,7 +10,7 @@ from pathlib import Path
 import pytest
 
 from ctstudio.core.errors import ProjectError
-from ctstudio.core.logging import configure_logging, get_logger
+from ctstudio.core.logging import configure_logging
 
 pytestmark = pytest.mark.timeout(30)
 
@@ -37,7 +37,7 @@ def _lines(path: Path) -> list[dict[str, str]]:
 def test_log_file_in_unicode_path_contains_json_records(tmp_path: Path) -> None:
     directory = tmp_path / "track é logs"
     log_file = configure_logging(log_dir=directory)
-    logger = get_logger("ctstudio.core.test")
+    logger = logging.getLogger("ctstudio.core.test")
     logger.info("Built %s", "course é")
     assert log_file == directory / "ctstudio.log"
     assert log_file.is_file()
@@ -61,7 +61,7 @@ def test_default_log_directory_comes_from_platformdirs(
 
     monkeypatch.setattr(module.platformdirs, "user_log_dir", fake_log_dir)
     log_file = configure_logging()
-    get_logger("ctstudio.core.test").warning("visible")
+    logging.getLogger("ctstudio.core.test").warning("visible")
     assert log_file == tmp_path / "default logs" / "ctstudio.log"
     assert _lines(log_file)[0]["message"] == "visible"
 
@@ -76,7 +76,7 @@ def test_reconfigure_replaces_own_handlers_without_duplicate_console_output(
     try:
         second = configure_logging(log_dir=tmp_path / "second", console=True)
         assert other in root.handlers  # Never tear down handlers installed by the caller.
-        get_logger("ctstudio.core.test").error("failed once")
+        logging.getLogger("ctstudio.core.test").error("failed once")
         assert capsys.readouterr().err.count("failed once") == 1
         assert len(_lines(second)) == 1
         assert _lines(first) == []  # Closed and detached before the new log.
@@ -89,7 +89,7 @@ def test_reconfigure_replaces_own_handlers_without_duplicate_console_output(
 
 def test_rotates_with_complete_json_lines(tmp_path: Path) -> None:
     log_file = configure_logging(log_dir=tmp_path, max_bytes=250, backup_count=1)
-    logger = get_logger("ctstudio.core.test")
+    logger = logging.getLogger("ctstudio.core.test")
     logger.warning("marker-%s", "é" * 160)
     logger.warning("marker-%s", "ß" * 160)
     backup = tmp_path / "ctstudio.log.1"
@@ -105,7 +105,7 @@ def test_multiline_message_and_exception_stay_in_single_json_line(tmp_path: Path
     try:
         raise ValueError("invalid é")
     except ValueError:
-        get_logger("ctstudio.core.test").exception("line one\nline two")
+        logging.getLogger("ctstudio.core.test").exception("line one\nline two")
     records = _lines(log_file)
     assert len(records) == 1
     assert records[0]["message"] == "line one\nline two"
@@ -119,7 +119,3 @@ def test_unwritable_log_location_reports_actionable_error(tmp_path: Path) -> Non
         configure_logging(log_dir=not_a_directory)
     assert "Next: " in str(error.value)
     assert not_a_directory.read_text(encoding="utf-8") == "user work"
-
-
-def test_get_logger_has_no_qt_dependency() -> None:
-    assert get_logger("ctstudio.core.example").name == "ctstudio.core.example"

@@ -201,7 +201,8 @@ exact Check on Windows and Ubuntu):
   release builds alike; a Linux `.exe` is refused only when no Wine is set; `[hooks]` and
   `extra_import_args` are stored but not run yet (Phase 7); the CLI also has `new` and
   `setup`; modules log with `logging.getLogger(__name__)` (`versions.py`, the one module
-  using the `get_logger` alias, moves over in the consistency step). Dropped: test evidence and
+  using the `get_logger` alias, moves over in the consistency step, and the then-unused
+  alias is deleted). Dropped: test evidence and
   measurements (kept in the tests, BENCHMARKS.md and the reviews) and widget internals that
   their module docstrings already describe.
   `PHASE_01_skeleton_and_quality.md` still names pytest-benchmark: a historical plan, left as
@@ -209,3 +210,25 @@ exact Check on Windows and Ubuntu):
   opened project being closed, the outside post-effects folder being watched, no-op mode saves,
   the runner's cleanup still attempting other saves and a damaged colour setting were restored
   in the doc.
+  Docs and dependencies `1e2a5d7` Check: Windows 141104842344 (5653/15), Ubuntu
+  141104842534 (5654/14).
+- h, consistency pass (REVIEW_CHECKLIST §4.4), from a read-only audit of naming, message
+  tone, logging, event names and settings keys. Mostly consistent already: British spelling
+  throughout, every logger named after its module (no `print` outside the CLI), events
+  past-tense, settings keys snake_case, "Could not" (tried and failed) vs "Cannot" (refused up
+  front) used correctly. Fixed: the unreadable-check-results line never fell back to the
+  failure's kind when the failure had no text (`exc or ...` is always the exception) and had
+  no full stop; three messages without a full stop; "directory" (the only one in user text)
+  and "Cannot open" for an attempt that failed; "hash" and "stat" in five file-check messages
+  (a stat failure now reads "Could not read the size and date of …");
+  three hints ending "retry" (29 others say "try again"); `versions.py`, the one module using
+  the `get_logger` alias. Tests: `test_message_wording.py` and an issues-panel case. Logged
+  for Phase 13 (P13-T04): refusals logged as faults in six background jobs, six duplicate
+  reason-text helpers, the newer-version manifest message, "component" vs "part", the
+  remaining "retry", log message style. Left: event and signal names (renaming breaks the
+  JSON event schema or churns tests), load/save outliers (`persist_snapshot`,
+  `read_record`), support-module names in tests, bare `"recent_projects"`/`"tools"` keys.
+  Review NEEDS_REVISION (no Must), fixed: the folder-opener test depended on the computer
+  having a desktop opener; a reason that already ends with a full stop got a second one;
+  "Could not check" was vague; `core/logging.get_logger`, unused once `versions.py` moved,
+  is deleted (vulture at 60 % reported it); the `Path.resolve` patch is scoped to one call.

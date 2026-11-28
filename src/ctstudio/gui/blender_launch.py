@@ -55,6 +55,9 @@ class BlenderLaunchService:
         except (OSError, ValueError, RuntimeError) as exc:
             raise ProjectError(
                 "Could not launch Blender for this project.",
-                hint="Check the source path, read permissions and Blender's Tools settings; retry.",
+                hint=(
+                    "Check the source path, read permissions and Blender's Tools settings, "
+                    "then try again."
+                ),
                 details=str(exc),
             ) from exc

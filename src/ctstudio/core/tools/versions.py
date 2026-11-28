@@ -10,6 +10,7 @@ reinstalled or updated tool is probed again. Failures are reported, never cached
 from __future__ import annotations
 
 import json
+import logging
 import re
 import threading
 from collections.abc import Sequence
@@ -21,7 +22,6 @@ from typing import Literal, cast
 from ctstudio.core import platform as ct_platform
 from ctstudio.core.errors import CTStudioError, ToolTimedOut
 from ctstudio.core.fsutil import atomic_write_text
-from ctstudio.core.logging import get_logger
 from ctstudio.core.tools.discovery import ToolLocation
 from ctstudio.core.tools.process import run
 from ctstudio.core.tools.spec import ToolSpec
@@ -31,7 +31,7 @@ Outcome = Literal["probed", "cached", "unprobed", "unrecognised", "timeout", "fa
 PROBE_TIMEOUT_SECONDS = 10.0
 MAX_PARALLEL_PROBES = 8
 CACHE_FORMAT = 1
-_LOG = get_logger(__name__)
+_LOG = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)

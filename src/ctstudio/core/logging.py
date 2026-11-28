@@ -33,11 +33,6 @@ class _JSONLineFormatter(logging.Formatter):
         return json.dumps(payload, ensure_ascii=False)
 
 
-def get_logger(name: str) -> logging.Logger:
-    """Return a named logger; call ``configure_logging`` once at application start."""
-    return logging.getLogger(name)
-
-
 def configure_logging(
     *,
     log_dir: Path | None = None,

@@ -58,7 +58,7 @@ def open_folder(folder: Path) -> OpenedFolder:
         folder = folder.resolve()
         if not folder.is_dir():
             raise ProjectError(
-                f"Cannot open folder: {folder} is not an existing directory.",
+                f"Cannot open folder: {folder} is not an existing folder.",
                 hint="Choose an existing folder; generate missing outputs first if needed.",
             )
         exe, watch = _opener()
@@ -68,6 +68,6 @@ def open_folder(folder: Path) -> OpenedFolder:
         raise
     except (OSError, ValueError, RuntimeError) as exc:
         raise ProjectError(
-            f"Cannot open folder {folder}: {exc}",
+            f"Could not open folder {folder}: {str(exc).rstrip('.')}.",
             hint="Check the folder's permissions and desktop folder opener, then try again.",
         ) from exc

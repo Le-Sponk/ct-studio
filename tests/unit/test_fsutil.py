@@ -181,7 +181,7 @@ def test_fingerprint_rejects_file_changed_during_hash(
         return digest
 
     monkeypatch.setattr(fsutil, "hash_file", change_during_read)
-    with pytest.raises(ProjectError, match="changed while hashing"):
+    with pytest.raises(ProjectError, match="changed while CT Studio was reading it"):
         _ = fingerprint.digest
 
 

@@ -218,7 +218,7 @@ def _argv(cmd: Sequence[str | Path]) -> list[str]:
 def _require_folder(cwd: Path) -> None:
     if not cwd.is_dir():
         raise ProjectError(
-            f"The working folder does not exist: {cwd}",
+            f"The working folder does not exist: {cwd}.",
             hint="Choose an existing folder and try again.",
         )
 

@@ -17,6 +17,26 @@ Open/close project 20×, run 10 builds, toggle preview: RSS, thread count, GL ob
 ### [ ] P13-T04 — Code health sweep
 vulture, radon/xenon, pylint duplicate-code, coverage gaps in core (< 85 % modules), remove speculative
 abstractions and dead feature flags, merge duplicate helpers, delete stale docs.
+From the Deep Clean #1 consistency audit (docs/reviews/DEEP_CLEAN_1.md):
+- Six background jobs log ordinary refusals (`CTStudioError`: read-only, damaged settings,
+  "already has a project") at ERROR with a traceback; only `new_project` and `tools_page`
+  pass `expected=(CTStudioError,)`. Pass it at `build_page`, `project_details`,
+  `machine_choice`, `editors_page`, `status_service` and `welcome_page` (whose jobs catch
+  everything themselves, so its `failure` text is never used), with tests that a refusal is
+  not logged and a fault still is.
+- Six near-identical "exception to reason text" helpers (`assign_text`, `dashboard_reconcile`,
+  `launch_text`, `build_controls`, `build_page`, `editors_parts`) treat `OSError`
+  differently: merge them into one.
+- A newer-version `ctstudio.toml` reads "Invalid value at 'schema_version'" with the hint
+  "Correct the value" while its reason says "Update CT Studio": let `ManifestError` take a
+  hint.
+- User text says both "component" and "part" (`gui/services.py` 193 vs 206, 224): pick one.
+- "retry" left in `core/errors.py` (the `BuildError` hint), `views/build_controls.py`
+  (pinned by two tests) and `views/project_details.py` ("Close and reopen to retry."): say
+  "try again". Unreadable check results are worded two ways
+  (`validation/report.py`, `status_service.py`).
+- Log messages: core uses lowercase fragments, gui full sentences (some pinned by caplog
+  tests): settle on sentences.
 ### [ ] P13-T05 — Dependency & size audit
 Remove unused dependencies; check licences; package size budget; exclude unused Qt plugins/translations.
 ### [ ] P13-T06 — Robustness

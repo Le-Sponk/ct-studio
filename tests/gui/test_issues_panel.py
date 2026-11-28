@@ -108,6 +108,23 @@ def test_the_report_is_read_off_the_ui_thread(qtbot: QtBot, tmp_path: Path) -> N
         assert services.shutdown(10)
 
 
+def test_a_read_failure_without_a_message_names_the_kind_of_failure(tmp_path: Path) -> None:
+    """An exception with no text still explains itself (its class name), as a sentence."""
+    from ctstudio.core.components.status import ComponentStatus
+    from ctstudio.gui.status_service import _Work  # pyright: ignore[reportPrivateUsage]
+
+    def loader(_root: Path) -> IssueReport | None:
+        raise PermissionError
+
+    def no_statuses(_project: object, _tools: object) -> dict[str, ComponentStatus]:
+        return {}
+
+    work = _Work(1, evaluate=no_statuses, find_tools=no_tools, load_issues=loader)
+    issues, problem = work._issues(tmp_path)  # pyright: ignore[reportPrivateUsage]
+    assert issues is None
+    assert problem == "The saved check results could not be read: PermissionError."
+
+
 def test_an_unexpected_read_failure_is_explained_and_statuses_still_show(
     qtbot: QtBot, tmp_path: Path
 ) -> None:
@@ -131,7 +148,7 @@ def test_an_unexpected_read_failure_is_explained_and_statuses_still_show(
         page.set_project(project)
         qtbot.waitUntil(lambda: not page.busy and not services.status.busy)
         assert page.issues.summary.text() == (
-            "The saved check results could not be read: locked by another program"
+            "The saved check results could not be read: locked by another program."
         )
         assert page.cards["kcl"].summary.text() == "No collision file yet."
     finally:

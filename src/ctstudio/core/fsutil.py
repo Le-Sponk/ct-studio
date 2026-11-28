@@ -26,7 +26,7 @@ def ensure_inside(root: Path, path: Path) -> Path:
         path = path.resolve()
     except (OSError, RuntimeError) as exc:
         raise ProjectError(
-            "Could not resolve project path.",
+            "Could not find the project path.",
             hint="Check the path for broken or looping symlinks, then try again.",
             details=str(exc),
         ) from exc
@@ -152,7 +152,7 @@ def hash_file(path: Path) -> str:
                 digest.update(chunk)
     except OSError as exc:
         raise ProjectError(
-            f"Could not hash {path.name}.",
+            f"Could not read {path.name}.",
             hint="Check that the file exists and is readable, then try again.",
             details=f"path={path}; error={exc}",
         ) from exc
@@ -166,13 +166,13 @@ def _cached_digest(path: Path, size: int, mtime_ns: int) -> str:
         stat = path.stat()
     except OSError as exc:
         raise ProjectError(
-            f"Could not stat {path.name} after hashing.",
+            f"Could not read the size and date of {path.name} after reading it.",
             hint="Check the file and try again.",
             details=f"path={path}; error={exc}",
         ) from exc
     if (stat.st_size, stat.st_mtime_ns) != (size, mtime_ns):
         raise ProjectError(
-            f"{path.name} changed while hashing.",
+            f"{path.name} changed while CT Studio was reading it.",
             hint="Wait for the edit to finish and try again.",
         )
     return digest
@@ -194,7 +194,7 @@ class Fingerprint:
             stat = path.stat()
         except (OSError, RuntimeError) as exc:
             raise ProjectError(
-                f"Could not stat {path.name}.",
+                f"Could not read the size and date of {path.name}.",
                 hint="Check that the file exists and is readable, then try again.",
                 details=f"path={path}; error={exc}",
             ) from exc

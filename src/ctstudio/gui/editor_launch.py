@@ -71,7 +71,7 @@ class EditorLaunchService:
         except (OSError, ValueError, RuntimeError) as error:
             raise ProjectError(
                 "Could not inspect editor choices.",
-                hint="Check document, tool and settings paths and permissions, then retry.",
+                hint="Check document, tool and settings paths and permissions, then try again.",
                 details=str(error),
             ) from error
 

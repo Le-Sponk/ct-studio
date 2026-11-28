@@ -149,7 +149,7 @@ def test_a_file_changing_while_it_is_hashed_reads_as_changed(
     fsutil._cached_digest.cache_clear()
 
     def busy(path: Path) -> str:
-        raise ProjectError(f"{path.name} changed while hashing.")
+        raise ProjectError(f"{path.name} changed while CT Studio was reading it.")
 
     monkeypatch.setattr(fsutil, "hash_file", busy)
     assert rec.compare(out) == "changed"
