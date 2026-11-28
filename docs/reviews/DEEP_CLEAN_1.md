@@ -173,3 +173,17 @@ exact Check on Windows and Ubuntu):
   ignored (tests: a `-nan` project saving twice, the Build page after such a save, and a pin
   that tomli-w still drops the sign). g `90ec16a` Check: Windows 141074144079 (5636/15),
   Ubuntu 141074143742 (5637/14).
+- TD-014 `50aef5c`: gate 5655/10/178 (a first gate failed once on the build-log layout test's
+  fixed 12 s wait under load; it passed 3/3 alone and the next gate; logged as a flake).
+- h, TD-013 (a behaviour fix, its own commit), measured before changing anything: a scratch
+  probe raced 8 openers on a stale lock 300 times under load (8 CPU-busy and 8
+  process-spawning helpers). 7 of 600 rounds had no winner, all for one reason: the takeover's
+  delete of the stale lock failed with a Windows sharing violation (WinError 32) while a rival
+  opener was reading the file, so every opener ended read-only. Reused dead-process ids
+  (about 60 per 300 rounds) were never alive at the race. Fix: the takeover retries that
+  delete for up to 0.1 s (20 × 5 ms), then gives up read-only as before; 0 of 600 rounds
+  afterwards. 3 mutants, all caught (no retry, one try short, no pause; a redundant re-raise
+  on the last try was removed instead of kept).
+  TD-014 `50aef5c` Check: Windows 141088271458 (5650/15), Ubuntu 141088271279 (5651/14).
+  TD-013 review: APPROVE (retry only while the guard is held; a delete that succeeds ends the
+  loop, so a lock that went live meanwhile is never deleted).

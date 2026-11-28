@@ -28,6 +28,8 @@ from uuid import uuid4
 
 LOCK_NAME = "lock"
 DAMAGED_GRACE_S = 30.0
+UNLINK_TRIES = 20  # x UNLINK_PAUSE_S: up to 0.1 s for a rival opener's read to end
+UNLINK_PAUSE_S = 0.005
 _OPENING = "another CT Studio is opening this project"
 
 if sys.platform == "win32":
@@ -146,12 +148,26 @@ def _take_over(path: Path) -> LockResult:
         owner = _parse(text)
         if not _stale(path, text, owner):  # another opener got there first
             return _held_by(owner)
-        path.unlink(missing_ok=True)
+        _unlink_stale(path)
         return LockResult(_create(path), took_over_from=owner)
     except OSError:  # a fresh opener created the lock between unlink and create
         return LockResult(None, reason=_OPENING)
     finally:
         _remove(guard)
+
+
+def _unlink_stale(path: Path) -> None:
+    """Delete the stale lock. On Windows another opener reading it at that instant blocks the
+    delete (a sharing violation, ``PermissionError``) for a moment: try again briefly, else
+    give up like any other failure (read-only: another CT Studio is opening it). TD-013."""
+    for _attempt in range(UNLINK_TRIES):
+        try:
+            path.unlink(missing_ok=True)
+        except PermissionError:
+            time.sleep(UNLINK_PAUSE_S)
+        else:
+            return
+    # Still blocked: creating the new lock then fails (the old one exists), so read-only.
 
 
 def _takeover_guard(guard: Path) -> bool:

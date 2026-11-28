@@ -2629,7 +2629,12 @@ RiiStudio" warns before launching on a non-ASCII path (PHASE_02 P2-T05/P2-T08). 
   imports `cli.doctor` and so `core.tools.doctor`; `importlib.metadata` for `__version__`
   ~70 ms), ~75 ms work. The 300 ms exit limit is for evaluation (~70 ms, met). Import each
   subcommand module lazily from `COMMANDS` and read the version only for `--version`.
-- **TD-013 · Deep Clean #1 · stale-lock takeover concurrency test intermittently has no winner.**
+- **TD-013 · resolved in Deep Clean #1 step h (`lock._unlink_stale`).** Measured with a
+  scratch probe (8 openers racing on a stale lock, 300 rounds, 8 busy and 8 process-spawning
+  helpers): 7 of 600 rounds had no winner, every one because the takeover's delete of the
+  old lock hit a Windows sharing violation (WinError 32) while a rival opener was reading
+  it; dead-process ids were reused (~60 per 300) but never alive at the race. The takeover
+  now retries the delete for up to 0.1 s; 0 of 600 rounds afterwards. Original note:
   During P5-T03c's pre-commit fast gate on Windows, all eight openers returned read-only in
   `test_openers_racing_to_take_over_a_stale_lock_get_exactly_one_lock`; no lock code changed.
   The complete 23-test project-lock file passed five consecutive reruns afterward. Measure

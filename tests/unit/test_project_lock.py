@@ -236,6 +236,56 @@ def test_a_takeover_never_deletes_a_lock_that_became_live_meanwhile(
     assert json.loads(_lock_file(root).read_text(encoding="utf-8"))["token"] == "rival"  # noqa: S105 - a lock id
 
 
+class _ReadByARival:
+    """``Path.unlink`` of the lock fails like a Windows sharing violation ``fails`` times."""
+
+    def __init__(self, monkeypatch: pytest.MonkeyPatch, fails: int) -> None:
+        self.fails, self.calls = fails, 0
+        self.pauses: list[float] = []
+        real = Path.unlink
+
+        def unlink(path: Path, missing_ok: bool = False) -> None:  # becomes a Path method
+            if path.name == "lock":
+                self.calls += 1
+                if self.calls <= self.fails:
+                    raise PermissionError(13, "The process cannot access the file")
+            real(path, missing_ok=missing_ok)
+
+        monkeypatch.setattr(Path, "unlink", unlink)
+        monkeypatch.setattr(lock_module.time, "sleep", self.pauses.append)
+
+
+def test_a_takeover_waits_out_a_rival_reading_the_stale_lock(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """TD-013: a rival's read blocked the delete on Windows, and then nobody got the lock."""
+    root = _root(tmp_path)
+    _write_lock(root, _dead_pid(), socket.gethostname())
+    rival = _ReadByARival(monkeypatch, fails=3)
+    result = acquire(root)
+    assert result.held is not None and result.took_over_from is not None
+    assert rival.calls == 4
+    assert rival.pauses == [lock_module.UNLINK_PAUSE_S] * 3, (
+        "retried without letting the rival finish"
+    )
+    assert not (root / ".ctstudio" / "lock.takeover").exists()
+
+
+def test_a_delete_that_stays_blocked_gives_up_read_only_after_a_bounded_wait(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    root = _root(tmp_path)
+    _write_lock(root, _dead_pid(), socket.gethostname())
+    rival = _ReadByARival(monkeypatch, fails=10_000)
+    result = acquire(root)
+    assert result.held is None and result.reason == "another CT Studio is opening this project"
+    assert rival.calls == lock_module.UNLINK_TRIES
+    assert sum(rival.pauses) <= 0.2, "an opener waited too long for a blocked delete"
+    assert rival.pauses == [lock_module.UNLINK_PAUSE_S] * lock_module.UNLINK_TRIES
+    assert json.loads(_lock_file(root).read_text(encoding="utf-8"))["token"] == "theirs"  # noqa: S105
+    assert not (root / ".ctstudio" / "lock.takeover").exists()
+
+
 def test_a_takeover_guard_left_by_a_crash_is_cleared_once_old(tmp_path: Path) -> None:
     root = _root(tmp_path)
     _write_lock(root, _dead_pid(), socket.gethostname())
