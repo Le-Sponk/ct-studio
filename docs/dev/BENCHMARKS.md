@@ -124,6 +124,30 @@
   The full-cap heartbeat regression requires yielding between native batches and no one-second
   gap. It is a responsiveness guard, not a cross-machine throughput benchmark.
 
+## Deep Clean #1 — after (Windows)
+
+- Command: `uv run pytest -m benchmark -q -s` (4 runs), commit `7294f79`, same workstation as
+  P4-T08 (Ryzen 7 4800H, Windows 11 Pro, Python 3.12.14), Windows Defender real-time
+  protection on. Freshly written synthetic files (OS cache). These are the new baselines;
+  `docs/reviews/DEEP_CLEAN_1.md` compares them with the figures at `phase-05-done`.
+
+| What | Runs | Limit |
+|---|---|---|
+| Typical track, first test build | 0.77–0.83 s | < 10 s |
+| Same, rebuild with nothing changed, in-process | 56–62 ms | < 1 s |
+| Same, as a whole `ctstudio build` process | 574–590 ms | < 1 s |
+| One 100 MiB part: copied into the stage / unchanged next build | 0.50–0.56 s / 17–19 ms | — / < 1 s |
+| Cache key, 1,000 × 4 KiB inputs, cold / warm | 6.75–7.27 s / 255–265 ms | — / < 1 s |
+| `hash_file` 200 MiB | 0.409–0.422 s | — |
+| Status, 20 parts, cold / warm | 104–110 ms / 10.6–13.3 ms | 300 / 30 ms |
+
+- The cold cache key is dominated by the antivirus scanning 1,000 freshly written files on
+  first open (Deep Clean #1 measured 7.4 s for plain Python opening them), not by CT Studio.
+- Start-up: `python -X importtime -c "import ctstudio.gui.app"` 513–517 ms cumulative (two
+  warm runs; 615 ms for the first, cold run); `importlib.metadata` is no longer imported.
+  `python -m ctstudio --version` 400–437 ms per process, of which a bare Python start is
+  104–109 ms.
+
 ## Reproducing and comparing a baseline
 
 Run the command above from the repo root with `uv sync --locked` first. The test writes a fresh

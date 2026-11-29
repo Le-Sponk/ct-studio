@@ -24,6 +24,12 @@ From the Deep Clean #1 consistency audit (docs/reviews/DEEP_CLEAN_1.md):
   `machine_choice`, `editors_page`, `status_service` and `welcome_page` (whose jobs catch
   everything themselves, so its `failure` text is never used), with tests that a refusal is
   not logged and a fault still is.
+- `gui/editor_settings.py` coverage 54 % (gui bar 60 %): its job runs on a `QThreadPool`
+  thread coverage.py does not trace; enable thread tracing for pools or measure it another
+  way.
+- pylint duplicate-code after Deep Clean #1: `dashboard_editors`/`dashboard_outside` and
+  `editors_page`/`tools_page` (6-line row and job wiring): merge if a shared helper stays
+  simpler than the copies.
 - Six near-identical "exception to reason text" helpers (`assign_text`, `dashboard_reconcile`,
   `launch_text`, `build_controls`, `build_page`, `editors_parts`) treat `OSError`
   differently: merge them into one.

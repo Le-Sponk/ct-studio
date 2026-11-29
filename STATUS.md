@@ -4,15 +4,28 @@
 > and to answer "Needs human" items. Keep entries short; link to files/commits for detail.
 
 **Current phase:** 5 — GUI dashboard (P5 gate passed, tag `phase-05-done`; HC1 pending)
-**Next task:** P5-HC1 — Human checkpoint 1 (owner); agent: P5-DEEPCLEAN
+**Next task:** P5-HC1 — Human checkpoint 1 (owner)
 **Name:** CT Studio · package/CLI `ctstudio` · project data `.ctstudio/` (ADR-015)
-**Last green commit:** `ed47f48` (P5-GATE fixes, exact Check, Windows + Ubuntu)
+**Last green commit:** `7294f79` (Deep Clean #1 consistency pass, exact Check, Windows +
+Ubuntu)
 
 ## In progress
 - P5-HC1 — Human checkpoint 1 (owner, on the Mint host): see "Needs human — BLOCKING".
-  Unblocked meanwhile: P5-DEEPCLEAN (Deep Clean #1).
 
 ## Done (newest first)
+- 2026-11-29 `P5-DEEPCLEAN` Deep Clean #1 (docs/reviews/DEEP_CLEAN_1.md; tag
+  `deepclean-1-done`): measurements at `phase-05-done`, then eight steps, each its own tested
+  commit with scratch mutants, an independent review, a local gate and exact Check: a
+  settings/doctor/Wine duplicates (`36ddcb3`), b complexity and TD-008 (`d682f5d`), c lazy
+  version read at start-up (`04cb3b1`; wait repair `83f6c4e`), d plain-label and busy
+  helpers (`9aba151`), e the
+  offscreen font out of MainWindow (`bfb536e`), f one joined-worker helper (`0427f17`), g the
+  pool pages and controllers share it (`90ec16a`), h TD-014 NaN manifests (`50aef5c`),
+  TD-013 stale-lock takeover on Windows (`fd6c19a`), pytest-benchmark dropped and
+  ARCHITECTURE.md trimmed 1,141 → 865 lines (`1e2a5d7`), a consistency pass (`7294f79`), new
+  baselines. Behaviour fixes on the way: wizard plain labels (`09c6a2e`), "&" in labels
+  (`699e76d`). Start-up `import ctstudio.gui.app` 708 → 513–517 ms; nothing slower.
+  Larger consistency items → P13-T04.
 - 2026-11-27 `P5-GATE` Phase 5 review (fixes `ed47f48`; tag `phase-05-done`): fresh-context
   review of `6ca155c` (docs/reviews/PHASE_05_REVIEW.md, brief PHASE_05_BRIEF.md). Must fix: a
   GUI test flake from three bounded-wait copies (5/10 s) → one `tests/gui/waits.py` (20 s

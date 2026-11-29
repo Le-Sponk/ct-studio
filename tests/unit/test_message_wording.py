@@ -93,7 +93,7 @@ def test_file_checks_avoid_hash_and_stat(tmp_path: Path, monkeypatch: pytest.Mon
     assert refused.user_message == "Could not find the project path."
 
 
-def test_a_file_gone_after_reading_says_check(
+def test_a_file_gone_after_reading_names_size_and_date(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     path = tmp_path / "part.szs"
@@ -120,7 +120,7 @@ def _strings(path: Path) -> list[str]:
 
 
 def test_hints_say_try_again_not_retry() -> None:
-    ending = re.compile(r"[;,] (then )?retry\.")
+    ending = re.compile(r"[;,] (then )?retry\.|again, then try again")
     found = [
         f"{path.relative_to(SRC)}: {text!r}"
         for path in SRC.rglob("*.py")

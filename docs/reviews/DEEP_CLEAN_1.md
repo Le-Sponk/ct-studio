@@ -6,7 +6,8 @@ the figures below are copied from them.
 
 ## 1. Measurements (before)
 
-**Size.** `src/ctstudio`: 22,391 lines (core 11,725, gui 9,686, cli 888, `__main__` 85). No file
+**Size.** `src/ctstudio`: 22,391 lines (core 11,725, gui 9,686, cli 888, `__main__` 85,
+`__init__` 7). No file
 over 400 lines (largest: `views/component_card.py` 400, `views/dashboard.py` 397,
 `tools/rszst_setup.py` 396, `tools/process.py` 393, `gui/main_window.py` 389); no function over
 60 lines (largest: `tools/process.py` `run` 59, `views/build_log.py` `__init__` 57).
@@ -232,3 +233,58 @@ exact Check on Windows and Ubuntu):
   having a desktop opener; a reason that already ends with a full stop got a second one;
   "Could not check" was vague; `core/logging.get_logger`, unused once `versions.py` moved,
   is deleted (vulture at 60 % reported it); the `Path.resolve` patch is scoped to one call.
+  Consistency `7294f79`: gate 5665/10/178 (a first gate failed once on the Blender launch
+  process test, a Windows sharing violation reading the stand-in's receipt; it passed 6/6
+  alone and the next gate; logged as a flake). Check: Windows 141158815990 (5660/15), Ubuntu
+  141158815796 (5661/14).
+
+## 3. Results (after)
+
+At `7294f79`, same workstation and commands as section 1 (benchmarks 4 runs; new baselines
+in docs/dev/BENCHMARKS.md):
+
+| What | Before (`phase-05-done`) | After |
+|---|---|---|
+| Typical track, first test build | 0.80–0.86 s | 0.77–0.83 s |
+| Same, no-change rebuild in-process | 57–63 ms | 56–62 ms |
+| Same, whole `ctstudio build` process | 615–641 ms | 574–590 ms |
+| 100 MiB part staged / unchanged | 0.55–0.83 s / 18–23 ms | 0.50–0.56 s / 17–19 ms |
+| Cache key, 1,000 × 4 KiB inputs, cold / warm | 7.6–8.3 s / 275–355 ms | 6.75–7.27 s / 255–265 ms |
+| `hash_file` 200 MiB | 0.43–0.46 s | 0.41–0.42 s |
+| Status, 20 parts, cold / warm | 109–119 ms / 10.5–16 ms | 104–110 ms / 10.6–13.3 ms |
+| `import ctstudio.gui.app` | 708 ms | 513–517 ms |
+
+No figure got slower (REVIEW_CHECKLIST's 10 % rule). Start-up is the real gain (step c:
+`importlib.metadata` gone, 142 ms; `gui.main_window` 313 → 241–249 ms, `gui.appearance`
+138 → 73 ms, `core.project.settings` 119 → 56 ms); the whole build process gains from it.
+The rest is within run-to-run noise.
+Top 15 imports after (cumulative ms, run 3): `gui.app` 513, `gui.main_window` 241,
+`gui.services` 132, `PySide6.QtCore` 116, `PySide6` 100, `shiboken6` 98, `Shiboken` 73,
+`gui.appearance` 73, `shibokensupport` signature loader 62, `core.project.settings` 56,
+`gui.build_controller` 40, `core.tools.doctor` 40, `core.build.project_build` 28,
+`gui.views.dashboard` 27, `core.project.project` 26. PySide6 itself is about 100 ms of it;
+further trimming is P13-T02.
+
+Code: `src/ctstudio` 22,412 lines (core 11,707, gui 9,697, cli 878, `__main__` 102,
+`__init__` 28 with step c's version accessor), 21 more than before: two new shared modules
+(`joined_worker.py`, `offscreen_font.py`; step d's `views/plain.py` is inside its net −43)
+and the TD-013/TD-014 fixes against the deletions. The 5 % target was not reachable
+package-wide (≈ 1 % removable, section 2); on the files each step touched, a removed 12 % and
+f 5 % (in the five users, before the shared helper), d 1 % and g 2 %, while b (complexity
+splits) and e (the font loader's own module) grew. No file over 400 lines, no function over
+60, no block worse than B;
+xenon still ranks the same three GUI modules B (every block B or better; the module rule
+gates `core/` only). Vulture at 60 %: 64 hits, section 1's 63 plus the module
+`__getattr__` in `ctstudio/__init__.py` (step c's PEP 562 hook, a false positive).
+pylint duplicate-code: the four pairs of section 1 are gone; five new 6-line pairs, each
+kept: `build_controller`/`launch_controller` (two: the start-up race logic kept on purpose,
+section 2), `joined_worker`/`watchdog` (a thread start: the watchdog must not depend on the
+worker it watches), `dashboard_editors`/`dashboard_outside` and `editors_page`/`tools_page`
+(similar row and job wiring) → P13-T04 with the other duplicate helpers.
+Coverage: `gui/editor_settings.py` is still 54 % (70 statements, 32 missed, from the 103
+tests that use it): step g kept the Editors page's `QThreadPool`, whose job thread
+coverage.py does not trace, so the gui 60 % bar is still missed by this one module.
+The code runs and is asserted by those tests; tracing pool threads (or moving the job) is
+logged to P13-T04. Tech debt resolved:
+TD-008, TD-013, TD-014. Logged for Phase 13 (P13-T04, P13-T06): the consistency items and
+the launch-controller test gaps. Tag `deepclean-1-done` follows green exact Check.

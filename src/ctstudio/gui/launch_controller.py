@@ -362,7 +362,7 @@ class _Work:
         if document is None:  # an untyped caller; never fall through to another action
             raise ProjectError(
                 "No document was given to the editor request.",
-                hint="Choose the file to open again, then try again.",
+                hint="Choose the file to open, then try again.",
             )
         if context.choice is None:
             return self.editors.prepare(context.project, document)
