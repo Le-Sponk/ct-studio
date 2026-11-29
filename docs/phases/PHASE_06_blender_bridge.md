@@ -32,6 +32,35 @@ warnings, timings, Blender version, add-on commit). On failure: write `error.jso
 inside Blender (it is bundled with Blender); otherwise a compact binary fallback.
 **Acceptance:** integration test on the fixture produces all files; schema documented in
 `docs/dev/BRIDGE.md`; job/manifest schema unit tests on the core side.
+Split (2026-11-29, more than one session; each sub-task its own tested commit). The field
+list in `docs/dev/BRIDGE.md` (T01a) replaces the one above.
+
+#### [ ] P6-T01a — Job, manifest and error schemas (core side)
+Typed, versioned `job.json` / `export_manifest.json` / `error.json` in `core/bridge/`: write a
+job, read a manifest or an error, refuse unknown versions and damaged files with typed errors.
+Field list in `docs/dev/BRIDGE.md`. No Blender yet.
+**Acceptance:** unit tests for round trips, version refusal and each damaged-file case.
+
+#### [ ] P6-T01b — `run_job.py` inside Blender
+`blender_bridge/run_job.py` (+ `exporters.py`, stdlib + bpy only): read the job, stage the add-on
+under an importable name, call `export_kcl` / `export_collada` / `export_minimap_brres` (and
+`export_scene.objkcl` through `bpy.ops`) with a `report` collector, write the manifest from the
+returned dictionaries (never stdout), or `error.json` and a non-zero exit.
+**Acceptance:** integration test on the fixture `.blend` writes every requested export and a
+manifest that the T01a reader accepts; a deliberately failing export writes `error.json`.
+
+#### [ ] P6-T01c — Launching a job from core
+`core/bridge/run.py`: write the job, start headless Blender through `core/tools/blender.py` with
+`.tools/wiimms-szs-tools/bin` and `.tools/abmatt/bin` first on `PATH`, return the typed manifest
+or the typed error (exit codes and missing files included).
+**Acceptance:** unit tests with a fake Blender for success, `error.json`, a crash with no
+result file and a damaged manifest; integration test end to end on the fixture.
+
+#### [ ] P6-T01d — Preview mesh
+`blender_bridge/preview_mesh.py`: `preview_mesh.npz` (positions, normals, uvs, material ids) with
+Blender's bundled numpy, or the documented compact binary fallback; listed in the manifest.
+**Acceptance:** integration test reads the file back with numpy and checks its shapes against
+the manifest's triangle count; unit test for the fallback format.
 
 ### [ ] P6-T02 — Collection mapping & conventions
 Detect on project creation: collections named like Course/KCL/Collision/Skybox/Minimap

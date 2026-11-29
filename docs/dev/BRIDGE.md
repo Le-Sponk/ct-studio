@@ -1,0 +1,100 @@
+# Blender bridge files
+
+Phase 6 runs headless Blender once per build to export everything the build needs
+(ARCHITECTURE §12). CT Studio and the script running inside Blender talk only through three
+JSON files in one output folder (the project's `.ctstudio/exports/`):
+
+| File | Written by | Read by |
+|---|---|---|
+| `job.json` | CT Studio (`core/bridge/job.py`) | `run_job.py` inside Blender |
+| `export_manifest.json` | `run_job.py`, when every export succeeded | CT Studio (`core/bridge/result.py`) |
+| `error.json` | `run_job.py`, when the run stopped | CT Studio (`core/bridge/result.py`) |
+
+A run writes exactly one of the last two, and writing a job first deletes both result files
+of the previous run, so a crash that writes neither is never mistaken for an old success.
+Stdout is never parsed: it is kept only for the log.
+
+## Common rules
+
+- UTF-8 JSON, one object per file, written atomically. NaN, infinity and numbers too large
+  for a float (`1e999`, a 400-digit whole number) are refused both when writing and when
+  reading.
+- Every file starts with `"schema"` (`ctstudio-bridge-job`, `ctstudio-bridge-manifest`,
+  `ctstudio-bridge-error`) and `"version"` (format number, currently **1**). A reader refuses
+  another schema and any version it does not know, newer ones included, instead of guessing.
+  A new optional field does not need a new version; removing or changing a field does.
+- Lists may be left out (they read as empty); so may `null` fields marked optional below.
+- A damaged file raises `BridgeFileError` naming the file and the first bad field, for
+  example `'exports[1].triangles' must be a whole number of 0 or more`.
+- File names (exports, textures, the preview) are plain names inside the output folder: no
+  folder, drive, control or wildcard characters (`<>"|?*`), not starting with a dot
+  (Wiimm's tools skip dot-names) or a space, not ending in a dot or a space (Windows drops a
+  trailing one), not a Windows device name (`CON`, `NUL`, `COM1`, `CONIN$`, …); an export's
+  name ends in its kind's extension.
+
+## `job.json`
+
+| Field | Type | Meaning |
+|---|---|---|
+| `blend` | text | absolute path of the `.blend` (Blender opens it from the command line) |
+| `out_dir` | text | absolute path of the output folder |
+| `addon_dir` | text | absolute path of the pinned add-on (`vendor/blender-mkw-utilities`) |
+| `addon_commit` | text, not blank | its commit, copied into the manifest (the add-on's own version number does not change between commits) |
+| `preview` | true/false | also write `preview_mesh.npz` (P6-T01d) |
+| `exports` | list, at least one | the exports, in order |
+| `exports[].kind` | `kcl`, `dae`, `obj` or `minimap` | add-on exporter: `export_kcl`, `export_collada`, `export_scene.objkcl`, `export_minimap_brres` |
+| `exports[].file` | text | output file name: `.kcl`, `.dae`, `.obj`, `.brres` (any letter case); unique ignoring case |
+| `exports[].collection` | text or null | export only this Blender collection's mesh objects; null exports the whole scene |
+| `exports[].options` | object | the add-on's own option names and values (true/false, number, text), for example `{"kclExportUnBeanCorner": "LOWER"}` |
+
+The bridge sets the output path and what is exported, so `filepath` and the add-on's
+selection and collection switches (`kclExportSelection`, `daeExportSelection`,
+`daeExportCollection`, `exportSelection`, `exportCollection`, `use_selection`) are refused in
+`options`. `run_job.py` makes a collection export by selecting that collection's mesh
+objects and turning on the exporter's selection switch (the KCL exporter has no collection
+switch). Other names are not checked by CT Studio: the script inside Blender compares them
+with the pinned add-on's option dataclasses (`KclExportOptions`, `ColladaExportOptions`,
+`MinimapExportOptions`) or, for `obj`, the properties of the `export_scene.objkcl` operator,
+and refuses unknown ones, so the list cannot go stale. Tuple options (`kclEncodeScale`,
+`kclEncodeShift`, `kclEncodeRotate`, `kclEncodeTranslate`, `kclSetKCL_MAX`,
+`kclSetKCL_MIN`) are not supported in format 1.
+
+`JobError` is raised before anything is written when CT Studio builds a job the bridge would
+refuse.
+
+## `export_manifest.json`
+
+| Field | Type | Meaning |
+|---|---|---|
+| `blender_version` | text | for example `5.2.2` |
+| `addon_version` | text | from the add-on's `bl_info` |
+| `addon_commit` | text | copied from the job |
+| `preview` | plain file name or null | the preview mesh (P6-T01d), when the job asked for it |
+| `seconds` | number ≥ 0 | the whole run inside Blender |
+| `warnings` | list of text | warnings not tied to one export |
+| `exports` | list | one entry per finished export, in job order |
+| `exports[].kind`, `exports[].file` | as in the job | |
+| `exports[].objects`, `exports[].triangles` | whole numbers ≥ 0 | from the add-on's result; for `obj` (an operator with no result dictionary), counted by `run_job.py` |
+| `exports[].seconds` | number ≥ 0 | that export alone |
+| `exports[].skipped_objects` | list of text | objects the exporter left out |
+| `exports[].textures` | list of plain file names | texture files written next to a `.dae` |
+| `exports[].extent` | three numbers or null | size of the exported objects' bounding box per axis, in game units (`kclExportScale` applied; KCL only). The add-on can give a value that is not finite (no bounding box, or a zero or negative scale); `run_job.py` writes null |
+| `exports[].method` | text or null | how the file was written: `builtin` or `fbx_converter` (Collada and minimap) |
+| `exports[].warnings` | list of text | the add-on's warning reports for that export |
+
+The fields mirror the add-on's result dictionaries (`_normalise_export_result`), so
+`run_job.py` copies them rather than reading Blender's report text. Not in format 1:
+materials, object names and skip reasons (ARCHITECTURE §12 lists them; the add-on does not
+return them). They can be added later as optional lists without a new format version.
+
+## `error.json`
+
+| Field | Type | Meaning |
+|---|---|---|
+| `stage` | `job`, `addon`, `blend`, `export` or `preview` | where the run stopped: reading the job, registering the add-on, opening the `.blend`, one export, writing the preview |
+| `kind` | export kind or null | which export failed; given exactly when `stage` is `export` |
+| `message` | text | one plain sentence |
+| `details` | text, optional | traceback or tool output, for "Copy details" |
+| `reports` | list of text | the add-on's own error reports |
+
+Translating a failure into Issues for the user is P6-T04.

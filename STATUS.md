@@ -4,13 +4,17 @@
 > and to answer "Needs human" items. Keep entries short; link to files/commits for detail.
 
 **Current phase:** 5 — GUI dashboard (P5 gate passed, tag `phase-05-done`; HC1 pending)
-**Next task:** P5-HC1 — Human checkpoint 1 (owner)
+**Next task:** P5-HC1 — Human checkpoint 1 (owner); agent: P6-T01a
 **Name:** CT Studio · package/CLI `ctstudio` · project data `.ctstudio/` (ADR-015)
 **Last green commit:** `7294f79` (Deep Clean #1 consistency pass, exact Check, Windows +
 Ubuntu)
 
 ## In progress
 - P5-HC1 — Human checkpoint 1 (owner, on the Mint host): see "Needs human — BLOCKING".
+- P6-T01a — Bridge job, manifest and error schemas (core side). Steps: read SPIKES §S2 and
+  the add-on's result dictionaries; tests first for the three files; `core/bridge/` dataclasses
+  with JSON read/write and typed refusals; `docs/dev/BRIDGE.md`. Risk: fixing fields before
+  T01b runs them in Blender; versioned so T01b can extend.
 
 ## Done (newest first)
 - 2026-11-29 `P5-DEEPCLEAN` Deep Clean #1 (docs/reviews/DEEP_CLEAN_1.md; tag
@@ -1922,6 +1926,10 @@ Ubuntu)
   Xvfb, no Python 3.12 yet. [ENVIRONMENT.md](docs/dev/ENVIRONMENT.md) — commit b69cc17
 
 ## Plan changes
+- 2026-11-29 P6-T01 split into T01a-T01d (schemas, run_job inside Blender, launching from
+  core, preview mesh): one session each (216 → 219 planned tasks). Format 1 of the bridge
+  files leaves out materials, object names and skip reasons (ARCHITECTURE §12): the add-on
+  does not return them; they can be added later as optional fields.
 - 2026-11-26 Owner answered D1-D5: D1 pin a build bar to the window bottom (T10b); D2 one
   line shortened in the middle, full path on hover and Copy, the started notice relative to
   the project (T10c); D3 a card's note says only what is new and stays until that card

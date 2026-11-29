@@ -59,6 +59,7 @@ src/ctstudio/
                  rszst_install.py rszst_setup.py rszst_wine.py wine.py abmatt.py
                  abmatt_edit.py blender.py riistudio.py editors.py custom_editors.py
                  saved_editors.py folders.py             # planned: dolphin.py (Phase 11)
+    bridge/      files.py job.py result.py     # Blender bridge files (docs/dev/BRIDGE.md)
     formats/     magic.py                      # planned: kcl.py kmp.py read-only parsers
     validation/  issues.py wszst_check.py report.py issue_parts.py   # planned: kmp_rules.py
     (planned: pipelines/ auto-mode stages, textures/)
@@ -780,7 +781,9 @@ exits non-zero with a structured error JSON on failure. It also writes `preview_
 points confirmed by **spike S2**: the operators `kcl.export`, `export.autodesk_dae`,
 `export_scene.objkcl` and `export.minimap` all work headlessly; tools reach the add-on through
 `PATH` (see TOOLS.md / SPIKES.md §S2). Optional (Phase 14): a live link panel in the add-on
-("Export to CT Studio", auto-export on save). Today `core/tools/blender.py` is the typed
+("Export to CT Studio", auto-export on save). The three files and their fields are in
+`docs/dev/BRIDGE.md` (`core/bridge/`: typed, versioned, damaged files refused with
+`BridgeFileError`). Today `core/tools/blender.py` is the typed
 adapter for headless scripts, and the GUI only opens the `.blend` in Blender (§10).
 
 ## 13. Preview
