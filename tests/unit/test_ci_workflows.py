@@ -60,6 +60,8 @@ def test_nightly_integration_bootstraps_real_tools_and_explains_every_skip() -> 
         "scripts/tool_paths.py",
         # P2-GATE Should fix 2: code the real-tool tests exercise, so a change runs them.
         "src/ctstudio/core/tools/**",
+        "src/ctstudio/core/bridge/**",  # P6-T01c: the bridge runs in real Blender there
+        "src/ctstudio/blender_bridge/**",
         "src/ctstudio/core/errors.py",
         "src/ctstudio/cli/**",
         "tests/integration/**",

@@ -155,3 +155,25 @@ Exit code 0 with the manifest; 3 with `error.json`; 2 when the script was not gi
 one path to a file named `job.json` (nothing written). Any other exit (Blender could
 not open the `.blend`, the script crashed before writing) leaves neither file, which
 is why writing a job deletes both first.
+
+## Launching a job from core (`core/bridge/run.py`)
+
+`run_job(job, executable=, tool_dirs=, timeout=600, cancel=, log_path=, on_line=)` writes
+`job.json`, runs `run_job.py` on the job's `.blend` through `core/tools/blender.py`, and reads
+the result:
+
+| Run | Result |
+|---|---|
+| exit 0, readable manifest | the `ExportManifest` |
+| exit 0, manifest missing or damaged | `BridgeRunError` (`failure` None, `exit_code` 0) |
+| exit 3, readable `error.json` | `BridgeRunError` with `failure` = the `BridgeFailure`; its message is the failure's own sentence, its hint depends on the stage, `details` holds its traceback and the add-on's reports |
+| exit 3, `error.json` missing or damaged | `BridgeRunError` (`failure` None, `exit_code` 3) |
+| any other exit | the adapter's `BlenderError` (could not open the `.blend`, crash, script not given a job) |
+
+`ToolNotFound`, `ToolTimedOut` and `Cancelled` pass through from the adapter, and a job that
+cannot run raises `JobError` before Blender starts (`ProjectError` when the previous run's
+result file cannot be removed). `tool_dirs` None means
+`bridge_tool_dirs()`: the folders where Wiimm's tools (`wszst`) and ABMatt are found, as doctor
+finds them (a CT Studio setting is not read here; the caller passes its folders). A tool that
+is not found, or not started directly, is left out, and the add-on then names the export
+that needed it.

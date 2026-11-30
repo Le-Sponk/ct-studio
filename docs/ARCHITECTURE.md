@@ -794,8 +794,10 @@ points confirmed by **spike S2**: the operators `kcl.export`, `export.autodesk_d
 `PATH` (see TOOLS.md / SPIKES.md §S2). Optional (Phase 14): a live link panel in the add-on
 ("Export to CT Studio", auto-export on save). The three files and their fields are in
 `docs/dev/BRIDGE.md` (`core/bridge/`: typed, versioned, damaged files refused with
-`BridgeFileError`). Today `core/tools/blender.py` is the typed
-adapter for headless scripts, and the GUI only opens the `.blend` in Blender (§10).
+`BridgeFileError`). `core/bridge/run.py` launches a job: `run_job` returns the
+`ExportManifest` or raises `BridgeRunError` (with the `BridgeFailure` when `error.json` was
+written) or the adapter's own errors. `core/tools/blender.py` is the typed adapter for
+headless scripts; the GUI only opens the `.blend` in Blender so far (§10).
 
 ## 13. Preview
 Phase 9. `QOpenGLWidget` + moderngl. Layers: collision (colour by KCL base type, per-type
