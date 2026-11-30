@@ -53,7 +53,7 @@ manifest that the T01a reader accepts; a deliberately failing export writes `err
 Split (2026-11-30): the bridge logic is ordinary Python tested with a stand-in scene; only a
 thin layer touches `bpy`.
 
-##### [ ] P6-T01b1 — Bridge runner logic
+##### [x] P6-T01b1 — Bridge runner logic
 `blender_bridge/runner.py` (no `bpy`): read the job, check the opened `.blend`, load the
 add-on, refuse unknown option names, run each export through a `Scene` interface, turn the
 add-on's result dictionaries and reports into the manifest, or stop at the first failure with

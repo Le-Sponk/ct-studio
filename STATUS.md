@@ -4,21 +4,29 @@
 > and to answer "Needs human" items. Keep entries short; link to files/commits for detail.
 
 **Current phase:** 5 — GUI dashboard (P5 gate passed, tag `phase-05-done`; HC1 pending)
-**Next task:** P5-HC1 — Human checkpoint 1 (owner); agent: P6-T01b1
+**Next task:** P5-HC1 — Human checkpoint 1 (owner); agent: P6-T01b2
 **Name:** CT Studio · package/CLI `ctstudio` · project data `.ctstudio/` (ADR-015)
-**Last green commit:** `e6716ad` (P6-T01a bridge files, exact Check, Windows + Ubuntu)
+**Last green commit:** `1a5bb7d` (P6-T01b1 bridge runner, exact Check, Windows + Ubuntu)
 
 ## In progress
 - P5-HC1 — Human checkpoint 1 (owner, on the Mint host): see "Needs human — BLOCKING".
-- P6-T01b1 — Bridge runner logic (`blender_bridge/runner.py`, no `bpy`). Steps: a `Scene`
-  interface; read the job and check it belongs to its folder and the opened `.blend`; load the
-  add-on; refuse unknown option names; run each export, building the manifest from the add-on's
-  result dictionaries and reports; stop at the first failure with `error.json`. Probe on the
-  fixture (scratch): the three export functions work headlessly under `--factory-startup`
-  (Blender 5.2.2, Python 3.13, numpy bundled); `export_scene.objkcl` returns only FINISHED
-  and also writes a `.mtl`.
+- P6-T01b2 — Blender scene and entry script. Steps: `blender_bridge/blender_scene.py`
+  implements `Scene` with `bpy` (register the add-on from `addon_dir`, select a collection's
+  meshes, call the three export functions with a report collector that turns Blender's set of
+  report types into one report each, run `export_scene.objkcl` and count its objects and
+  triangles); `run_job.py` puts the source folder on `sys.path` and calls `runner.main`; an
+  integration test on the fixture `.blend` with real Blender 5.2. Probe (scratch): the export
+  functions work headlessly under `--factory-startup`; `objkcl` also writes a `.mtl`.
 
 ## Done (newest first)
+- 2026-11-30 `P6-T01b1` Bridge runner logic (`1a5bb7d`, `blender_bridge/runner.py`, no `bpy`):
+  checks the job, the opened `.blend` and the add-on, runs each export through a `Scene`
+  interface, writes the manifest or stops at the first problem with `error.json` naming the
+  stage; one-sentence messages (a Blender traceback gives the exception's line). New
+  import-linter contract and a subprocess test: importing the runner loads only the standard
+  library and `core.bridge`. 54 unit tests, 100 % branch coverage, 53 mutants caught; review
+  NEEDS_REVISION x3, then APPROVE. Check: Windows 141568276399 (5828/15), Ubuntu 141568275932
+  (5829/14).
 - 2026-11-30 `P6-T01a` Bridge job, manifest and error files, core side (`e6716ad`,
   docs/dev/BRIDGE.md format 1): typed, versioned, damaged or newer files refused naming the
   first bad field; Windows-safe plain file names; a new job deletes the previous results.

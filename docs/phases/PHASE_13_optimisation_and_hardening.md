@@ -95,6 +95,11 @@ Also (Deep Clean #1 g review, older test gaps): `LaunchController.shutdown`'s
 `or thread.ident is None` (a busy callback calling shutdown before `start()`) and its
 `start` call to `may_have_started` with a thread registered but not yet running have no
 launch-level test; the shared primitives are unit-tested. Add both launch tests.
+Also (P6-T01b1 review, optional): the bridge runner's one-sentence rule (`runner._sentence`)
+has no test for a first line with trailing spaces (`"bad.  \nmore"` must give "bad"), and for a
+traceback whose exception message itself runs onto unindented lines it picks the message's last
+line, not the exception line (rare; the full text is in `details`). Add the case and prefer the
+last line that looks like `Name(Error|Exception|Warning): ...`.
 ### [ ] P13-T07 — Security review
 Subprocess argument handling, manifest path traversal, hook script execution consent, download
 verification, no secrets in logs/diagnostics.
