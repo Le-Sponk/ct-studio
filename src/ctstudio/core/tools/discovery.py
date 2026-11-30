@@ -51,8 +51,21 @@ class DiscoveryEnvironment:
         )
 
 
-def _executable(candidate: Path, platform: str) -> bool:
-    return candidate.is_file() and (platform != "linux" or os.access(candidate, os.X_OK))
+def _executable(candidate: Path, platform: str, spec: ToolSpec | None = None) -> bool:
+    """A file this system can start; on Linux, a Windows editor needs no execute bit (HC1).
+
+    Wine starts the ``.exe`` of a GUI editor, and an installer run through Wine (or a copy
+    from a Windows drive) usually leaves that bit off, so asking for it refused real editors.
+    """
+    if not candidate.is_file() or platform != "linux":
+        return candidate.is_file()
+    if spec is not None and _through_wine(spec, candidate, platform):
+        return True
+    return os.access(candidate, os.X_OK)
+
+
+def _through_wine(spec: ToolSpec, path: Path, platform: str) -> bool:
+    return platform == "linux" and spec.kind == "gui" and path.suffix.lower() == ".exe"
 
 
 def _location(
@@ -61,11 +74,7 @@ def _location(
     source: Source,
     platform: str,
 ) -> ToolLocation:
-    launcher: Launcher = (
-        "wine"
-        if platform == "linux" and spec.kind == "gui" and path.suffix.lower() == ".exe"
-        else "direct"
-    )
+    launcher: Launcher = "wine" if _through_wine(spec, path, platform) else "direct"
     return ToolLocation(path.resolve(), None, source, launcher)
 
 
@@ -106,7 +115,7 @@ def _find_in_directories(
     for folder in directories:
         for name in spec.exe_names.get(env.platform, ()):
             candidate = folder / name
-            if _executable(candidate, env.platform):
+            if _executable(candidate, env.platform, spec):
                 return _location(spec, candidate, source, env.platform)
     return None
 
@@ -224,7 +233,7 @@ def _dev_location(
     if root is None:
         return None
     for candidate in _dev_paths(spec, env, root):
-        if _executable(candidate, env.platform):
+        if _executable(candidate, env.platform, spec):
             return _location(spec, candidate, "dev", env.platform)
     return None
 
@@ -240,7 +249,7 @@ def discover(
     """Return the first visible tool, or None when no executable is installed."""
     env = environment if environment is not None else DiscoveryEnvironment.from_system()
     if configured is not None:
-        if not _executable(configured, env.platform):
+        if not _executable(configured, env.platform, spec):
             raise ToolNotFound(
                 f"Configured {spec.name}",
                 hint="Choose an existing executable path in CT Studio settings.",

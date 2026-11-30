@@ -20,7 +20,7 @@ import tempfile
 from pathlib import Path
 
 from ctstudio.core.build.node import BuildContext, Node, NodeResult, Profile, StepFailed
-from ctstudio.core.build.objects import check_objects
+from ctstudio.core.build.objects import HANDOFF, check_objects, write_handoff
 from ctstudio.core.components.state import GENERATED_DIR
 from ctstudio.core.project.manifest import Compression, Manifest
 from ctstudio.core.tools.wiimm import AutoAddLibrary, WiimmError, create_szs, list_files
@@ -51,6 +51,7 @@ def assemble_step(
             _publish(made, outputs)
         finally:
             shutil.rmtree(work, ignore_errors=True)
+        write_handoff(ctx.root, objects)
         extra = ", and the _d copy" if len(outputs) > 1 else ""
         added = ", with auto-add" if objects.library else ""
         ctx.log(f"{szs.name}: {len(staged)} files ({compression} compression{added}){extra}")
@@ -64,7 +65,8 @@ def assemble_step(
     }
     inputs = (stage,) if library is None else (stage, library)
     tools = ("wszst", "wkmpt")
-    return Node("assemble", inputs, outputs, params, tools, frozenset(), 1, run)
+    made = (*outputs, root / HANDOFF)
+    return Node("assemble", inputs, made, params, tools, frozenset(), 2, run)
 
 
 def _staged(stage: Path, szs: Path) -> set[str]:

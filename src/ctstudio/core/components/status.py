@@ -141,7 +141,7 @@ def _judge(
     spec: ComponentSpec, project: ProjectLike, tools: Collection[str], state: ProjectState
 ) -> ComponentStatus:
     if spec.id == "objects":
-        return _objects(project.manifest, tools)
+        return _objects(project.manifest, tools, _own_object_files(project.root))
     if spec.id == "track_info":
         return _track_info(project.manifest)
     table = getattr(project.manifest.components, spec.id)
@@ -274,14 +274,39 @@ def _folder_problem(path: Path, shown: str) -> str | None:
     return None
 
 
-def _objects(manifest: Manifest, tools: Collection[str]) -> ComponentStatus:
+def _objects(manifest: Manifest, tools: Collection[str], own: int) -> ComponentStatus:
+    """Honest about what is known before a build: the build names each object still lacking."""
+    yours = f"{own} file{'s' if own != 1 else ''} of your own in files/objects/"
     if not manifest.build.auto_add:
-        reason = "auto-add is off: objects the course data places must already be in the track"
+        if own:
+            return ComponentStatus(State.READY, (f"{yours}; auto-add is off",))
+        reason = "auto-add is off: put the files of the objects the course places in files/objects/"
         return ComponentStatus(State.WARNING, (reason,))
     if "wszst" not in tools:
         reason = f"needs {TOOL_BY_ID['wszst'].name} to add objects automatically, {_NOT_FOUND}"
         return ComponentStatus(State.WARNING, (reason,))
-    return ComponentStatus(State.READY, ("added automatically while the track is assembled",))
+    library = "added from your auto-add library, if one is set up"
+    if own:
+        return ComponentStatus(State.READY, (f"{yours}; any others are {library}",))
+    return ComponentStatus(
+        State.READY, (f"{library}, or put them in files/objects/; the build names any missing",)
+    )
+
+
+def _own_object_files(root: Path) -> int:
+    folder = root / "files" / "objects"
+    if not folder.is_dir():
+        return 0
+    files = (p.relative_to(folder) for p in folder.rglob("*") if p.is_file())
+    return sum(1 for f in files if _object_file(f.as_posix()))
+
+
+def _object_file(name: str) -> bool:
+    """Not a dot-name, and not a part's own file (the build refuses those)."""
+    lower = name.lower()
+    parts = {out.lower() for spec in COMPONENTS for out in spec.outputs}
+    hidden = any(s.startswith(".") for s in name.split("/"))
+    return not hidden and lower not in parts and not lower.startswith("posteffect/")
 
 
 def _track_info(manifest: Manifest) -> ComponentStatus:

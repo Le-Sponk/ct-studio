@@ -74,7 +74,11 @@ def packed(monkeypatch: pytest.MonkeyPatch) -> list[Path]:
     staged: list[str] = []
 
     def create(stage: Path, dest: Path, **_k: object) -> Path:
-        files = [p.relative_to(stage).as_posix() for p in stage.rglob("*") if p.is_file()]
+        files = [  # wszst skips dot-names, such as stage:objects' record
+            p.relative_to(stage).as_posix()
+            for p in stage.rglob("*")
+            if p.is_file() and not p.name.startswith(".")
+        ]
         staged[:] = files
         dest.write_bytes(b"Yaz0 " + ",".join(sorted(files)).encode())
         made.append(dest)
@@ -106,7 +110,12 @@ def test_every_manual_part_is_staged_then_packed_then_checked(
     root: Path, fake_tools_path: Any, no_settings: None
 ) -> None:
     plan = plan_build(root, all_manual(root), "test")
-    assert [node.id for node in plan.graph.nodes] == [*STAGES, "assemble", "validate"]
+    assert [node.id for node in plan.graph.nodes] == [
+        *STAGES,
+        "stage:objects",
+        "assemble",
+        "validate",
+    ]
     assert plan.request.profile == "test"
     assert set(plan.request.tools) == {"wszst", "wkmpt"}
     assert plan.request.tools["wszst"].path == fake_tools_path.resolve("wszst")
@@ -241,7 +250,7 @@ def test_a_build_runs_and_a_second_one_skips_everything(
     recorder = Recorder()
     first = build_project(plan, recorder, cancel=CancelToken())
     assert first.outcome == "succeeded", first
-    assert first.ran == (*STAGES, "assemble", "validate")
+    assert first.ran == (*STAGES, "stage:objects", "assemble", "validate")
     szs = root / "build" / "castle_course.szs"
     assert packed == [szs.parent / packed[0].parent.name / szs.name]
     assert szs.read_bytes() == (
@@ -252,7 +261,7 @@ def test_a_build_runs_and_a_second_one_skips_everything(
     again = build_project(
         plan_build(root, all_manual(root), "test"), Recorder(), cancel=CancelToken()
     )
-    assert again.ran == () and len(again.skipped) == 8
+    assert again.ran == () and len(again.skipped) == 9
 
 
 def test_force_forgets_what_was_built_before(
@@ -264,10 +273,10 @@ def test_force_forgets_what_was_built_before(
 ) -> None:
     build_project(plan_build(root, all_manual(root), "test"), Recorder(), cancel=CancelToken())
     old = json.loads((root / CACHE_FILE).read_text(encoding="utf-8"))
-    assert set(old["nodes"]) == {*STAGES, "assemble", "validate"}
+    assert set(old["nodes"]) == {*STAGES, "stage:objects", "assemble", "validate"}
     plan = plan_build(root, all_manual(root), "test")
     forced = build_project(plan, Recorder(), cancel=CancelToken(), force=True)
-    assert forced.ran == (*STAGES, "assemble", "validate") and forced.skipped == ()
+    assert forced.ran == (*STAGES, "stage:objects", "assemble", "validate") and forced.skipped == ()
 
 
 def test_force_with_only_forgets_just_that_part(

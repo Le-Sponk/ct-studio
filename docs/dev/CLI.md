@@ -128,9 +128,10 @@ what the check found. Steps whose inputs did not change since the last build are
   3 cancelled.
 
 ```text
-Building Pistë, replacing Mario Circuit (Flower Cup, track 1): test build, 8 steps
+Building Pistë, replacing Mario Circuit (Flower Cup, track 1): test build, 9 steps
   done       Copy Collision (0.02 s)
   unchanged  Copy Course data
+  unchanged  Copy Objects
   done       Pack the track (0.31 s)
              castle_course.szs: 6 files (fast compression), and the _d copy
   done       Check the track (0.12 s)
@@ -139,7 +140,7 @@ Found while building:
   warning  Missing bones 'posLD' and 'posRU' in minimap MDL.
            Open map_model.brres in an editor and fix the reported problem.
 
-Build succeeded: 3 done, 5 unchanged in 0.5 s.
+Build succeeded: 3 done, 6 unchanged in 0.5 s.
 Track: build/castle_course.szs
 Log: .ctstudio/logs/build-2026-11-03T08-11-23.488115Z.log
 ```

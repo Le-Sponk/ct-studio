@@ -22,6 +22,7 @@ from ctstudio.core.build.cache import BuildCache
 from ctstudio.core.build.events import BuildEvent, BuildSummary
 from ctstudio.core.build.graph import BuildGraph, MakePart, from_manifest
 from ctstudio.core.build.node import Node, Profile
+from ctstudio.core.build.object_files import object_files_step
 from ctstudio.core.build.runner import BuildRequest, run_build
 from ctstudio.core.build.stage import manual_parts
 from ctstudio.core.build.validate import validate_step
@@ -67,6 +68,7 @@ def plan_build(
 ) -> BuildPlan:
     """The steps and tools of one build; BuildGraphError / ToolNotFound when it cannot run."""
     finish = (
+        object_files_step(root),
         assemble_step(root, manifest, profile, library),
         validate_step(root, manifest, profile),
     )

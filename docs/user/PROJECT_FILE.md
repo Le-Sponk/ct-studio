@@ -84,6 +84,13 @@ A new project folder contains:
 
 - `ctstudio.toml` — this file.
 - `files/` — files you supply yourself, such as `course.kmp`.
+- `files/objects/` — files for the objects your course data places (trees, cannons, ...),
+  when they are not added from an auto-add library: copy them from the track they come
+  from, keeping their folders (`tree_cannon.brres`, `brasd/tree_cannon/tree_cannon.brasd`,
+  `effect/tree_cannon/...`). Every build puts them into the track. A part's own file
+  (`course.kcl`, `posteffect/...`) does not belong here and stops the build. If the course
+  places an object whose files are in neither place, the build lists it as an error: the
+  game crashes when it loads such a track.
 - `overrides/` — your changes to what CT Studio makes (materials, textures, scripts).
 - `build/` — the finished track files.
 - `.ctstudio/` — CT Studio's own working files. It is safe to delete; CT Studio makes it

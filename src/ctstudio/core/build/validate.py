@@ -3,7 +3,9 @@
 ``wszst analyze --json`` gives an empty ``sha1_<part>`` for each required part the archive
 lacks, KMP or not (measured on 2.42a, TOOLS.md); each becomes one error naming the part.
 ``wszst check`` adds its own findings (from P2-T05a's parser); its "Missing file" lines for
-those same parts appear only when there is a KMP, so they are dropped as duplicates. Test
+those same parts appear only when there is a KMP, so they are dropped as duplicates. The
+assemble step's object findings (``objects.HANDOFF``) join the report, and the "Missing file"
+lines for the object files they name are dropped too: they are already counted there. Test
 builds never fail on findings. A strict build (release by default) fails when there is any
 error, after writing every finding to issues.json.
 """
@@ -16,6 +18,7 @@ from pathlib import Path
 from ctstudio.core import fsutil
 from ctstudio.core.build.assemble import BUILD_DIR
 from ctstudio.core.build.node import BuildContext, Node, NodeResult, Profile, StepFailed
+from ctstudio.core.build.objects import HANDOFF, read_handoff
 from ctstudio.core.components.registry import COMPONENT_BY_ID
 from ctstudio.core.project.manifest import Manifest
 from ctstudio.core.tools.wiimm import analyze, check
@@ -46,21 +49,25 @@ def validate_step(
         path = exe.path if exe else None
         found = analyze(szs, executable=path, cancel=ctx.cancel)
         missing = _missing_parts(found, szs)
+        objects, lacked = read_handoff(ctx.root)  # the build output has them from assemble
         names = {spec.outputs[0] for spec in (COMPONENT_BY_ID[i.component] for i in missing)}
+        names |= lacked
         findings = [
             i
             for i in check(szs, executable=path, cancel=ctx.cancel)
             if not (i.code == "WSZST_MISSING_FILE" and i.file and i.file.as_posix() in names)
         ]
-        issues = (*missing, *findings)
+        own = (*missing, *findings)
+        issues = (*missing, *objects, *findings)
         _write(ctx.root, report, szs, issues)
         errors = sum(1 for i in issues if i.severity == "error")
         ctx.log(f"{szs.name}: {errors} errors, {len(issues) - errors} other findings")
         if strict and errors:
-            raise StepFailed(_stop(szs, errors), also=issues)
-        return NodeResult(issues)
+            raise StepFailed(_stop(szs, errors), also=own)
+        return NodeResult(own)
 
-    return Node("validate", (szs,), (report,), {"strict": strict}, ("wszst",), frozenset(), 1, run)
+    inputs = (szs, root / HANDOFF)
+    return Node("validate", inputs, (report,), {"strict": strict}, ("wszst",), frozenset(), 2, run)
 
 
 def _missing_parts(found: dict[str, object], szs: Path) -> list[Issue]:

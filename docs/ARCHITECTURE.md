@@ -145,6 +145,7 @@ docs/
 MyTrack/
   ctstudio.toml
   files/            # user-supplied manual files (course.kmp, vrcorn_model.brres, …)
+    objects/        # the user's own object files, copied into the stage by stage:objects
   overrides/        # material/texture overrides, captured edits, ABMatt command files, hooks
   build/            # outputs: <slot>.szs, <slot>_d.szs, release/
   .ctstudio/        # app-managed; safe to delete (rebuilt)
@@ -399,14 +400,21 @@ auto/template stages are Phases 6-8.
 - **Objects** (`build/objects.py`): with auto-add on and `auto_add_library` set, the library is
   checked with `wszst autoadd -vv` every assemble and passed as `--auto-add` only when usable;
   the library folder is a step input. `wkmpt` lists the objects the staged KMP places and
-  Wiimm's files for each. One warning (`OBJECTS_*`) per object whose files are in neither the
-  stage nor the usable library, per unknown id, and for an unusable library. Warnings never
-  stop the build.
+  Wiimm's files for each. One error (`OBJECTS_FILES_MISSING`) per object whose files are in
+  neither the stage nor the usable library (the game crashes loading such a track, HC1); a
+  warning per unknown id and for an unusable library. They are also written to
+  `.ctstudio/object_issues.json` (an assemble output, a validate input) for the report.
+- **Own object files** (`build/object_files.py`): `stage:objects` copies every file in
+  `files/objects/` (sub-folders kept, dot-names skipped) into the stage and records what it
+  placed in `stage/.objects.json`, so a file the user removes leaves the stage too. A part's
+  own file there (`course.kcl`, `posteffect/...`) fails the step (`OBJECTS_PART_FILE`).
 - **Validate** (`build/validate.py`): `validate_step(root, manifest, profile, strict=None)`
   reads `build/<slot>.szs` and writes `.ctstudio/issues.json` (`format`, `track`, `issues`;
   project files stored relative). One error (`VALIDATE_PART_MISSING`, with the part's wiki
   link) per required part whose `sha1_*` is empty in `wszst analyze --json`, then `wszst
-  check`'s findings without its duplicate "Missing file" lines for those parts. Test builds
+  check`'s findings without its duplicate "Missing file" lines for those parts. The
+  assemble step's object findings join the file (not the step's own result: the build already
+  listed them), replacing check's "Missing file" lines for the object files they name. Test builds
   never fail on findings. Strict (release by default, or the caller's choice) fails on any
   error with `VALIDATE_STRICT`, reporting every finding (`StepFailed(issue, also=...)`).
 - **Issue report** (`validation/report.py`, `validation/issue_parts.py`; runs no tool):
@@ -420,13 +428,13 @@ auto/template stages are Phases 6-8.
   ("Copy report" Markdown, per part with help page, hint and file as a code span); text is
   escaped and folded to one line so it cannot add headings or lists.
 - **Build a project** (`build/project_build.py`, shared by CLI and GUI): `plan_build(root,
-  manifest, profile, only=, configured=, library=)` gives the steps (stage steps, then
-  assemble and validate; `only=PART` = that part's steps, no packing) and finds every tool
-  they use as doctor does (a path set in CT Studio wins; then PATH, usual folders, a
-  checkout's `.tools/`; only programs started directly). A missing tool raises `ToolNotFound`
-  before anything runs. Cache versions come from the version cache/probe (None when unknown).
-  `build_project(plan, on_event, cancel=, force=, jobs=, keep_logs=)`; `force` forgets the
-  plan's steps only. `check_buildable` refuses a read-only project.
+  manifest, profile, only=, configured=, library=)` gives the steps (stage steps,
+  `stage:objects`, then assemble and validate; `only=PART` = that part's steps, no packing)
+  and finds every tool they use as doctor does (a path set in CT Studio wins; then PATH, usual
+  folders, a checkout's `.tools/`; only programs started directly). A missing tool raises
+  `ToolNotFound` before anything runs. Cache versions come from the version cache/probe (None
+  when unknown). `build_project(plan, on_event, cancel=, force=, jobs=, keep_logs=)`; `force`
+  forgets the plan's steps only. `check_buildable` refuses a read-only project.
 - **`ctstudio build`** (`cli/build.py`): takes the project lock, reads tool paths, the auto-add
   library, `build_jobs` and `build_logs_kept` from user settings, and runs `build_project` on a
   thread named `ctstudio-build` while the main thread waits in short joins, so Ctrl+C sets the

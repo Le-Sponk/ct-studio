@@ -114,7 +114,7 @@ def test_build_then_build_again_then_json_events(tmp_path: Path) -> None:
     first = _ctstudio(env, "build", str(root))
     assert first.returncode == 0, first.stdout + first.stderr
     assert first.stdout.startswith(
-        "Building Pistë, replacing Mario Circuit (Flower Cup, track 1): test build, 8 steps\n"
+        "Building Pistë, replacing Mario Circuit (Flower Cup, track 1): test build, 9 steps\n"
     )
     assert "  done       Pack the track (" in first.stdout
     assert "Track: build/castle_course.szs\n" in first.stdout
@@ -124,9 +124,9 @@ def test_build_then_build_again_then_json_events(tmp_path: Path) -> None:
     assert again.returncode == 0, again.stderr
     events = [json.loads(line) for line in again.stdout.splitlines()]
     assert all(errors(event, SCHEMA) == [] for event in events), again.stdout
-    assert events[0]["event"] == "build_started" and len(events[0]["steps"]) == 8
+    assert events[0]["event"] == "build_started" and len(events[0]["steps"]) == 9
     [end] = [e for e in events if e["event"] == "build_finished"]
-    assert end["outcome"] == "succeeded" and end["ran"] == [] and len(end["skipped"]) == 8
+    assert end["outcome"] == "succeeded" and end["ran"] == [] and len(end["skipped"]) == 9
     assert events[-1] is end
 
 
@@ -183,7 +183,7 @@ def test_only_one_part_then_a_release_build(tmp_path: Path) -> None:
     # The stand-ins are complete, so the check finds warnings only: a release build passes.
     release = _ctstudio(env, "build", str(root), "--release")
     assert release.returncode == 0, release.stdout + release.stderr
-    assert ": release build, 8 steps\n" in release.stdout
+    assert ": release build, 9 steps\n" in release.stdout
     assert "  unchanged  Copy Collision\n" in release.stdout
     assert "Found while building:\n" in release.stdout
     assert "  warning  Missing bones 'posLD' and 'posRU' in minimap MDL.\n" in release.stdout

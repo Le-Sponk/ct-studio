@@ -90,6 +90,7 @@ def test_the_step_reads_the_whole_stage_and_writes_the_slot_files(root: Path) ->
     assert node.outputs == (
         root / "build" / "castle_course.szs",
         root / "build" / "castle_course_d.szs",
+        root / ".ctstudio" / "object_issues.json",
     )
     assert node.tools == ("wszst", "wkmpt")
     assert node.component is None
@@ -100,7 +101,10 @@ def test_the_step_reads_the_whole_stage_and_writes_the_slot_files(root: Path) ->
         "library": None,
     }
     single = assemble_step(root, manifest(make_d_variant=False), "release")
-    assert single.outputs == (root / "build" / "castle_course.szs",)
+    assert single.outputs == (
+        root / "build" / "castle_course.szs",
+        root / ".ctstudio" / "object_issues.json",
+    )
     assert dict(single.params) == {
         "slot": "castle_course",
         "compression": "best",

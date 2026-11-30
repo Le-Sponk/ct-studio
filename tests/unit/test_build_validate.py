@@ -100,7 +100,10 @@ def written(root: Path) -> list[Issue]:
 def test_the_step_reads_the_slot_szs_and_writes_issues_json(root: Path) -> None:
     node = validate_step(root, MANIFEST, "release")
     assert node.id == "validate"
-    assert node.inputs == (root / "build" / "castle_course.szs",)
+    assert node.inputs == (
+        root / "build" / "castle_course.szs",
+        root / ".ctstudio" / "object_issues.json",
+    )
     assert node.outputs == (root / ".ctstudio" / "issues.json",)
     assert node.tools == ("wszst",)
     assert dict(node.params) == {"strict": True}

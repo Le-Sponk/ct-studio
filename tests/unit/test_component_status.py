@@ -273,9 +273,23 @@ def _other_rows() -> list[Row]:
         row("kmp", "wrong type", lambda w: w.manual("kmp", kcl()), State.ERROR,
             wrong("files/course.kmp", "course data file (KMP)", "collision file (KCL)")),
         row("objects", "auto-add on", lambda w: None, State.READY,
-            "added automatically while the track is assembled"),
+            "added from your auto-add library, if one is set up, or put them in files/objects/;"
+            " the build names any missing"),
         row("objects", "auto-add off", lambda w: w.change(build=no_add), State.WARNING,
-            "auto-add is off: objects the course data places must already be in the track"),
+            "auto-add is off: put the files of the objects the course places in files/objects/"),
+        row("objects", "own files", own_objects("a.brres", "brasd/a/a.brasd", ".hidden"),
+            State.READY, "2 files of your own in files/objects/; any others are added from"
+            " your auto-add library, if one is set up"),
+        row("objects", "one own file, auto-add off",
+            steps(own_objects("a.brres"), lambda w: w.change(build=no_add)),
+            State.READY, "1 file of your own in files/objects/; auto-add is off"),
+        row("objects", "a part's file is not counted",
+            own_objects("a.brres", "Course.KCL", "posteffect/posteffect.blight"), State.READY,
+            "1 file of your own in files/objects/; any others are added from"
+            " your auto-add library, if one is set up"),
+        row("objects", "own folder empty", own_objects(), State.READY,
+            "added from your auto-add library, if one is set up, or put them in files/objects/;"
+            " the build names any missing"),
         row("objects", "no Wiimm", tools_without("wszst"), State.WARNING,
             f"needs {TOOL_BY_ID['wszst'].name} to add objects automatically, {NOT_FOUND}"),
         row("track_info", "complete", lambda w: w.project(author="Sponk"), State.READY,
@@ -284,6 +298,19 @@ def _other_rows() -> list[Row]:
         row("track_info", "blank author", lambda w: w.project(author="  "), State.WARNING,
             "no author set"),
     ]  # fmt: skip
+
+
+def own_objects(*names: str) -> Setup:
+    """Files the user put in files/objects/ (a name starting with a dot is not counted)."""
+
+    def setup(w: World) -> None:
+        folder = w.root / "files" / "objects"
+        folder.mkdir(parents=True)
+        for name in names:
+            (folder / name).parent.mkdir(parents=True, exist_ok=True)
+            (folder / name).write_bytes(b"from the user's track")
+
+    return setup
 
 
 ROWS: list[Row] = [

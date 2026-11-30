@@ -80,13 +80,14 @@ reopen Settings → Editors….
 
 BrawlCrate, KMP Cloud, RiiStudio and Lorenzi's KMP Editor are Windows programs. On Linux,
 CT Studio starts them through Wine, each in a prefix folder you prepare once. Choose that folder
-on the Wine (Linux) tab of Settings → Editors…; selecting an editor there shows the commands that
-make a suitable prefix. For the built-in editors, Wine is found on your system unless you set its
-program in Settings → Tools. Your own editors whose program ends in `.exe` also go through Wine,
-but only with the Wine program set in Settings → Tools (CT Studio does not search for it) and a
-prefix chosen on the Wine (Linux) tab; without both they are listed as "(not found)". Blender
-must be the Linux build (Blender in Wine is not supported), and Flatpak editors cannot be
-started yet.
+on the Wine (Linux) tab of Settings → Editors…; selecting an editor there shows the commands
+that make a suitable prefix. For the built-in editors, Wine is found on your system unless you
+set its program in Settings → Tools. A Windows editor's `.exe` needs no execute permission: an
+editor installed through Wine usually has none, and Wine starts it anyway. Your own editors
+whose program ends in `.exe` also go through Wine, but only with the Wine program set in
+Settings → Tools (CT Studio does not search for it) and a prefix chosen on the Wine (Linux) tab;
+without both they are listed as "(not found)". Blender must be the Linux build (Blender in Wine
+is not supported), and Flatpak editors cannot be started yet.
 The Wine tab is shown on every system; Windows ignores it.
 
 ## What is checked by hand
