@@ -84,8 +84,8 @@ src/ctstudio/
                  custom_tool_dialog.py advanced_page.py appearance_section.py
                  wine_prefix_section.py
     (planned: viewport/ for the 3D preview, Phase 9)
-  blender_bridge/ runner.py   # runs inside Blender (BRIDGE.md); planned: blender_scene.py
-                 run_job.py preview_mesh.py (Phase 6)
+  blender_bridge/ runner.py blender_scene.py run_job.py  # inside Blender (BRIDGE.md);
+                 planned: preview_mesh.py (Phase 6)
 vendor/blender-mkw-utilities/   # git submodule (pinned commit)
 tests/  unit/ integration/ gui/ benchmarks/ realdata/ fakes/   (fixtures/ is generated locally)
 scripts/ check.py bootstrap_tools.py fixtures/make_fixture_blend.py

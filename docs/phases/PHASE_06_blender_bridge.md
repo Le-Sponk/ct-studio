@@ -64,7 +64,8 @@ that raises, a failed result, unknown options and non-finite extents.
 ##### [ ] P6-T01b2 — Blender scene and entry script
 `blender_bridge/blender_scene.py` (the `bpy` side: add-on from `addon_dir`, collection
 selection, the three export functions and `export_scene.objkcl`) and `run_job.py`.
-**Acceptance:** the integration test above on the fixture `.blend` with real Blender 5.2.
+**Acceptance:** the integration test above on the fixture `.blend` with real Blender 5.2
+(`tests/integration/test_bridge_blender.py`).
 
 #### [ ] P6-T01c — Launching a job from core
 `core/bridge/run.py`: write the job, start headless Blender through `core/tools/blender.py` with

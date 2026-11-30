@@ -1,0 +1,144 @@
+"""The Blender side of a bridge run: :class:`runner.Scene` implemented with ``bpy``.
+
+Only imported inside Blender (``run_job.py``); tested by the integration test on the fixture
+``.blend`` (tests/integration/test_bridge_blender.py).
+"""
+
+from __future__ import annotations
+
+import importlib.util
+import sys
+from collections.abc import Callable, Iterable
+from dataclasses import fields
+from pathlib import Path
+from types import ModuleType
+from typing import Any, cast
+
+from ctstudio.blender_bridge.runner import Exported, Report
+from ctstudio.core.bridge.job import ExportKind, ExportRequest
+
+# Blender's own module, importable only inside Blender and without type information.
+bpy: Any = importlib.import_module("bpy")
+ADDON_MODULE = "ctstudio_mkw_utilities"  # the add-on folder's own name has hyphens
+# The add-on's export function and options class per kind (obj goes through bpy.ops).
+FUNCTIONS: dict[ExportKind, tuple[str, str]] = {
+    "kcl": ("export_kcl", "KclExportOptions"),
+    "dae": ("export_collada", "ColladaExportOptions"),
+    "minimap": ("export_minimap_brres", "MinimapExportOptions"),
+}
+# The option that limits an export to the selected objects; the bridge selects a collection.
+SELECTION: dict[ExportKind, str] = {
+    "kcl": "kclExportSelection",
+    "dae": "daeExportSelection",
+    "minimap": "exportSelection",
+    "obj": "use_selection",
+}
+
+
+class BlenderScene:
+    """The opened ``.blend`` in this Blender, with the add-on loaded by :meth:`load_addon`."""
+
+    def __init__(self) -> None:
+        self._addon: ModuleType | None = None
+
+    def opened_blend(self) -> Path | None:
+        return Path(bpy.data.filepath) if bpy.data.filepath else None
+
+    def blender_version(self) -> str:
+        return str(bpy.app.version_string)
+
+    def load_addon(self, addon_dir: Path) -> str:
+        spec = importlib.util.spec_from_file_location(
+            ADDON_MODULE, addon_dir / "__init__.py", submodule_search_locations=[str(addon_dir)]
+        )
+        if spec is None or spec.loader is None:
+            raise ImportError(f"no Blender add-on in {addon_dir}")
+        module = importlib.util.module_from_spec(spec)
+        sys.modules[ADDON_MODULE] = module
+        spec.loader.exec_module(module)
+        module.register()
+        self._addon = module
+        return ".".join(str(part) for part in module.bl_info["version"])
+
+    def option_names(self, kind: ExportKind) -> frozenset[str]:
+        """The export's own options, minus those the bridge sets (output file, selection)."""
+        if kind == "obj":
+            properties = bpy.ops.export_scene.objkcl.get_rna_type().properties
+            names = frozenset(name for name in properties.keys() if name != "rna_type")
+        else:
+            names = frozenset(field.name for field in fields(self._options_type(kind)))
+        return names - {"filepath", SELECTION[kind]}
+
+    def export(self, request: ExportRequest, path: Path) -> Exported:
+        if bpy.context.object is not None and bpy.context.object.mode != "OBJECT":
+            bpy.ops.object.mode_set(mode="OBJECT")  # a .blend saved in Edit Mode
+        selected = self._select(request.collection)
+        options: dict[str, Any] = {**request.options, "filepath": str(path)}
+        options[SELECTION[request.kind]] = selected is not None
+        reports: list[Report] = []
+        if request.kind == "obj":
+            outcome = bpy.ops.export_scene.objkcl(**options)
+            objects = selected if selected is not None else _meshes(bpy.context.scene.objects)
+            result = {
+                "ok": "FINISHED" in outcome,
+                "objects": len(objects),
+                "triangles": _triangles(objects),
+            }
+            return Exported(result)
+        function_name, options_name = FUNCTIONS[request.kind]
+        addon = self._loaded()
+        function: Callable[..., dict[str, object]] = getattr(addon, function_name)
+        values = getattr(addon, options_name)(**options)
+        result = function(bpy.context, values, _collector(reports))
+        return Exported(result, tuple(reports))
+
+    def _loaded(self) -> ModuleType:
+        if self._addon is None:
+            raise RuntimeError("the add-on is not loaded")
+        return self._addon
+
+    def _options_type(self, kind: ExportKind) -> type:
+        return getattr(self._loaded(), FUNCTIONS[kind][1])
+
+    def _select(self, collection: str | None) -> list[Any] | None:
+        """Select ``collection``'s visible meshes (child collections too); None: no collection.
+
+        Returns what is selected: hidden meshes and those in excluded collections cannot be
+        selected, and every export works from the selection.
+        """
+        if collection is None:
+            return None
+        found = bpy.data.collections.get(collection)
+        if found is None:
+            raise LookupError(f"the .blend has no collection named {collection!r}")
+        bpy.ops.object.select_all(action="DESELECT")
+        in_view_layer = bpy.context.view_layer.objects
+        for obj in _meshes(found.all_objects):
+            if in_view_layer.get(obj.name) is not None:
+                obj.select_set(True)
+        selected = _meshes(bpy.context.selected_objects)
+        if not selected:
+            raise LookupError(f"the collection {collection!r} has no visible meshes")
+        return selected
+
+
+def _meshes(objects: Iterable[Any]) -> list[Any]:
+    return [obj for obj in objects if obj.type == "MESH"]
+
+
+def _triangles(objects: Iterable[Any]) -> int:
+    """Triangles before modifiers, counted the add-on's way (a polygon of n corners: n - 2)."""
+    return sum(max(len(poly.vertices) - 2, 0) for obj in objects for poly in obj.data.polygons)
+
+
+def _collector(reports: list[Report]) -> Callable[[object, str], None]:
+    """The add-on's ``report(levels, text)``: one Report per level in Blender's set of levels."""
+
+    def report(levels: object, text: str) -> None:
+        if isinstance(levels, str):
+            names = [levels]
+        else:
+            names = sorted(str(level) for level in cast(Iterable[object], levels))
+        reports.extend((name, str(text)) for name in names)
+
+    return report

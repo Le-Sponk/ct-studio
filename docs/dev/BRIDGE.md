@@ -99,10 +99,15 @@ return them). They can be added later as optional lists without a new format ver
 
 Translating a failure into Issues for the user is P6-T04.
 
-## Inside Blender (`blender_bridge/runner.py`)
+## Inside Blender (`blender_bridge/`)
 
-`blender -b <blend> --factory-startup --python run_job.py -- <out_dir>/job.json`. The runner
-stops at the first problem and writes `error.json`; it never writes a partial manifest.
+`blender -b <blend> --factory-startup --python-exit-code 113 --python run_job.py --
+<out_dir>/job.json`, through
+core's Blender adapter, which puts the Wiimm and ABMatt folders first on `PATH` (factory
+startup ignores the add-on's own tool settings). `run_job.py` puts CT Studio's source folder
+first on `sys.path` and writes no `__pycache__`. `runner.py` holds the logic and imports no
+`bpy`; `blender_scene.py` is the Blender side. The runner stops at the first problem and
+writes `error.json`; it never writes a partial manifest.
 
 1. `job`: the job file is read with the T01a reader; its `out_dir` must be the folder the job
    file is in.
@@ -120,6 +125,29 @@ stops at the first problem and writes `error.json`; it never writes a partial ma
    exception, `details` holds its traceback. An exception from the add-on is a failure of
    that export; its reports so far are not kept.
 5. `preview`: until P6-T01d a job asking for the preview stops here.
+
+The Blender side (`blender_scene.py`):
+
+- The add-on is imported straight from `addon_dir` under the module name
+  `ctstudio_mkw_utilities` (the folder's own name has hyphens) and registered; its version
+  is `bl_info["version"]`.
+- `kcl`, `dae` and `minimap` call the add-on's `export_kcl`, `export_collada` and
+  `export_minimap_brres` with its options classes; their field names are the allowed
+  options. `obj` runs `bpy.ops.export_scene.objkcl` (its properties are the allowed options).
+  The bridge sets `filepath` and the selection-only option itself, so neither is allowed.
+  `objkcl` returns only FINISHED, so the bridge counts its objects and triangles itself
+  (before modifiers, a polygon of n corners as n - 2 triangles); it also writes a `.mtl`
+  beside the `.obj`.
+- A `collection` selects that collection's meshes that are visible in the view layer, its
+  child collections included (hidden meshes and excluded collections are left out), and
+  turns on the export's selection-only option; an unknown name, or one with no visible
+  meshes, fails the export. Without a collection the add-on's own choice applies (KCL: every
+  mesh object in the `.blend` with a KCL flag in its name, hidden or outside the scene
+  included; the others: every mesh in the scene). The KCL export's `skipped_objects` and
+  its "no KCL flag" warning list every other mesh in the `.blend`, including those simply
+  outside the collection (the add-on's wording).
+- A `.blend` saved in Edit Mode is switched to Object Mode before each export.
+- Blender's report levels (a set) become one report per level.
 
 Exit code 0 with the manifest; 3 with `error.json`; 2 when the script was not given exactly
 one path to a file named `job.json` (nothing written). Any other exit (Blender could
