@@ -1,0 +1,269 @@
+"""The bridge run inside Blender, without ``bpy`` (docs/dev/BRIDGE.md).
+
+Reads ``job.json``, checks the job against the opened ``.blend``, loads the add-on, runs each
+export through a :class:`Scene` and writes ``export_manifest.json``, or stops at the first
+failure and writes ``error.json`` naming where it stopped. Everything Blender-specific is
+behind :class:`Scene` (``blender_scene.py``), so this file is tested with a stand-in.
+"""
+
+from __future__ import annotations
+
+import math
+import sys
+import time
+import traceback
+from collections.abc import Callable, Generator, Mapping, Sequence
+from contextlib import contextmanager
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Protocol, cast
+
+from ctstudio.core.bridge.files import ERROR_NAME, JOB_NAME, MANIFEST_NAME, BridgeFileError
+from ctstudio.core.bridge.job import ExportKind, ExportRequest, Job, plain_name, read_job
+from ctstudio.core.bridge.result import (
+    BridgeFailure,
+    ExportManifest,
+    ExportResult,
+    Stage,
+    write_failure,
+    write_manifest,
+)
+
+BRIDGE_FAILED = 3  # error.json was written
+USAGE = 2  # no job path given; nothing written
+LABELS: Mapping[ExportKind, str] = {
+    "kcl": "KCL",
+    "dae": "Collada",
+    "obj": "OBJ",
+    "minimap": "minimap",
+}
+# One level per report, such as "WARNING" or "ERROR_INVALID_INPUT": blender_scene turns
+# Blender's set of report types into one Report per type.
+Report = tuple[str, str]
+
+
+@dataclass(frozen=True)
+class Exported:
+    """One export as the add-on reported it: its result dictionary and its reports."""
+
+    result: Mapping[str, object]
+    reports: tuple[Report, ...] = ()
+
+
+class Scene(Protocol):
+    """The Blender side of a run."""
+
+    def opened_blend(self) -> Path | None: ...
+    def blender_version(self) -> str: ...
+    def load_addon(self, addon_dir: Path) -> str:
+        """Register the add-on and return its version."""
+        ...
+
+    def option_names(self, kind: ExportKind) -> frozenset[str]: ...
+    def export(self, request: ExportRequest, path: Path) -> Exported:
+        """Run one export into ``path``; exceptions propagate (a failure with the traceback).
+
+        For ``obj`` (``export_scene.objkcl`` returns only FINISHED) the scene builds the
+        result itself: ``ok`` true and ``objects``/``triangles`` counted from what it selected.
+        """
+        ...
+
+
+class _Stopped(Exception):
+    def __init__(self, failure: BridgeFailure) -> None:
+        super().__init__(failure.message)
+        self.failure = failure
+
+
+@contextmanager
+def _stage(stage: Stage, message: str, kind: ExportKind | None = None) -> Generator[None]:
+    """Turn anything raised inside into a failure at ``stage``: ``message: <exception>.``"""
+    try:
+        yield
+    except _Stopped:
+        raise
+    except Exception as exc:
+        reason = _sentence(str(exc), type(exc).__name__)
+        failure = BridgeFailure(stage, f"{message}: {reason}.", kind, traceback.format_exc())
+        raise _Stopped(failure) from exc
+
+
+_TRACEBACK = "Traceback (most recent call last):"
+
+
+def _sentence(text: str, fallback: str) -> str:
+    """The first line of ``text`` without its final full stops or colon, or ``fallback``.
+
+    When that line starts a Python traceback (``bpy.ops`` wraps an operator's exception as
+    ``Error: Python: Traceback ...``), the exception's own line is used instead.
+    """
+    lines = [line for line in text.strip().splitlines() if line.strip()]
+    if lines and lines[0].endswith(_TRACEBACK):
+        lines = _exception_line(lines) or lines
+    first = lines[0].strip().rstrip(".:") if lines else ""
+    return first or fallback
+
+
+def _exception_line(lines: list[str]) -> list[str]:
+    """The traceback's last unindented line other than Blender's ``location:`` line."""
+    named = [line for line in lines[1:] if not line[0].isspace()]
+    return [line for line in named if not line.startswith("location:")][-1:]
+
+
+def run_job(job_path: Path, scene: Scene, clock: Callable[[], float] = time.monotonic) -> int:
+    """Run the job in ``job_path``; write the manifest (0) or ``error.json`` (BRIDGE_FAILED)."""
+    folder = job_path.parent
+    try:
+        manifest = _run(job_path, scene, clock)
+    except _Stopped as stopped:
+        write_failure(folder / ERROR_NAME, stopped.failure)
+        return BRIDGE_FAILED
+    write_manifest(folder / MANIFEST_NAME, manifest)
+    return 0
+
+
+def _run(job_path: Path, scene: Scene, clock: Callable[[], float]) -> ExportManifest:
+    started = clock()
+    job = _read(job_path)
+    _check_blend(job, scene.opened_blend())
+    with _stage("addon", "Blender's version could not be read"):
+        blender_version = scene.blender_version()
+    with _stage("addon", f"The Blender add-on could not be loaded from {job.addon_dir}"):
+        addon_version = scene.load_addon(job.addon_dir)
+    results = tuple(_export(job, request, scene, clock) for request in job.exports)
+    if job.preview:
+        raise _Stopped(BridgeFailure("preview", "The preview mesh is not available yet."))
+    return ExportManifest(
+        blender_version=blender_version,
+        addon_version=addon_version,
+        addon_commit=job.addon_commit,
+        exports=results,
+        seconds=clock() - started,
+    )
+
+
+def _read(job_path: Path) -> Job:
+    try:
+        job = read_job(job_path)
+    except BridgeFileError as exc:
+        raise _Stopped(BridgeFailure("job", exc.user_message, details=exc.details or "")) from exc
+    if not _same_file(job.out_dir, job_path.parent):
+        message = f"The job's output folder {job.out_dir} is not its own folder {job_path.parent}."
+        raise _Stopped(BridgeFailure("job", message))
+    return job
+
+
+def _check_blend(job: Job, opened: Path | None) -> None:
+    if opened is None or not _same_file(opened, job.blend):
+        shown = "no .blend file" if opened is None else str(opened)
+        message = f"Blender opened {shown}, but the job is for {job.blend}."
+        raise _Stopped(BridgeFailure("blend", message))
+
+
+def _same_file(first: Path, second: Path) -> bool:
+    try:
+        return first.samefile(second)
+    except (OSError, ValueError):  # ValueError: a NUL character in the path
+        return False
+
+
+def _export(
+    job: Job, request: ExportRequest, scene: Scene, clock: Callable[[], float]
+) -> ExportResult:
+    label = LABELS[request.kind]
+    with _stage("export", f"The {label} export failed", request.kind):
+        unknown = sorted(set(request.options) - scene.option_names(request.kind))
+        if unknown:
+            message = f"The add-on's {label} export has no option named {', '.join(unknown)}."
+            raise _Stopped(BridgeFailure("export", message, request.kind))
+        started = clock()
+        path = job.out_dir / request.file
+        exported = scene.export(request, path)
+        _check_success(request, exported, path)
+        return _result(request, exported, clock() - started)
+
+
+def _check_success(request: ExportRequest, exported: Exported, path: Path) -> None:
+    label = LABELS[request.kind]
+    if exported.result.get("ok") is not True:
+        error = str(exported.result.get("error") or "").strip()
+        reason = _sentence(error, "the add-on gave no reason")
+        errors = tuple(text for level, text in exported.reports if level.startswith("ERROR"))
+        failure = BridgeFailure(
+            "export",
+            f"The {label} export failed: {reason}.",
+            request.kind,
+            details=error if "\n" in error else "",
+            reports=errors,
+        )
+        raise _Stopped(failure)
+    if not path.is_file():
+        message = f"The {label} export reported success but wrote no {request.file}."
+        raise _Stopped(BridgeFailure("export", message, request.kind))
+
+
+def _result(request: ExportRequest, exported: Exported, seconds: float) -> ExportResult:
+    raw = exported.result
+    method = raw.get("method")
+    textures = _texts(raw, "textures")
+    odd = [name for name in textures if not plain_name(name)]
+    if odd:
+        names = ", ".join(repr(name) for name in odd)
+        raise ValueError(
+            f"the add-on returned texture names that are not plain file names: {names}"
+        )
+    return ExportResult(
+        kind=request.kind,
+        file=request.file,
+        objects=_count(raw, "objects"),
+        triangles=_count(raw, "triangles"),
+        seconds=seconds,
+        skipped_objects=_texts(raw, "skipped_objects"),
+        textures=textures,
+        extent=_extent(raw.get("extent")),
+        method=method if isinstance(method, str) else None,
+        warnings=tuple(text for level, text in exported.reports if level == "WARNING"),
+    )
+
+
+def _count(raw: Mapping[str, object], key: str) -> int:
+    value = raw.get(key)
+    if type(value) is not int or value < 0:
+        raise ValueError(f"the add-on returned {value!r} for {key}")
+    return value
+
+
+def _sequence(value: object) -> list[object] | None:
+    return list(cast(Sequence[object], value)) if isinstance(value, list | tuple) else None
+
+
+def _texts(raw: Mapping[str, object], key: str) -> tuple[str, ...]:
+    items = _sequence(raw.get(key) or ())
+    if items is None or not all(isinstance(item, str) for item in items):
+        raise ValueError(f"the add-on returned {raw.get(key)!r} for {key}")
+    return tuple(cast(str, item) for item in items)
+
+
+def _is_number(value: object) -> bool:
+    return isinstance(value, int | float) and not isinstance(value, bool)
+
+
+def _extent(value: object) -> tuple[float, float, float] | None:
+    """The add-on's bounding-box size; None when absent or not finite (nothing to measure)."""
+    items = _sequence(value)
+    if items is None or len(items) != 3 or not all(_is_number(item) for item in items):
+        return None
+    try:
+        x, y, z = (float(cast(float, item)) for item in items)
+    except OverflowError:  # a whole number too large for a float
+        return None
+    return (x, y, z) if all(math.isfinite(item) for item in (x, y, z)) else None
+
+
+def main(argv: Sequence[str], scene: Scene) -> int:
+    """``blender ... --python run_job.py -- <folder>/job.json``."""
+    args = list(argv[list(argv).index("--") + 1 :]) if "--" in argv else []
+    if len(args) != 1 or Path(args[0]).name != JOB_NAME:
+        print(f"usage: run_job.py -- <folder>/{JOB_NAME}", file=sys.stderr)
+        return USAGE
+    return run_job(Path(args[0]), scene)

@@ -12,6 +12,16 @@ forbidden_modules =
     ctstudio.cli
     PySide6
 
+[importlinter:contract:bridge-boundary]
+name = The Blender bridge runs inside Blender: no GUI, CLI or Qt
+type = forbidden
+source_modules =
+    ctstudio.blender_bridge
+forbidden_modules =
+    ctstudio.gui
+    ctstudio.cli
+    PySide6
+
 [importlinter:contract:cli-boundary]
 name = CLI must not import GUI
 type = forbidden

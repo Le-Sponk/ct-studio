@@ -98,3 +98,30 @@ return them). They can be added later as optional lists without a new format ver
 | `reports` | list of text | the add-on's own error reports |
 
 Translating a failure into Issues for the user is P6-T04.
+
+## Inside Blender (`blender_bridge/runner.py`)
+
+`blender -b <blend> --factory-startup --python run_job.py -- <out_dir>/job.json`. The runner
+stops at the first problem and writes `error.json`; it never writes a partial manifest.
+
+1. `job`: the job file is read with the T01a reader; its `out_dir` must be the folder the job
+   file is in.
+2. `blend`: the `.blend` Blender opened must be the job's `blend`.
+3. `addon`: Blender's version is read and the add-on is registered from `addon_dir`; both
+   versions go into the manifest.
+4. `export`, per export in order: option names the add-on does not have are refused; the
+   export must return a result with `ok` exactly true and must have written its file. Counts
+   must be whole numbers ≥ 0, `textures` and `skipped_objects` lists of text, and texture
+   names plain file names; an `extent` that is not three finite numbers becomes null;
+   reports at level `WARNING` become the export's warnings, `ERROR…` reports go into
+   `error.json`'s `reports` when the result is not ok. The add-on's own reason, or an
+   exception's text, becomes one sentence: its first line, or for a Blender traceback the
+   exception's line. An add-on reason of several lines is kept whole in `details`; for an
+   exception, `details` holds its traceback. An exception from the add-on is a failure of
+   that export; its reports so far are not kept.
+5. `preview`: until P6-T01d a job asking for the preview stops here.
+
+Exit code 0 with the manifest; 3 with `error.json`; 2 when the script was not given exactly
+one path to a file named `job.json` (nothing written). Any other exit (Blender could
+not open the `.blend`, the script crashed before writing) leaves neither file, which
+is why writing a job deletes both first.

@@ -31,11 +31,13 @@ When code and this document disagree, fix one of them in the same commit.
 │ project · components · build · pipelines · tools ·     │
 │ formats · textures · validation · fsutil · errors      │
 └────────────────────────────────────────────────────────┘
-blender_bridge/  → runs INSIDE Blender; stdlib + bpy only; talks to core via JSON files
+blender_bridge/  → runs INSIDE Blender; stdlib, bpy and core.bridge (stdlib-only); JSON files
 ```
-Contracts (import-linter): `core` ↛ `gui`,`cli`,`PySide6`; `cli` ↛ `gui`; application ↛ `spikes`.
+Contracts (import-linter): `core` ↛ `gui`,`cli`,`PySide6`; `blender_bridge` ↛
+`gui`,`cli`,`PySide6`; `cli` ↛ `gui`; application ↛ `spikes`.
 The contract includes external packages. An AST test also forbids `spikes` imports in
-scripts/tests and any `blender_bridge` import beyond stdlib/`bpy`.
+scripts/tests and any `blender_bridge` import beyond stdlib, `bpy` and `ctstudio.core.bridge`;
+a subprocess test checks that importing the runner loads nothing else.
 Every GUI feature must be reachable through core APIs, and most through the CLI (`ctstudio build`,
 `status`, `doctor`, `open`, `new`, `setup`). This is what lets the agent test without a screen.
 
@@ -82,7 +84,8 @@ src/ctstudio/
                  custom_tool_dialog.py advanced_page.py appearance_section.py
                  wine_prefix_section.py
     (planned: viewport/ for the 3D preview, Phase 9)
-  (planned: blender_bridge/ run_job.py exporters.py preview_mesh.py, Phase 6)
+  blender_bridge/ runner.py   # runs inside Blender (BRIDGE.md); planned: blender_scene.py
+                 run_job.py preview_mesh.py (Phase 6)
 vendor/blender-mkw-utilities/   # git submodule (pinned commit)
 tests/  unit/ integration/ gui/ benchmarks/ realdata/ fakes/   (fixtures/ is generated locally)
 scripts/ check.py bootstrap_tools.py fixtures/make_fixture_blend.py

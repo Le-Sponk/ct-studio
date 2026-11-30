@@ -4,17 +4,19 @@
 > and to answer "Needs human" items. Keep entries short; link to files/commits for detail.
 
 **Current phase:** 5 — GUI dashboard (P5 gate passed, tag `phase-05-done`; HC1 pending)
-**Next task:** P5-HC1 — Human checkpoint 1 (owner); agent: P6-T01b
+**Next task:** P5-HC1 — Human checkpoint 1 (owner); agent: P6-T01b1
 **Name:** CT Studio · package/CLI `ctstudio` · project data `.ctstudio/` (ADR-015)
 **Last green commit:** `e6716ad` (P6-T01a bridge files, exact Check, Windows + Ubuntu)
 
 ## In progress
 - P5-HC1 — Human checkpoint 1 (owner, on the Mint host): see "Needs human — BLOCKING".
-- P6-T01b — `run_job.py` inside Blender. Steps: stage the add-on under an importable name;
-  read the job; per export select the collection's meshes, call the add-on function (or
-  `export_scene.objkcl`) with a report collector; write the manifest or `error.json`; an
-  integration test on the fixture `.blend` with real Blender 5.2. Risk: what `run_job.py` may
-  import inside Blender's Python (core/bridge is stdlib + core.errors/fsutil only).
+- P6-T01b1 — Bridge runner logic (`blender_bridge/runner.py`, no `bpy`). Steps: a `Scene`
+  interface; read the job and check it belongs to its folder and the opened `.blend`; load the
+  add-on; refuse unknown option names; run each export, building the manifest from the add-on's
+  result dictionaries and reports; stop at the first failure with `error.json`. Probe on the
+  fixture (scratch): the three export functions work headlessly under `--factory-startup`
+  (Blender 5.2.2, Python 3.13, numpy bundled); `export_scene.objkcl` returns only FINISHED
+  and also writes a `.mtl`.
 
 ## Done (newest first)
 - 2026-11-30 `P6-T01a` Bridge job, manifest and error files, core side (`e6716ad`,
@@ -1931,6 +1933,8 @@
   Xvfb, no Python 3.12 yet. [ENVIRONMENT.md](docs/dev/ENVIRONMENT.md) — commit b69cc17
 
 ## Plan changes
+- 2026-11-30 P6-T01b split into T01b1 (runner logic, tested with a stand-in scene) and T01b2
+  (the `bpy` scene and entry script, integration test) (219 → 220 planned tasks).
 - 2026-11-29 P6-T01 split into T01a-T01d (schemas, run_job inside Blender, launching from
   core, preview mesh): one session each (216 → 219 planned tasks). Format 1 of the bridge
   files leaves out materials, object names and skip reasons (ARCHITECTURE §12): the add-on

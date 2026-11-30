@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import ast
+import json
 import os
 import shutil
 import subprocess
@@ -67,6 +68,9 @@ def _write_module(root: Path, relative: str, content: str) -> None:
         ("cli/work.py", "from ctstudio.gui import view\n", "ctstudio.gui"),
         ("core/work.py", "from PySide6 import QtCore\n", "PySide6"),
         ("core/work.py", "from PySide6.QtCore import QObject\n", "PySide6"),
+        ("blender_bridge/work.py", "from ctstudio.gui import view\n", "ctstudio.gui"),
+        ("blender_bridge/work.py", "from ctstudio.cli import command\n", "ctstudio.cli"),
+        ("blender_bridge/work.py", "import PySide6\n", "PySide6"),
         ("__main__.py", "import spikes.probe\n", "spikes"),
     ],
 )
@@ -112,12 +116,19 @@ def import_names(tree: ast.AST) -> list[str]:
     return names
 
 
+BRIDGE_ALLOWED = ("ctstudio.core.bridge", "ctstudio.blender_bridge")
+
+
+def _bridge_allowed(name: str) -> bool:
+    if name.split(".", maxsplit=1)[0] in {*sys.stdlib_module_names, "bpy"}:
+        return True
+    return any(name == prefix or name.startswith(prefix + ".") for prefix in BRIDGE_ALLOWED)
+
+
 def bad_blender_imports(tree: ast.AST) -> list[str]:
+    """Imports the Blender-side code may not use: only stdlib, bpy and the bridge packages."""
     return [
-        name
-        for name in import_names(tree)
-        if name.startswith(".")
-        or name.split(".", maxsplit=1)[0] not in {*sys.stdlib_module_names, "bpy"}
+        name for name in import_names(tree) if name.startswith(".") or not _bridge_allowed(name)
     ]
 
 
@@ -129,12 +140,15 @@ def test_blender_bridge_import_scan_covers_nested_and_relative_imports() -> None
     allowed = ast.parse(
         "from __future__ import annotations\nimport json, bpy\n"
         "from os import path\nfrom bpy import types\n"
+        "from ctstudio.core.bridge.job import Job\nimport ctstudio.blender_bridge.runner\n"
     )
     assert bad_blender_imports(allowed) == []
     for code, expected in (
         ("import bpy, numpy", "numpy"),
         ("if True:\n    from PySide6 import QtCore", "PySide6"),
         ("from ctstudio.core import errors", "ctstudio.core"),
+        ("from ctstudio.core.bridgework import x", "ctstudio.core.bridgework"),
+        ("import ctstudio.gui.app", "ctstudio.gui.app"),
         ("from . import exporters", "."),
         ("import bpy_extras", "bpy_extras"),
     ):
@@ -202,3 +216,44 @@ def test_no_package_file_is_hidden_by_gitignore() -> None:
     )
     assert result.returncode in (0, 1), result.stderr
     assert result.stdout.split() == []
+
+
+BRIDGE_MODULES = {
+    "ctstudio",
+    "ctstudio.core",
+    "ctstudio.core.bridge",
+    "ctstudio.core.bridge.files",
+    "ctstudio.core.bridge.job",
+    "ctstudio.core.bridge.result",
+    "ctstudio.core.errors",
+    "ctstudio.core.fsutil",
+    "ctstudio.blender_bridge",
+    "ctstudio.blender_bridge.runner",
+}
+
+
+def test_importing_the_bridge_runner_loads_only_the_standard_library_and_the_bridge() -> None:
+    """Blender's Python has none of CT Studio's dependencies: check it transitively."""
+    probe = (
+        "import json, sys\n"
+        "import ctstudio.blender_bridge.runner\n"
+        "print(json.dumps(sorted(sys.modules)))\n"
+    )
+    result = subprocess.run(  # noqa: S603 - own interpreter, fixed argv
+        [
+            sys.executable,
+            "-I",
+            "-c",
+            f"import sys; sys.path.insert(0, {str(ROOT / 'src')!r})\n" + probe,
+        ],
+        capture_output=True,
+        text=True,
+        timeout=60,
+        check=False,
+    )
+    assert result.returncode == 0, result.stderr
+    loaded = set(json.loads(result.stdout))
+    outside = {name.split(".")[0] for name in loaded} - set(sys.stdlib_module_names)
+    plumbing = {"__main__", "_virtualenv", "sitecustomize", "_distutils_hack"}  # interpreter
+    assert outside <= {"ctstudio", *plumbing}, sorted(outside)
+    assert {name for name in loaded if name.startswith("ctstudio")} <= BRIDGE_MODULES

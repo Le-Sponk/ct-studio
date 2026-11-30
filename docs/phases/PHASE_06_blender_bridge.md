@@ -42,12 +42,29 @@ Field list in `docs/dev/BRIDGE.md`. No Blender yet.
 **Acceptance:** unit tests for round trips, version refusal and each damaged-file case.
 
 #### [ ] P6-T01b — `run_job.py` inside Blender
-`blender_bridge/run_job.py` (+ `exporters.py`, stdlib + bpy only): read the job, stage the add-on
-under an importable name, call `export_kcl` / `export_collada` / `export_minimap_brres` (and
-`export_scene.objkcl` through `bpy.ops`) with a `report` collector, write the manifest from the
+`blender_bridge/run_job.py` (stdlib, `bpy` and `ctstudio.core.bridge`, itself stdlib-only):
+read the job, stage the add-on under an importable name, call `export_kcl` /
+`export_collada` / `export_minimap_brres` (and `export_scene.objkcl` through `bpy.ops`) with a
+`report` collector, write the manifest from the
 returned dictionaries (never stdout), or `error.json` and a non-zero exit.
 **Acceptance:** integration test on the fixture `.blend` writes every requested export and a
 manifest that the T01a reader accepts; a deliberately failing export writes `error.json`.
+
+Split (2026-11-30): the bridge logic is ordinary Python tested with a stand-in scene; only a
+thin layer touches `bpy`.
+
+##### [ ] P6-T01b1 — Bridge runner logic
+`blender_bridge/runner.py` (no `bpy`): read the job, check the opened `.blend`, load the
+add-on, refuse unknown option names, run each export through a `Scene` interface, turn the
+add-on's result dictionaries and reports into the manifest, or stop at the first failure with
+`error.json` naming the stage; a preview request is refused until T01d.
+**Acceptance:** unit tests with a stand-in scene for success, every stage's failure, an export
+that raises, a failed result, unknown options and non-finite extents.
+
+##### [ ] P6-T01b2 — Blender scene and entry script
+`blender_bridge/blender_scene.py` (the `bpy` side: add-on from `addon_dir`, collection
+selection, the three export functions and `export_scene.objkcl`) and `run_job.py`.
+**Acceptance:** the integration test above on the fixture `.blend` with real Blender 5.2.
 
 #### [ ] P6-T01c — Launching a job from core
 `core/bridge/run.py`: write the job, start headless Blender through `core/tools/blender.py` with
