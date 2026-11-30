@@ -4,21 +4,25 @@
 > and to answer "Needs human" items. Keep entries short; link to files/commits for detail.
 
 **Current phase:** 5 — GUI dashboard (P5 gate passed, tag `phase-05-done`; HC1 pending)
-**Next task:** P5-HC1 — Human checkpoint 1 (owner); agent: P6-T01b2
+**Next task:** P5-HC1 — Human checkpoint 1 (owner); agent: P6-T01c
 **Name:** CT Studio · package/CLI `ctstudio` · project data `.ctstudio/` (ADR-015)
-**Last green commit:** `1a5bb7d` (P6-T01b1 bridge runner, exact Check, Windows + Ubuntu)
+**Last green commit:** `e20cddb` (P6-T01b2 bridge Blender side, exact Check, Windows + Ubuntu)
 
 ## In progress
 - P5-HC1 — Human checkpoint 1 (owner, on the Mint host): see "Needs human — BLOCKING".
-- P6-T01b2 — Blender scene and entry script. Steps: `blender_bridge/blender_scene.py`
-  implements `Scene` with `bpy` (register the add-on from `addon_dir`, select a collection's
-  meshes, call the three export functions with a report collector that turns Blender's set of
-  report types into one report each, run `export_scene.objkcl` and count its objects and
-  triangles); `run_job.py` puts the source folder on `sys.path` and calls `runner.main`; an
-  integration test on the fixture `.blend` with real Blender 5.2. Probe (scratch): the export
-  functions work headlessly under `--factory-startup`; `objkcl` also writes a `.mtl`.
+- P6-T01c — Launching a job from core (`core/bridge/run.py`): write the job, run
+  `run_job.py` through `core/tools/blender.py` with the Wiimm and ABMatt folders on `PATH`,
+  then read the manifest (exit 0) or `error.json` (exit 3); any other exit, or neither file,
+  is a crash reported with Blender's own message. Integration test on the fixture.
 
 ## Done (newest first)
+- 2026-11-30 `P6-T01b2` The bridge's Blender side (`e20cddb`, `blender_scene.py`, `run_job.py`):
+  the add-on loaded straight from `vendor/`, its export functions (and `objkcl`) per job,
+  collections limited to meshes visible in the view layer, no `__pycache__` written. The
+  bridge now exports the fixture track in one Blender run with a manifest. 11 real-Blender
+  integration tests, 23 mutants caught (scratch harness, now `mutate_integration.py` in the
+  skill); review NEEDS_REVISION (hidden meshes), then APPROVE. Check: Windows 141662177313
+  (5828/15), Ubuntu 141662176926 (5829/14).
 - 2026-11-30 `P6-T01b1` Bridge runner logic (`1a5bb7d`, `blender_bridge/runner.py`, no `bpy`):
   checks the job, the opened `.blend` and the add-on, runs each export through a `Scene`
   interface, writes the manifest or stops at the first problem with `error.json` naming the

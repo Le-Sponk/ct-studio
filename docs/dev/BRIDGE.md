@@ -139,11 +139,13 @@ The Blender side (`blender_scene.py`):
   (before modifiers, a polygon of n corners as n - 2 triangles); it also writes a `.mtl`
   beside the `.obj`.
 - A `collection` selects that collection's meshes that are visible in the view layer, its
-  child collections included (hidden meshes and excluded collections are left out), and
+  child collections included (hidden meshes, meshes with selection disabled and excluded
+  collections are left out), and
   turns on the export's selection-only option; an unknown name, or one with no visible
   meshes, fails the export. Without a collection the add-on's own choice applies (KCL: every
-  mesh object in the `.blend` with a KCL flag in its name, hidden or outside the scene
-  included; the others: every mesh in the scene). The KCL export's `skipped_objects` and
+  mesh object in the `.blend`, only those with a KCL flag in their name unless
+  `kclExportFlagOnly` is false, hidden or outside the scene included; the others: every mesh
+  in the scene). The KCL export's `skipped_objects` and
   its "no KCL flag" warning list every other mesh in the `.blend`, including those simply
   outside the collection (the add-on's wording).
 - A `.blend` saved in Edit Mode is switched to Object Mode before each export.
