@@ -33,7 +33,15 @@ curl -LsSf https://astral.sh/uv/install.sh | sh
 uv --version
 ```
 
-uv downloads the project's Python itself; nothing else needs installing first except `git`.
+uv downloads the project's Python itself. Besides `git`, Linux needs one system library for
+Qt's windows (Qt 6.5+; Mint does not install it by default — CT Studio names it if missing):
+
+```bash
+sudo apt install libxcb-cursor0
+```
+
+If szs.wiimm.de is down, the bootstrap fetches the Internet Archive's copy of Wiimm's tools
+and accepts it only when its SHA-256 matches the pinned one (docs/reference/TOOLS.md).
 
 ```bash
 git clone https://github.com/Le-Sponk/ct-studio.git ~/ct-studio   # or: git pull in an existing clone

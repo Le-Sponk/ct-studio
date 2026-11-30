@@ -24,9 +24,6 @@ import shutil
 import subprocess
 import sys
 import tarfile
-import time
-import urllib.error
-import urllib.request
 import zipfile
 from pathlib import Path
 
@@ -41,17 +38,14 @@ from tool_catalogue import (  # sys.path is extended just above; E402 is off in 
     Download,
     Tool,
 )
+from tool_fetch import CHUNK, BootstrapError, download, download_first
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 TOOLS_DIR = REPO_ROOT / ".tools"
 STATE_PATH = TOOLS_DIR / "installed.json"
-DOWNLOAD_TIMEOUT_S = 600
 VERIFY_TIMEOUT_S = 120
-CHUNK = 1 << 20
 
-
-class BootstrapError(RuntimeError):
-    """A step failed in a way the user must act on."""
+__all__ = ["BootstrapError", "download"]  # re-exported for callers and tests
 
 
 def current_platform() -> str:
@@ -89,29 +83,6 @@ def sha256_file(path: Path) -> str:
         while chunk := handle.read(CHUNK):
             digest.update(chunk)
     return digest.hexdigest()
-
-
-def download(url: str, dest: Path) -> None:
-    """Fetch url to dest, writing to a temp file first so partials never look complete."""
-    if not url.startswith("https://"):
-        raise BootstrapError(f"Refusing to download over a non-HTTPS URL: {url}")
-    dest.parent.mkdir(parents=True, exist_ok=True)
-    tmp = dest.with_suffix(dest.suffix + ".part")
-    request = urllib.request.Request(url, headers={"User-Agent": "ct-studio-bootstrap"})  # noqa: S310
-    started = time.monotonic()
-    try:
-        # S310: the https scheme is enforced above, so file:/custom schemes cannot reach here.
-        with urllib.request.urlopen(request, timeout=DOWNLOAD_TIMEOUT_S) as response:  # noqa: S310
-            if response.status != 200:
-                raise BootstrapError(f"{url} returned HTTP {response.status}")
-            with tmp.open("wb") as handle:
-                shutil.copyfileobj(response, handle, CHUNK)
-    except urllib.error.URLError as exc:
-        tmp.unlink(missing_ok=True)
-        raise BootstrapError(f"Could not download {url}: {exc.reason}") from exc
-    tmp.replace(dest)
-    size_mb = dest.stat().st_size / 1e6
-    print(f"    downloaded {size_mb:.1f} MB in {time.monotonic() - started:.1f}s")
 
 
 def unpack(archive: Path, dest: Path, strip_prefix: str | None) -> None:
@@ -227,7 +198,9 @@ def fetch_verified(spec: Download, tool_name: str, *, force: bool) -> tuple[Path
     archive = TOOLS_DIR / "_downloads" / spec.archive
     if force or not archive.exists():
         print(f"    fetching {spec.url}")
-        download(spec.url, archive)
+        # Archived copies only for a pinned checksum, which is checked just below.
+        urls = (spec.url, *spec.mirrors) if spec.sha256 else (spec.url,)
+        download_first(urls, archive, download)  # this module's name: tests replace it
     else:
         print(f"    reusing cached {archive.name}")
 

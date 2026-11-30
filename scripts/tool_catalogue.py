@@ -28,6 +28,9 @@ class Download:
     # An NSIS installer inside the unpacked archive that holds the real tool. It is
     # expanded with 7-Zip, never executed: running it edits the user's PATH/registry.
     nsis_installer: str | None = None
+    # Archived copies tried when ``url`` fails; allowed only with a pinned ``sha256``, so a
+    # copy is used only when it is byte-for-byte the release we pinned.
+    mirrors: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -60,12 +63,22 @@ WIIMMS = Tool(
         "linux-x86_64": Download(
             url="https://szs.wiimm.de/download/szs-v2.42a-r8989-x86_64.tar.gz",
             archive="szs-v2.42a-r8989-x86_64.tar.gz",
+            sha256="45c07b8e78fdc38868ac42dd50c1a2e14fc0f14695421b1b5c43134e17393ccc",
             strip_prefix="szs-v2.42a-r8989-x86_64",
+            mirrors=(
+                "https://web.archive.org/web/20261106162028id_/"
+                "https://szs.wiimm.de/download/szs-v2.42a-r8989-x86_64.tar.gz",
+            ),
         ),
         "windows-x86_64": Download(
             url="https://szs.wiimm.de/download/szs-v2.42a-r8989-cygwin64.zip",
             archive="szs-v2.42a-r8989-cygwin64.zip",
+            sha256="ac54b82806d5867d2d9f003df972164138ae4f7a7ab8f29d8397664f31c9e892",
             strip_prefix="szs-v2.42a-r8989-cygwin64",
+            mirrors=(
+                "https://web.archive.org/web/20261106161111id_/"
+                "https://szs.wiimm.de/download/szs-v2.42a-r8989-cygwin64.zip",
+            ),
         ),
         "macos-x86_64": Download(
             url="https://szs.wiimm.de/download/szs-v2.42a-r8989-mac64.tar.gz",
@@ -75,7 +88,11 @@ WIIMMS = Tool(
     },
     executables=("wszst", "wkclt", "wkmpt", "wimgt", "wbmgt", "wstrt"),
     verify=(("wszst", "version"), "wszst"),
-    notes="szs.wiimm.de publishes no checksums; ours are recorded on first download.",
+    notes=(
+        "szs.wiimm.de publishes no checksums; ours were recorded on first download and are now "
+        "pinned for Linux and Windows, so the Internet Archive copies can stand in when the "
+        "site is down (it was on 2026-11-30)."
+    ),
 )
 
 BLENDER = Tool(

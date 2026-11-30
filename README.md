@@ -49,7 +49,9 @@ uv run ctstudio --version
 uv run ctstudio
 ```
 
-The last command opens the GUI; close its window to return to your shell. To run the quality gate and
+The last command opens the GUI; close its window to return to your shell. On Linux, Qt needs
+the system library `libxcb-cursor0` (`sudo apt install libxcb-cursor0` on Debian, Ubuntu or
+Mint); CT Studio says so if it is missing. To run the quality gate and
 broader tests (optional real-tool tests skip when their tools are absent):
 
 ```sh

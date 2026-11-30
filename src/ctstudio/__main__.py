@@ -13,7 +13,7 @@ import argparse
 import io
 import os
 import sys
-from collections.abc import Sequence
+from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 
 
@@ -64,6 +64,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         return _cli(args)
     if args.offscreen_smoke is not None:
         os.environ["QT_QPA_PLATFORM"] = "offscreen"
+    missing = missing_window_library()
+    if missing is not None:
+        print(missing, file=sys.stderr)
+        return 1
     from ctstudio.core.errors import CTStudioError
     from ctstudio.core.logging import configure_logging
     from ctstudio.gui.app import run_gui
@@ -88,6 +92,46 @@ def _cli(args: argparse.Namespace) -> int:
     except CTStudioError as exc:
         print(exc, file=sys.stderr)
         return 1
+
+
+XCB_CURSOR_MISSING = (
+    "CT Studio cannot open its window: the system library libxcb-cursor0 is missing.\n"
+    "Qt, which draws CT Studio's windows, needs it on X11 desktops since Qt 6.5.\n"
+    "Install it, then start CT Studio again:\n"
+    "  sudo apt install libxcb-cursor0        (Debian, Ubuntu, Linux Mint)\n"
+    "  sudo dnf install xcb-util-cursor       (Fedora)"
+)
+
+
+def missing_window_library(
+    platform: str = sys.platform,
+    environ: Mapping[str, str] = os.environ,
+    loads: Callable[[str], bool] | None = None,
+) -> str | None:
+    """Why Qt could not open a window here, or None; checked before Qt prints its own riddle.
+
+    Qt 6.5+ needs libxcb-cursor for its X11 (xcb) platform, which Linux uses unless another is
+    chosen (``QT_QPA_PLATFORM``) or the session is Wayland. The dynamic loader is asked for the
+    exact file Qt loads, so a library it can find never blocks the window.
+    """
+    chosen = environ.get("QT_QPA_PLATFORM", "")
+    if not platform.startswith("linux") or chosen not in ("", "xcb"):
+        return None
+    if not chosen and environ.get("XDG_SESSION_TYPE") == "wayland":
+        return None
+    return None if (loads or _loads)("libxcb-cursor.so.0") else XCB_CURSOR_MISSING
+
+
+def _loads(soname: str) -> bool:
+    """Whether the dynamic loader finds ``soname`` as Qt's xcb plugin will (LD_LIBRARY_PATH,
+    ld.so.cache, default dirs); ``ctypes.util.find_library`` needs /sbin/ldconfig, gcc or ld."""
+    import ctypes
+
+    try:
+        ctypes.CDLL(soname)
+    except OSError:
+        return False
+    return True
 
 
 def _utf8_output() -> None:

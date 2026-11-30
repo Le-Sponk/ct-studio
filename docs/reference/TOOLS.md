@@ -1142,7 +1142,7 @@ by `uv run python scripts/bootstrap_tools.py` (idempotent; second run ≈0.35 s,
 
 | Tool | Version | Linux asset | SHA-256 | Publishes checksums? |
 |---|---|---|---|---|
-| Wiimms SZS Tools | 2.42a (r8989) | `szs-v2.42a-r8989-x86_64.tar.gz` | `45c07b8e…393ccc` | **No** — ours recorded on first download |
+| Wiimms SZS Tools | 2.42a (r8989) | `szs-v2.42a-r8989-x86_64.tar.gz` | `45c07b8e…393ccc` | **No** — ours, pinned 2026-11-30 with an Internet Archive copy as fallback |
 | Blender | 5.2.2 LTS | `blender-5.2.2-linux-x64.tar.xz` | `84098912…06a168` | Yes, `blender-5.2.2.sha256` (verified match) |
 | Blender (compat) | 4.5.14 LTS | `blender-4.5.14-linux-x64.tar.xz` | `9ba871ff…06da3` | Yes; optional, `--only blender-4.5` |
 | ABMatt | 1.3.2 | `abmatt_linux-5.13.0-44-generic_x64-1.3.2.tar.gz` | `7a2b03dd…15fe3` | **No** — ours recorded on first download |
@@ -1151,7 +1151,7 @@ by `uv run python scripts/bootstrap_tools.py` (idempotent; second run ≈0.35 s,
 
 | Tool | Version | Windows asset | SHA-256 | Notes |
 |---|---|---|---|---|
-| Wiimms SZS Tools | 2.42a (r8989) | `szs-v2.42a-r8989-cygwin64.zip` | `ac54b828…c9e892` | banner `… v2.42a r8989 cygwin64 …`; `.exe` in `bin/`, bundled Cygwin DLLs |
+| Wiimms SZS Tools | 2.42a (r8989) | `szs-v2.42a-r8989-cygwin64.zip` | `ac54b828…c9e892` | banner `… v2.42a r8989 cygwin64 …`; `.exe` in `bin/`, bundled Cygwin DLLs; pinned 2026-11-30 with an Internet Archive copy as fallback |
 | Blender | 5.2.2 LTS | `blender-5.2.2-windows-x64.zip` | `3849d17a…79b535` | publisher checksum matched |
 | ABMatt | 1.3.2 | `abmatt_windows-10_x64-1.3.2.zip` | `7b4f74dc…54e2` | NSIS `install.exe` inside; expanded with 7-Zip, never run |
 | 7-Zip (dev-only helper) | 26.03 | `7zr.exe` + `7z2603-x64.exe` (github.com/ip7z/7zip) | GitHub asset digests | fetched only when a download names an NSIS installer |
