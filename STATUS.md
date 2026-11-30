@@ -4,18 +4,37 @@
 > and to answer "Needs human" items. Keep entries short; link to files/commits for detail.
 
 **Current phase:** 5 — GUI dashboard (P5 gate passed, tag `phase-05-done`; HC1 pending)
-**Next task:** P5-HC1 — Human checkpoint 1 (owner); agent: P6-T01c
+**Next task:** P5-HC1 — Human checkpoint 1 (owner); agent: P6-T01d
 **Name:** CT Studio · package/CLI `ctstudio` · project data `.ctstudio/` (ADR-015)
-**Last green commit:** `e20cddb` (P6-T01b2 bridge Blender side, exact Check, Windows + Ubuntu)
+**Last green commit:** `ab1b71e` (Check and Integration, Windows + Ubuntu)
 
 ## In progress
 - P5-HC1 — Human checkpoint 1 (owner, on the Mint host): see "Needs human — BLOCKING".
-- P6-T01c — Launching a job from core (`core/bridge/run.py`): write the job, run
-  `run_job.py` through `core/tools/blender.py` with the Wiimm and ABMatt folders on `PATH`,
-  then read the manifest (exit 0) or `error.json` (exit 3); any other exit, or neither file,
-  is a crash reported with Blender's own message. Integration test on the fixture.
+  Open from it: Lorenzi's KMP Editor 0.7.7 (Electron 32) draws no text under Wine on Mint;
+  the owner is trying the native Linux build from source (npm), to be recorded in TOOLS.md.
+- P6-T01d — Preview mesh (`blender_bridge/preview_mesh.py`).
 
 ## Done (newest first)
+- 2026-12-01 `P6-T01c` Launching a bridge job from core (`4715144`, `core/bridge/run.py`):
+  `run_job` writes the job, runs `run_job.py` in headless Blender with Wiimm's and ABMatt's
+  folders first on `PATH` (found as doctor finds them), and returns the manifest, or
+  `BridgeRunError` (with the `BridgeFailure` and a hint by stage when `error.json` was
+  written; without it for a missing or damaged result file), or Blender's own error for any
+  other exit. Integration CI now also watches `core/bridge/**` and `blender_bridge/**`.
+  22 unit tests, 2 real-Blender tests, 28 mutants caught; review NEEDS_REVISION (one hint
+  for every stage), fixed. Check: Windows 141934141888 (5917/15), Ubuntu 141934141346
+  (5918/14).
+- 2026-11-30 HC1 repairs, found by the owner on Linux Mint:
+  `6b1761c` missing Qt library (`libxcb-cursor0`) named before Qt starts; Wiimm's tools
+  fall back to a pinned Internet Archive copy while szs.wiimm.de is down.
+  `44d860f` a test build crashed in Dolphin: an object (Maple Treeway cannon) was placed
+  without its files. Missing object files are now an error naming them; the user's own
+  object files go in `files/objects/` (new step `stage:objects`); the Issues panel and the
+  Objects card say so; a Windows editor's `.exe` on Linux needs no execute bit.
+  `ab1b71e` two real-tool tests updated for that repair (Integration was red at `44d860f`
+  and `4715144`; the gate does not run Integration). Check + Integration green at
+  `ab1b71e`: Check Windows 141955960519 (5917/15), Ubuntu 141955959669 (5918/14);
+  Integration Windows 141955960015 (141/21), Ubuntu 141955959372 (145/17).
 - 2026-11-30 `P6-T01b2` The bridge's Blender side (`e20cddb`, `blender_scene.py`, `run_job.py`):
   the add-on loaded straight from `vendor/`, its export functions (and `objkcl`) per job,
   collections limited to meshes visible in the view layer, no `__pycache__` written. The

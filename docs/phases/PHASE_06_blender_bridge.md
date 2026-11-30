@@ -67,12 +67,15 @@ selection, the three export functions and `export_scene.objkcl`) and `run_job.py
 **Acceptance:** the integration test above on the fixture `.blend` with real Blender 5.2
 (`tests/integration/test_bridge_blender.py`).
 
-#### [ ] P6-T01c — Launching a job from core
+#### [x] P6-T01c — Launching a job from core (commit 4715144)
 `core/bridge/run.py`: write the job, start headless Blender through `core/tools/blender.py` with
 `.tools/wiimms-szs-tools/bin` and `.tools/abmatt/bin` first on `PATH`, return the typed manifest
 or the typed error (exit codes and missing files included).
 **Acceptance:** unit tests with a fake Blender for success, `error.json`, a crash with no
 result file and a damaged manifest; integration test end to end on the fixture.
+**Note for the build step that calls it:** `bridge_tool_dirs()` finds Wiimm's tools and
+ABMatt as doctor does but does not read CT Studio's tool settings; the caller passes the
+configured folders as `tool_dirs`.
 
 #### [ ] P6-T01d — Preview mesh
 `blender_bridge/preview_mesh.py`: `preview_mesh.npz` (positions, normals, uvs, material ids) with
