@@ -35,7 +35,7 @@ inside Blender (it is bundled with Blender); otherwise a compact binary fallback
 Split (2026-11-29, more than one session; each sub-task its own tested commit). The field
 list in `docs/dev/BRIDGE.md` (T01a) replaces the one above.
 
-#### [ ] P6-T01a — Job, manifest and error schemas (core side)
+#### [x] P6-T01a — Job, manifest and error schemas (core side) (commit e6716ad)
 Typed, versioned `job.json` / `export_manifest.json` / `error.json` in `core/bridge/`: write a
 job, read a manifest or an error, refuse unknown versions and damaged files with typed errors.
 Field list in `docs/dev/BRIDGE.md`. No Blender yet.

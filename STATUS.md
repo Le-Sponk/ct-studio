@@ -4,19 +4,24 @@
 > and to answer "Needs human" items. Keep entries short; link to files/commits for detail.
 
 **Current phase:** 5 — GUI dashboard (P5 gate passed, tag `phase-05-done`; HC1 pending)
-**Next task:** P5-HC1 — Human checkpoint 1 (owner); agent: P6-T01a
+**Next task:** P5-HC1 — Human checkpoint 1 (owner); agent: P6-T01b
 **Name:** CT Studio · package/CLI `ctstudio` · project data `.ctstudio/` (ADR-015)
-**Last green commit:** `7294f79` (Deep Clean #1 consistency pass, exact Check, Windows +
-Ubuntu)
+**Last green commit:** `e6716ad` (P6-T01a bridge files, exact Check, Windows + Ubuntu)
 
 ## In progress
 - P5-HC1 — Human checkpoint 1 (owner, on the Mint host): see "Needs human — BLOCKING".
-- P6-T01a — Bridge job, manifest and error schemas (core side). Steps: read SPIKES §S2 and
-  the add-on's result dictionaries; tests first for the three files; `core/bridge/` dataclasses
-  with JSON read/write and typed refusals; `docs/dev/BRIDGE.md`. Risk: fixing fields before
-  T01b runs them in Blender; versioned so T01b can extend.
+- P6-T01b — `run_job.py` inside Blender. Steps: stage the add-on under an importable name;
+  read the job; per export select the collection's meshes, call the add-on function (or
+  `export_scene.objkcl`) with a report collector; write the manifest or `error.json`; an
+  integration test on the fixture `.blend` with real Blender 5.2. Risk: what `run_job.py` may
+  import inside Blender's Python (core/bridge is stdlib + core.errors/fsutil only).
 
 ## Done (newest first)
+- 2026-11-30 `P6-T01a` Bridge job, manifest and error files, core side (`e6716ad`,
+  docs/dev/BRIDGE.md format 1): typed, versioned, damaged or newer files refused naming the
+  first bad field; Windows-safe plain file names; a new job deletes the previous results.
+  110 unit tests, 100 % branch coverage, 63 mutants caught; review NEEDS_REVISION x3, all
+  fixed. Check: Windows 141540795984 (5770/15), Ubuntu 141540796189 (5771/14).
 - 2026-11-29 `P5-DEEPCLEAN` Deep Clean #1 (docs/reviews/DEEP_CLEAN_1.md; tag
   `deepclean-1-done`): measurements at `phase-05-done`, then eight steps, each its own tested
   commit with scratch mutants, an independent review, a local gate and exact Check: a
