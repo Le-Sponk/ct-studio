@@ -79,11 +79,18 @@ def test_real_tools_name_every_object_the_track_lacks(tmp_path: Path) -> None:
         cancel=CancelToken(),
     )
     assert summary.outcome == "succeeded", summary
-    assert [i.message for i in summary.issues] == [
-        "pocha (object 0x7) needs effect/pocha/rk_pocha.breff, effect/pocha/rk_pocha.breft,"
-        " which are not in the track, and no auto-add library is set up.",
-        "itembox (object 0x65, placed 2 times) needs itembox.brres, which is not in the track,"
-        " and no auto-add library is set up.",
-        "The course places object 0x3ff, which is not in Wiimm's object list.",
+    crash = ", so the game crashes when it loads the track."
+    assert [(i.severity, i.message) for i in summary.issues] == [
+        (
+            "error",
+            "pocha (object 0x7) needs effect/pocha/rk_pocha.breff, effect/pocha/rk_pocha.breft,"
+            " which are not in the track, and no auto-add library is set up" + crash,
+        ),
+        (
+            "error",
+            "itembox (object 0x65, placed 2 times) needs itembox.brres, which is not in the"
+            " track, and no auto-add library is set up" + crash,
+        ),
+        ("warning", "The course places object 0x3ff, which is not in Wiimm's object list."),
     ]
     assert (root / "build" / "castle_course.szs").read_bytes()[:4] == b"Yaz0"

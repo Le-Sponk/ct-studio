@@ -72,11 +72,12 @@ def test_a_manual_project_builds_with_the_real_tools_then_skips(tmp_path: Path) 
     assert plan.request.versions == {"wszst": "2.42a", "wkmpt": "2.42a"}
     first = build_project(plan, lambda _e: None, cancel=CancelToken())
     assert first.outcome == "succeeded", first
-    assert first.ran[-2:] == ("assemble", "validate") and len(first.ran) == 8
+    assert first.ran[-3:] == ("stage:objects", "assemble", "validate")
+    assert len(first.ran) == 9
     assert (root / "build" / "castle_course.szs").is_file()
     assert (root / "build" / "castle_course_d.szs").is_file()
     assert not any(i.code == "VALIDATE_PART_MISSING" for i in first.issues)
     assert json.loads((root / ISSUES_FILE).read_text(encoding="utf-8"))["issues"]
     again = build_project(plan_build(root, manifest, "test"), lambda _e: None, cancel=CancelToken())
-    assert again.ran == () and len(again.skipped) == 8
+    assert again.ran == () and len(again.skipped) == 9
     assert again.issues == first.issues, "found before, still true"
