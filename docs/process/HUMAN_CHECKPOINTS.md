@@ -77,7 +77,9 @@ host against the Hermes Docker container's shared workspace
 7. Auto-add real-data check: configure the library you built from your own `Race/Course/`, then run
    the `realdata` auto-add test documented by P4-T05. Build a KMP that references at least one object
    not staged manually and confirm it is inserted. Temporarily disable the library and confirm the
-   build warns clearly with the missing object name(s), rather than succeeding silently.
+   build reports an error naming the missing object(s) and their files (a track without them
+   crashes the game), rather than succeeding silently; files put in the project's
+   `files/objects/` folder are packed instead.
 8. Try "Open in…" for the BRRES and the KMP. Edit and save something in an editor; confirm the card
    notices and the choices make sense. In Settings → Editors…, change an order, add one of your own
    editors and, on Linux, choose a Wine prefix; confirm the next Open in… uses them, that each

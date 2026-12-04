@@ -88,6 +88,22 @@ whose program ends in `.exe` also go through Wine, but only with the Wine progra
 Settings → Tools (CT Studio does not search for it) and a prefix chosen on the Wine (Linux) tab;
 without both they are listed as "(not found)". Blender must be the Linux build (Blender in Wine
 is not supported), and Flatpak editors cannot be started yet.
+
+Lorenzi's KMP Editor is the exception: under Wine its window shows no text, so on Linux build
+it from source instead (it needs Node.js 18 or newer, `git` and `libnss3`):
+
+```bash
+git clone https://github.com/hlorenzi/kmp-editor
+cd kmp-editor
+npm install
+npx electron-builder --linux dir
+```
+
+Then choose `dist/linux-unpacked/hlorenzi-kmp-editor` in Settings → Tools → Lorenzi's KMP
+Editor. It is a Linux program, so it starts directly, without Wine or a prefix. If it will not
+start and mentions the "SUID sandbox helper", run `sudo chown root` and then `sudo chmod 4755`
+on `dist/linux-unpacked/chrome-sandbox`; do not add `--no-sandbox`, which the editor would try
+to open as the file.
 The Wine tab is shown on every system; Windows ignores it.
 
 ## What is checked by hand

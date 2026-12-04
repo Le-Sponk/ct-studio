@@ -517,6 +517,12 @@ Wiimm tools need no workaround on Linux.
   Lorenzi's KMP Editor v0.7.7`; ~4 processes per window (Electron). Two launches → two windows.
   Harmless stderr noise when two instances share a profile: `Unable to move the cache: Access is
   denied`. GitHub publishes no digest; ours: `b6028b1a…40ef`.
+- **Linux [verified HC1, owner's Mint host, 2026-12-01]**: the Windows build under Wine draws
+  its window with **no text** (Electron 32; `winetricks` fonts did not help). The native build
+  works: in a clone, `npm install && npx electron-builder --linux dir` gives
+  `dist/linux-unpacked/hlorenzi-kmp-editor`; chosen in Settings → Tools it opened the project's
+  KMP from Open in… with no permission or sandbox change. This is the Linux route
+  (docs/user/OPEN_IN.md).
 - **Open question:** save behaviour (in place? atomic? backup?) — P5-T06 needs it.
 
 ## KMP Cloud

@@ -10,8 +10,10 @@
 
 ## In progress
 - P5-HC1 — Human checkpoint 1 (owner, on the Mint host): see "Needs human — BLOCKING".
-  Open from it: Lorenzi's KMP Editor 0.7.7 (Electron 32) draws no text under Wine on Mint;
-  the owner is trying the native Linux build from source (npm), to be recorded in TOOLS.md.
+  Done so far: steps 1-6 (launch, tools, project, files, test build, the track loads in
+  Dolphin after the object repair) and Lorenzi's KMP Editor on Linux (native build). Open:
+  steps 7 (auto-add real-data check), 8 (Open in… edit and save, Settings → Editors), 9
+  (editor behaviour questions) and 10 (end-to-end pictures).
 - P6-T01d — Preview mesh (`blender_bridge/preview_mesh.py`).
 
 ## Done (newest first)
@@ -2949,6 +2951,12 @@ _none_
 
 ## Human checkpoint results
 <!-- HC0..HC4: date · outcome · issues filed as task IDs -->
+- HC1 (in progress, Mint host) · 2026-11-30 to 2026-12-01 · Found and repaired: missing Qt
+  library `libxcb-cursor0` and Wiimm's site down (`6b1761c`); a test build crashed in
+  Dolphin because an object's files were missing, and a Wine editor `.exe` was refused as
+  "not a program" (`44d860f`, `ab1b71e`). Lorenzi's KMP Editor draws no text under Wine;
+  the native Linux build (npm, electron-builder) opened the project's KMP with no changes —
+  recorded in TOOLS.md and OPEN_IN.md as the Linux route.
 - HC0 supporting input · 2026-09-22 · Auto-add library built successfully from the user's own
   `Race/Course/`; output contract supplied and incorporated. Real-data use deferred to HC1 as
   requested; no P4 blocker.
