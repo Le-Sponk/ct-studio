@@ -12,6 +12,8 @@ from ctstudio.core.bridge.files import (
     ERROR_NAME,
     JOB_NAME,
     MANIFEST_NAME,
+    PREVIEW_BIN,
+    PREVIEW_NPZ,
     BridgeFileError,
     Fields,
     OptionValue,
@@ -165,7 +167,7 @@ def write_job(job: Job) -> Path:
     problem = job_problem(job)
     if problem is not None:
         raise JobError(problem)
-    for name in (MANIFEST_NAME, ERROR_NAME):
+    for name in (MANIFEST_NAME, ERROR_NAME, PREVIEW_NPZ, PREVIEW_BIN):
         _remove(job.out_dir / name)
     path = job.out_dir / JOB_NAME
     write_document(path, JOB_SCHEMA, _job_body(job))

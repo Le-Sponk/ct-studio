@@ -7,6 +7,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from ctstudio.blender_bridge.preview_mesh import PreviewData
 from ctstudio.blender_bridge.runner import BRIDGE_FAILED, Exported, run_job
 from ctstudio.core.bridge.job import ExportKind, ExportRequest, Job, write_job
 from ctstudio.core.bridge.result import (
@@ -22,6 +23,9 @@ OPTIONS: Mapping[ExportKind, frozenset[str]] = {
     "obj": frozenset({"use_normals"}),
     "minimap": frozenset({"exportScale"}),
 }
+
+
+TRIANGLE = PreviewData([0.0] * 9, [0.0, 0.0, 1.0] * 3, [0.0] * 6, [0], [("road", "road.png")])
 
 
 def ok_result(**fields: object) -> dict[str, object]:
@@ -50,6 +54,8 @@ class FakeScene:
     write_files: bool = True
     exported: list[str] = field(default_factory=_no_files)
     loaded: list[Path] = field(default_factory=_no_paths)
+    preview_data: PreviewData | Exception = field(default_factory=lambda: TRIANGLE)
+    previewed: list[ExportRequest | None] = field(default_factory=lambda: [])
 
     def opened_blend(self) -> Path | None:
         return self.opened
@@ -74,6 +80,12 @@ class FakeScene:
         if self.write_files and outcome.result.get("ok") is True:
             path.write_bytes(b"x")
         return outcome
+
+    def preview(self, course: ExportRequest | None) -> PreviewData:
+        self.previewed.append(course)
+        if isinstance(self.preview_data, Exception):
+            raise self.preview_data
+        return self.preview_data
 
 
 def setup_job(
@@ -100,14 +112,20 @@ def failure_of(job_path: Path, code: int | Exception) -> BridgeFailure:
     assert code == BRIDGE_FAILED
     assert not (job_path.parent / "export_manifest.json").exists()
     assert (job_path.parent / "error.json").is_file(), "no error.json"
-    return read_failure(job_path.parent / "error.json")
+    try:
+        return read_failure(job_path.parent / "error.json")
+    except Exception as exc:  # a damaged error.json is a failed assertion, not a crash
+        raise AssertionError(f"unreadable error.json: {exc}") from exc
 
 
 def manifest_of(job: Job, code: int | Exception) -> ExportManifest:
     assert code == 0
     assert not (job.out_dir / "error.json").exists()
     assert (job.out_dir / "export_manifest.json").is_file(), "no manifest"
-    return read_manifest(job.out_dir / "export_manifest.json")
+    try:
+        return read_manifest(job.out_dir / "export_manifest.json")
+    except Exception as exc:  # a damaged manifest is a failed assertion, not a crash
+        raise AssertionError(f"unreadable manifest: {exc}") from exc
 
 
 KCL = ExportRequest("kcl", "course.kcl", "KCL", {"kclExportUnBeanCorner": "LOWER"})

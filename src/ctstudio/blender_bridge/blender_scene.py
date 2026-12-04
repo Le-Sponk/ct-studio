@@ -14,11 +14,13 @@ from pathlib import Path
 from types import ModuleType
 from typing import Any, cast
 
+from ctstudio.blender_bridge.preview_mesh import PreviewData, from_gathered
 from ctstudio.blender_bridge.runner import Exported, Report
 from ctstudio.core.bridge.job import ExportKind, ExportRequest
 
 # Blender's own module, importable only inside Blender and without type information.
 bpy: Any = importlib.import_module("bpy")
+mathutils: Any = importlib.import_module("mathutils")
 ADDON_MODULE = "ctstudio_mkw_utilities"  # the add-on folder's own name has hyphens
 # The add-on's export function and options class per kind (obj goes through bpy.ops).
 FUNCTIONS: dict[ExportKind, tuple[str, str]] = {
@@ -70,8 +72,7 @@ class BlenderScene:
         return names - {"filepath", SELECTION[kind]}
 
     def export(self, request: ExportRequest, path: Path) -> Exported:
-        if bpy.context.object is not None and bpy.context.object.mode != "OBJECT":
-            bpy.ops.object.mode_set(mode="OBJECT")  # a .blend saved in Edit Mode
+        _object_mode()
         selected = self._select(request.collection)
         options: dict[str, Any] = {**request.options, "filepath": str(path)}
         options[SELECTION[request.kind]] = selected is not None
@@ -91,6 +92,28 @@ class BlenderScene:
         values = getattr(addon, options_name)(**options)
         result = function(bpy.context, values, _collector(reports))
         return Exported(result, tuple(reports))
+
+    def preview(self, course: ExportRequest | None) -> PreviewData:
+        """Gathered with the add-on's Collada code, so it matches the course model."""
+        addon = self._loaded()
+        dae: Any = addon.export_dae
+        _object_mode()
+        selected = self._select(course.collection) if course is not None else None
+        # The Collada export's own choice and order of objects, so materials match too.
+        objects = addon.dae_source_objects(bpy.context, selected is not None, False)
+        default = float(addon.ColladaExportOptions.daeExportScale)
+        scale = default if course is None else float(course.options.get("daeExportScale", default))
+        matrix = dae._Z_UP_TO_Y_UP @ mathutils.Matrix.Scale(scale, 4)
+        meshes = dae._gather(objects, bpy.context.evaluated_depsgraph_get(), matrix)
+        materials: dict[str, Any] = {}
+        for mesh in meshes:
+            for name, group in mesh["groups"].items():
+                materials.setdefault(name, group["material"])
+        images, file_names, _renamed = dae.resolve_images(list(materials.items()))
+        textures = {
+            name: str(file_names[dae.image_identity(image)]) for name, image in images.items()
+        }
+        return from_gathered(meshes, textures)
 
     def _loaded(self) -> ModuleType:
         if self._addon is None:
@@ -120,6 +143,11 @@ class BlenderScene:
         if not selected:
             raise LookupError(f"the collection {collection!r} has no visible meshes")
         return selected
+
+
+def _object_mode() -> None:
+    if bpy.context.object is not None and bpy.context.object.mode != "OBJECT":
+        bpy.ops.object.mode_set(mode="OBJECT")  # a .blend saved in Edit Mode
 
 
 def _meshes(objects: Iterable[Any]) -> list[Any]:

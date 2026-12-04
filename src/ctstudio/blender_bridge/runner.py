@@ -18,6 +18,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Protocol, cast
 
+from ctstudio.blender_bridge.preview_mesh import PreviewData, write_preview
 from ctstudio.core.bridge.files import ERROR_NAME, JOB_NAME, MANIFEST_NAME, BridgeFileError
 from ctstudio.core.bridge.job import ExportKind, ExportRequest, Job, plain_name, read_job
 from ctstudio.core.bridge.result import (
@@ -66,6 +67,11 @@ class Scene(Protocol):
         For ``obj`` (``export_scene.objkcl`` returns only FINISHED) the scene builds the
         result itself: ``ok`` true and ``objects``/``triangles`` counted from what it selected.
         """
+        ...
+
+    def preview(self, course: ExportRequest | None) -> PreviewData:
+        """The preview of the course model: what the ``dae`` export ``course`` exports (with
+        its collection and scale), or with no such export, what a default one would."""
         ...
 
 
@@ -131,15 +137,22 @@ def _run(job_path: Path, scene: Scene, clock: Callable[[], float]) -> ExportMani
     with _stage("addon", f"The Blender add-on could not be loaded from {job.addon_dir}"):
         addon_version = scene.load_addon(job.addon_dir)
     results = tuple(_export(job, request, scene, clock) for request in job.exports)
-    if job.preview:
-        raise _Stopped(BridgeFailure("preview", "The preview mesh is not available yet."))
     return ExportManifest(
         blender_version=blender_version,
         addon_version=addon_version,
         addon_commit=job.addon_commit,
         exports=results,
         seconds=clock() - started,
+        preview=_preview(job, scene) if job.preview else None,
     )
+
+
+def _preview(job: Job, scene: Scene) -> str:
+    """Write the preview mesh and return its file name."""
+    course = next((request for request in job.exports if request.kind == "dae"), None)
+    with _stage("preview", "The preview mesh could not be written"):
+        name = write_preview(job.out_dir, scene.preview(course))
+    return name
 
 
 def _read(job_path: Path) -> Job:

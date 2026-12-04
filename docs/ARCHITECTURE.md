@@ -84,8 +84,8 @@ src/ctstudio/
                  custom_tool_dialog.py advanced_page.py appearance_section.py
                  wine_prefix_section.py
     (planned: viewport/ for the 3D preview, Phase 9)
-  blender_bridge/ runner.py blender_scene.py run_job.py  # inside Blender (BRIDGE.md);
-                 planned: preview_mesh.py (Phase 6)
+  blender_bridge/ runner.py blender_scene.py run_job.py preview_mesh.py
+                 # inside Blender (BRIDGE.md)
 vendor/blender-mkw-utilities/   # git submodule (pinned commit)
 tests/  unit/ integration/ gui/ benchmarks/ realdata/ fakes/   (fixtures/ is generated locally)
 scripts/ check.py bootstrap_tools.py fixtures/make_fixture_blend.py
@@ -788,7 +788,8 @@ already used by the add-on's own tests). `run_job.py` registers the add-on from 
 performs the requested exports, writes `export_manifest.json` (files, objects, materials,
 textures, counts, extents, skipped objects, warnings, timings, Blender + add-on versions) and
 exits non-zero with a structured error JSON on failure. It also writes `preview_mesh.npz`
-(positions, normals, uvs, material ids) so the preview never needs a COLLADA parser. Entry
+(positions, normals, uvs, material ids; a documented binary when numpy is missing; read by
+`core/bridge/preview.py`) so the preview never needs a COLLADA parser. Entry
 points confirmed by **spike S2**: the operators `kcl.export`, `export.autodesk_dae`,
 `export_scene.objkcl` and `export.minimap` all work headlessly; tools reach the add-on through
 `PATH` (see TOOLS.md / SPIKES.md §S2). Optional (Phase 14): a live link panel in the add-on

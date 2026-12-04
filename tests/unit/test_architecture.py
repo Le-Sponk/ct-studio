@@ -125,10 +125,20 @@ def _bridge_allowed(name: str) -> bool:
     return any(name == prefix or name.startswith(prefix + ".") for prefix in BRIDGE_ALLOWED)
 
 
-def bad_blender_imports(tree: ast.AST) -> list[str]:
-    """Imports the Blender-side code may not use: only stdlib, bpy and the bridge packages."""
+# Blender ships numpy; only the preview mesh may import it, inside the function that needs
+# it, and with a fallback when it is missing (P6-T01d). The runtime test below proves that
+# importing the runner still loads no numpy.
+OPTIONAL_IN = {"preview_mesh.py": frozenset({"numpy"})}
+
+
+def bad_blender_imports(tree: ast.AST, optional: frozenset[str] = frozenset()) -> list[str]:
+    """Imports the Blender-side code may not use: only stdlib, bpy and the bridge packages,
+    plus the ``optional`` top-level packages."""
     return [
-        name for name in import_names(tree) if name.startswith(".") or not _bridge_allowed(name)
+        name
+        for name in import_names(tree)
+        if name.startswith(".")
+        or not (_bridge_allowed(name) or name.split(".", maxsplit=1)[0] in optional)
     ]
 
 
@@ -169,7 +179,8 @@ def repository_import_violations(root: Path) -> list[str]:
             tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
             if path.is_relative_to(bridge):
                 violations.extend(
-                    f"{path.relative_to(root)}: {name}" for name in bad_blender_imports(tree)
+                    f"{path.relative_to(root)}: {name}"
+                    for name in bad_blender_imports(tree, OPTIONAL_IN.get(path.name, frozenset()))
                 )
             violations.extend(
                 f"{path.relative_to(root)}: {name}" for name in bad_spike_imports(tree)
@@ -181,11 +192,14 @@ def test_filesystem_scan_rejects_forbidden_bridge_and_spike_imports(tmp_path: Pa
     bridge = tmp_path / "src" / "ctstudio" / "blender_bridge"
     bridge.mkdir(parents=True)
     (bridge / "run_job.py").write_text("import bpy, numpy\n", encoding="utf-8")
+    (bridge / "preview_mesh.py").write_text("import numpy, PySide6\n", encoding="utf-8")
     scripts = tmp_path / "scripts"
     scripts.mkdir()
     (scripts / "run.py").write_text("from spikes import s1\n", encoding="utf-8")
     violations = repository_import_violations(tmp_path)
-    assert any("blender_bridge" in line and "numpy" in line for line in violations)
+    assert any("run_job.py: numpy" in line for line in violations)
+    assert not any("preview_mesh.py: numpy" in line for line in violations)
+    assert any("preview_mesh.py: PySide6" in line for line in violations)
     assert any("scripts" in line and "spikes" in line for line in violations)
 
 
@@ -229,6 +243,7 @@ BRIDGE_MODULES = {
     "ctstudio.core.fsutil",
     "ctstudio.blender_bridge",
     "ctstudio.blender_bridge.runner",
+    "ctstudio.blender_bridge.preview_mesh",  # numpy only when called (Blender ships it)
 }
 
 

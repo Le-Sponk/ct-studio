@@ -19,7 +19,9 @@ from bridge_scene_fake import (
     setup_job,
 )
 
+from ctstudio.blender_bridge.preview_mesh import PreviewData
 from ctstudio.blender_bridge.runner import USAGE, Exported, main
+from ctstudio.core.bridge.preview import PreviewMesh, read_preview
 from ctstudio.core.bridge.result import BridgeFailure, ExportManifest, ExportResult
 
 
@@ -119,11 +121,58 @@ def test_an_add_on_that_will_not_load_stops_the_run(tmp_path: Path) -> None:
     assert scene.exported == []
 
 
-def test_a_preview_request_is_refused_until_the_preview_exists(tmp_path: Path) -> None:
-    job_path, scene, _job = setup_job(tmp_path, KCL, preview=True)
+def refused_or_read(path: Path) -> PreviewMesh:
+    try:
+        return read_preview(path)
+    except Exception as exc:  # a refused preview is a failed assertion, not a crash
+        raise AssertionError(f"the preview was refused: {exc}") from exc
+
+
+def test_a_preview_follows_the_course_model_export_and_is_listed(tmp_path: Path) -> None:
+    job_path, scene, job = setup_job(tmp_path, KCL, DAE, preview=True)
+    manifest = manifest_of(job, run(job_path, scene))
+    assert manifest.preview == "preview_mesh.npz"
+    assert [result.file for result in manifest.exports] == ["course.kcl", "course.dae"]
+    assert scene.previewed == [DAE], "the preview uses the dae export's collection and scale"
+    mesh = refused_or_read(job.out_dir / "preview_mesh.npz")
+    assert (mesh.triangles, mesh.materials, mesh.textures) == (1, ("road",), ("road.png",))
+    assert mesh.normals.tolist() == [[0, 0, 1]] * 3
+
+
+def test_without_a_course_model_export_the_preview_is_of_the_whole_scene(tmp_path: Path) -> None:
+    job_path, scene, job = setup_job(tmp_path, KCL, preview=True)
+    assert manifest_of(job, run(job_path, scene)).preview == "preview_mesh.npz"
+    assert scene.previewed == [None]
+
+
+def test_no_preview_is_made_unless_the_job_asks(tmp_path: Path) -> None:
+    job_path, scene, job = setup_job(tmp_path, DAE)
+    assert manifest_of(job, run(job_path, scene)).preview is None
+    assert scene.previewed == []
+    assert sorted(path.name for path in job.out_dir.iterdir()) == [
+        "course.dae", "export_manifest.json", "job.json",
+    ]  # fmt: skip
+
+
+@pytest.mark.parametrize(
+    ("problem", "reason"),
+    [
+        (RuntimeError("Mesh 'road' could not be evaluated.\nmore"),
+         "Mesh 'road' could not be evaluated"),
+        (PreviewData([0.0] * 8, [0.0] * 9, [0.0] * 6, [0], [("m", "")]),
+         "positions has 8 numbers, not 9 per triangle (9)"),
+    ],
+)  # fmt: skip
+def test_a_preview_that_cannot_be_made_stops_the_run(
+    tmp_path: Path, problem: PreviewData | Exception, reason: str
+) -> None:
+    job_path, scene, job = setup_job(tmp_path, DAE, preview=True)
+    scene.preview_data = problem
     failure = failure_of(job_path, run(job_path, scene))
-    assert failure == BridgeFailure("preview", "The preview mesh is not available yet.")
-    assert scene.exported == ["course.kcl"]
+    assert (failure.stage, failure.kind) == ("preview", None)
+    assert failure.message == f"The preview mesh could not be written: {reason}."
+    assert "Traceback" in failure.details
+    assert not list(job.out_dir.glob("preview_mesh.*"))
 
 
 @pytest.mark.parametrize(

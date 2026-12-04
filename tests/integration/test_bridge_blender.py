@@ -12,10 +12,12 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 
+import numpy as np
 import pytest
 
 import ctstudio.blender_bridge
 from ctstudio.core.bridge.job import ExportRequest, Job, write_job
+from ctstudio.core.bridge.preview import read_preview
 from ctstudio.core.bridge.result import (
     BridgeFailure,
     ExportManifest,
@@ -85,11 +87,13 @@ def _project(root: Path, prepare: str | None = None) -> Path:
     return project
 
 
-def _run(root: Path, *exports: ExportRequest, prepare: str | None = None) -> Run:
+def _run(
+    root: Path, *exports: ExportRequest, prepare: str | None = None, preview: bool = False
+) -> Run:
     project = _project(root, prepare)
     out = project / "exports"
     out.mkdir()
-    job = write_job(Job(project / "course.blend", out, ADDON, "ffa905f", exports))
+    job = write_job(Job(project / "course.blend", out, ADDON, "ffa905f", exports, preview))
     before = set(ADDON.rglob("*"))
     try:
         result = run_script(
@@ -126,6 +130,7 @@ def full(tmp_path_factory: pytest.TempPathFactory) -> Run:
         ExportRequest("dae", "course.dae", "Course"),
         ExportRequest("obj", "collision.obj", "KCL", {"use_normals": True}),
         ExportRequest("minimap", "map.brres"),
+        preview=True,
     )
 
 
@@ -139,6 +144,7 @@ def test_a_full_job_writes_every_file_and_a_manifest(full: Run) -> None:
         "collision.obj",
         "map.brres",
     ]
+    assert manifest.preview == "preview_mesh.npz"
     for result in manifest.exports:
         assert (full.exports / result.file).stat().st_size > 0, result.file
     assert manifest.seconds >= sum(result.seconds for result in manifest.exports)
@@ -247,3 +253,46 @@ def test_a_collection_without_visible_meshes_is_reported(tmp_path: Path) -> None
         "obj",
         "The OBJ export failed: the collection 'Empty' has no visible meshes.",
     )
+
+
+COURSE = ("road", "grass", "fence", "water")
+
+
+def test_the_preview_is_the_course_model(full: Run) -> None:
+    """P6-T01d: the preview mesh, read back with numpy, against the Collada export."""
+    manifest = _manifest(full)
+    dae = manifest.exports[1]
+    assert (dae.kind, manifest.preview) == ("dae", "preview_mesh.npz")
+    mesh = read_preview(full.exports / "preview_mesh.npz")
+    assert mesh.triangles == dae.triangles == 196
+    assert mesh.positions.shape == mesh.normals.shape == (3 * 196, 3)
+    assert (mesh.uvs.shape, mesh.material_ids.shape) == ((3 * 196, 2), (196,))
+    assert mesh.materials == COURSE
+    assert mesh.textures == tuple(f"{name}.png" for name in COURSE)
+    assert set(mesh.textures) == set(dae.textures), "the Collada export's texture files"
+    assert sorted(set(mesh.material_ids.tolist())) == [0, 1, 2, 3]
+    # Game units, Y up, as the Collada export writes them (Blender's metres times 100).
+    assert mesh.positions.min(axis=0).tolist() == [-16800, -50, -16800]
+    assert mesh.positions.max(axis=0).tolist() == [16800, 800, 16800]
+    lengths = np.linalg.norm(mesh.normals, axis=1)
+    assert np.allclose(lengths, 1.0, atol=1e-3), "every corner has a unit normal"
+    assert ((mesh.uvs >= -64) & (mesh.uvs <= 64)).all() and np.ptp(mesh.uvs) > 0
+
+
+def test_without_a_course_model_export_the_whole_scene_is_previewed(tmp_path: Path) -> None:
+    run = _run(tmp_path, ExportRequest("kcl", "course.kcl", "KCL"), preview=True)
+    assert _manifest(run).preview == "preview_mesh.npz"
+    mesh = read_preview(run.exports / "preview_mesh.npz")
+    assert mesh.triangles == 568
+    assert mesh.materials == (
+        *COURSE, "kcl_road", "kcl_offroad", "kcl_wall", "kcl_boost", "kcl_fall", "sky",
+    )  # fmt: skip
+
+
+def test_the_preview_takes_the_course_model_scale(tmp_path: Path) -> None:
+    course = ExportRequest("dae", "course.dae", "Course", {"daeExportScale": 1.5})
+    run = _run(tmp_path, course, preview=True)
+    assert _manifest(run).exports[0].triangles == 196
+    mesh = read_preview(run.exports / "preview_mesh.npz")
+    assert mesh.positions.min(axis=0).tolist() == [-252, -0.75, -252]
+    assert mesh.positions.max(axis=0).tolist() == [252, 12, 252]

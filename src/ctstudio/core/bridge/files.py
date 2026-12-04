@@ -13,12 +13,17 @@ from pathlib import Path
 from typing import NoReturn, TypeGuard, cast
 
 from ctstudio.core.errors import CTStudioError
-from ctstudio.core.fsutil import atomic_write_text
+from ctstudio.core.fsutil import atomic_write_bytes, atomic_write_text
 
 BRIDGE_VERSION = 1
 JOB_NAME = "job.json"
 MANIFEST_NAME = "export_manifest.json"
 ERROR_NAME = "error.json"
+# The preview mesh (P6-T01d): numpy's .npz, or the binary fallback written without numpy.
+PREVIEW_NPZ = "preview_mesh.npz"
+PREVIEW_BIN = "preview_mesh.bin"
+PREVIEW_MAGIC = b"CTPM"
+PREVIEW_VERSION = 1
 
 OptionValue = bool | int | float | str
 
@@ -34,6 +39,11 @@ class BridgeFileError(CTStudioError):
             hint="Export again. If it keeps happening, copy the details and report it.",
             details=str(path),
         )
+
+
+def write_file(path: Path, data: bytes) -> None:
+    """Write a bridge file atomically (the Blender side may import only the bridge packages)."""
+    atomic_write_bytes(path, data)
 
 
 def _refuse_constant(name: str) -> NoReturn:

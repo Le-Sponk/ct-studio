@@ -40,7 +40,7 @@ Stdout is never parsed: it is kept only for the log.
 | `out_dir` | text | absolute path of the output folder |
 | `addon_dir` | text | absolute path of the pinned add-on (`vendor/blender-mkw-utilities`) |
 | `addon_commit` | text, not blank | its commit, copied into the manifest (the add-on's own version number does not change between commits) |
-| `preview` | true/false | also write `preview_mesh.npz` (P6-T01d) |
+| `preview` | true/false | also write the preview mesh (see "Preview mesh" below) |
 | `exports` | list, at least one | the exports, in order |
 | `exports[].kind` | `kcl`, `dae`, `obj` or `minimap` | add-on exporter: `export_kcl`, `export_collada`, `export_scene.objkcl`, `export_minimap_brres` |
 | `exports[].file` | text | output file name: `.kcl`, `.dae`, `.obj`, `.brres` (any letter case); unique ignoring case |
@@ -69,7 +69,7 @@ refuse.
 | `blender_version` | text | for example `5.2.2` |
 | `addon_version` | text | from the add-on's `bl_info` |
 | `addon_commit` | text | copied from the job |
-| `preview` | plain file name or null | the preview mesh (P6-T01d), when the job asked for it |
+| `preview` | plain file name or null | the preview mesh, `preview_mesh.npz` or `preview_mesh.bin`, when the job asked for it |
 | `seconds` | number ≥ 0 | the whole run inside Blender |
 | `warnings` | list of text | warnings not tied to one export |
 | `exports` | list | one entry per finished export, in job order |
@@ -124,7 +124,8 @@ writes `error.json`; it never writes a partial manifest.
    exception's line. An add-on reason of several lines is kept whole in `details`; for an
    exception, `details` holds its traceback. An exception from the add-on is a failure of
    that export; its reports so far are not kept.
-5. `preview`: until P6-T01d a job asking for the preview stops here.
+5. `preview`, when the job asks: the preview mesh is gathered and written (next section).
+   Anything raised, or inconsistent data, stops the run here with no preview file.
 
 The Blender side (`blender_scene.py`):
 
@@ -155,6 +156,52 @@ Exit code 0 with the manifest; 3 with `error.json`; 2 when the script was not gi
 one path to a file named `job.json` (nothing written). Any other exit (Blender could
 not open the `.blend`, the script crashed before writing) leaves neither file, which
 is why writing a job deletes both first.
+
+## Preview mesh
+
+What CT Studio's 3D preview (Phase 9) draws for the course model, so it never parses Collada.
+`blender_scene.py` gathers it with the add-on's own Collada code (`export_dae._gather` and its
+texture naming), so it is the same geometry as the course model: the job's first `dae`
+export's collection and `daeExportScale` (default 100), or with no `dae` export, every mesh
+in the scene at scale 100, objects taken in the Collada export's own order
+(`dae_source_objects`) so materials are numbered as in the `.dae`. Modifiers are applied and polygons triangulated; coordinates are
+game units with Y up, as in the `.dae`.
+
+Every triangle has its own three corners (no shared vertices), each with a normal and a UV
+(Blender's UV, V upward; (0, 0) for a mesh without UVs). Materials are numbered in order of
+first use; each names its texture file as the Collada export copies it ("" for none). A
+writing job deletes any earlier `preview_mesh.*` result first.
+
+**`preview_mesh.npz`** (numpy, which Blender ships; members stored, not compressed), arrays,
+all little-endian:
+
+| Array | dtype, shape | Meaning |
+|---|---|---|
+| `version` | uint32, (1,) | format, currently **1** |
+| `positions` | float32, (3T, 3) | corner positions, three per triangle |
+| `normals` | float32, (3T, 3) | corner normals |
+| `uvs` | float32, (3T, 2) | corner UVs |
+| `material_ids` | uint16, (T,) | each triangle's material |
+| `materials` | text, (M,) | material names |
+| `textures` | text, (M,) | each material's texture file name, or "" |
+
+**`preview_mesh.bin`** when Blender's Python has no numpy, all little-endian: `CTPM`, u32
+version, u32 T, u32 M; float32 positions (9T), normals (9T), UVs (6T); u16 material ids (T),
+zero-padded to a multiple of 4 bytes (the padding must be zero); u32 N, then N bytes of UTF-8
+JSON `[[name, texture], ...]` with M entries, and nothing after it.
+
+`core/bridge/preview.py` `read_preview(path)` reads either into a `PreviewMesh` of numpy
+arrays (shapes as in the table). It reads only the seven `.npy` members, each header checked
+before its data (numpy's own `np.load` would set aside whatever shape a header claims, and
+hands back a member not named `.npy` as bytes), never unpickles, and refuses a missing,
+damaged, compressed, big-endian or inconsistent file, or another format version, with
+`BridgeFileError` naming the problem, for example `'uvs' must have 588 rows of 2 for 196
+triangles`.
+
+The preview is the add-on's built-in Collada writer's geometry. The pinned add-on ships no
+`bin/FbxConverter.exe`, so `daeExportMethod` `AUTO` always uses that writer (the manifest's
+`method` is `builtin`); a future add-on that ships the converter would write the `.dae` through
+FBX, and the preview could then differ from it.
 
 ## Launching a job from core (`core/bridge/run.py`)
 
