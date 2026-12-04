@@ -108,7 +108,7 @@ TOOL_SPECS: tuple[ToolSpec, ...] = (
         "https://github.com/hlorenzi/kmp-editor",
         "https://github.com/hlorenzi/kmp-editor/releases",
         "See upstream licence; not bundled",
-        "Visual KMP editing (on Linux: the native build from source)",
+        "Visual KMP editing (Linux: native)",
     ),
     ToolSpec(
         "kmp_cloud",
