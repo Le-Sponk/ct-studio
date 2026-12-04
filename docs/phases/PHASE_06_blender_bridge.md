@@ -5,7 +5,7 @@
 Blender launch, on Linux and Windows CI; errors become actionable Issues.
 **Read first:** SPIKES.md §S2, ARCHITECTURE §12.
 
-### [ ] P6-T01 — Bridge job runner
+### [x] P6-T01 — Bridge job runner (T01a–T01d)
 **From S2 (P0-T05) and the merged add-on refactor, already proven:** call the add-on's
 export *functions* directly — `export_kcl`, `export_collada` and `export_minimap_brres`
 (add-on `ffa905f` or later) — passing `KclExportOptions` / `ColladaExportOptions` /
@@ -77,7 +77,7 @@ result file and a damaged manifest; integration test end to end on the fixture.
 ABMatt as doctor does but does not read CT Studio's tool settings; the caller passes the
 configured folders as `tool_dirs`.
 
-#### [ ] P6-T01d — Preview mesh
+#### [x] P6-T01d — Preview mesh (commit b3b4f2d)
 `blender_bridge/preview_mesh.py`: `preview_mesh.npz` (positions, normals, uvs, material ids) with
 Blender's bundled numpy, or the documented compact binary fallback; listed in the manifest.
 **Acceptance:** integration test reads the file back with numpy and checks its shapes against

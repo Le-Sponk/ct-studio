@@ -4,9 +4,9 @@
 > and to answer "Needs human" items. Keep entries short; link to files/commits for detail.
 
 **Current phase:** 5 — GUI dashboard (P5 gate passed, tag `phase-05-done`; HC1 pending)
-**Next task:** P5-HC1 — Human checkpoint 1 (owner); agent: P6-T01d
+**Next task:** P5-HC1 — Human checkpoint 1 (owner); agent: P6-T02
 **Name:** CT Studio · package/CLI `ctstudio` · project data `.ctstudio/` (ADR-015)
-**Last green commit:** `ab1b71e` (Check and Integration, Windows + Ubuntu)
+**Last green commit:** `b3b4f2d` (Check and Integration, Windows + Ubuntu)
 
 ## In progress
 - P5-HC1 — Human checkpoint 1 (owner, on the Mint host): see "Needs human — BLOCKING".
@@ -14,9 +14,21 @@
   Dolphin after the object repair) and Lorenzi's KMP Editor on Linux (native build). Open:
   steps 7 (auto-add real-data check), 8 (Open in… edit and save, Settings → Editors), 9
   (editor behaviour questions) and 10 (end-to-end pictures).
-- P6-T01d — Preview mesh (`blender_bridge/preview_mesh.py`).
+- P6-T02 — Collection mapping & conventions (an `inspect` job mode, mapping review dialog).
 
 ## Done (newest first)
+- 2026-12-04 `P6-T01d` Preview mesh (`b3b4f2d`): a job with `preview` true also writes the
+  course model as `preview_mesh.npz` (Blender's numpy) or the documented `preview_mesh.bin`,
+  gathered with the add-on's own Collada code so triangles, scale, axes, materials and
+  texture names match the `.dae`; listed in the manifest. `core/bridge/preview.py` reads
+  either, member by member, refusing damaged or hostile files with `BridgeFileError`.
+  Review NEEDS_REVISION twice (npz reader robustness, object order, padding, byte order,
+  scale test), fixed; APPROVE. 65 mutants caught. Check: Windows 145039484331 (5986/15),
+  Ubuntu 145039483973 (5987/14); Integration: Windows 145039484139 (144/21), Ubuntu
+  145039483822 (148/17). Open (optional): a fixture image whose name differs from its file.
+- 2026-12-04 HC1: Lorenzi's KMP Editor on Linux is the native build (`32d7447`, owner's
+  test); `366f0cd` shortened its Tools-page description after the Ubuntu enlarged-font
+  layout test failed.
 - 2026-12-01 `P6-T01c` Launching a bridge job from core (`4715144`, `core/bridge/run.py`):
   `run_job` writes the job, runs `run_job.py` in headless Blender with Wiimm's and ABMatt's
   folders first on `PATH` (found as doctor finds them), and returns the manifest, or
