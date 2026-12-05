@@ -3,7 +3,8 @@
 The Blender side is ``blender_bridge/run_job.py`` (docs/dev/BRIDGE.md). Writing the job deletes
 the previous run's result files, so whatever is read afterwards is this run's. Outcomes:
 
-* exit 0 and ``export_manifest.json`` -> the typed :class:`ExportManifest`;
+* exit 0 and ``export_manifest.json`` -> the typed :class:`ExportManifest` (an inspection
+  job, :func:`run_inspection`: ``inspection.json`` -> :class:`Inspection`);
 * exit 3 (``run_job.py`` stopped) and ``error.json`` -> :class:`BridgeRunError` holding the
   typed :class:`BridgeFailure`;
 * a result file that is missing or damaged -> :class:`BridgeRunError` without a failure;
@@ -19,7 +20,8 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 
-from ctstudio.core.bridge.files import ERROR_NAME, MANIFEST_NAME, BridgeFileError
+from ctstudio.core.bridge.files import ERROR_NAME, INSPECTION_NAME, MANIFEST_NAME, BridgeFileError
+from ctstudio.core.bridge.inspection import Inspection, read_inspection
 from ctstudio.core.bridge.job import Job, write_job
 from ctstudio.core.bridge.result import (
     BridgeFailure,
@@ -47,6 +49,7 @@ FAILURE_HINTS: Mapping[Stage, str] = {
     "blend": _RESULT_HINT,
     "job": _RESULT_HINT,
     "preview": _RESULT_HINT,
+    "inspect": _RESULT_HINT,
 }
 
 
@@ -92,6 +95,57 @@ def run_job(
     on_line: LineCallback | None = None,
 ) -> ExportManifest:
     """Run ``job`` in headless Blender and return its manifest (see the module text)."""
+    if job.inspect:
+        raise ValueError("an inspection job is run with run_inspection")
+    _launch(
+        job,
+        executable=executable,
+        tool_dirs=tool_dirs,
+        timeout=timeout,
+        cancel=cancel,
+        log_path=log_path,
+        on_line=on_line,
+    )
+    return _manifest(job.out_dir / MANIFEST_NAME)
+
+
+def run_inspection(
+    job: Job,
+    *,
+    executable: Path | None = None,
+    timeout: float = 120,
+    cancel: CancelToken | None = None,
+    log_path: Path | None = None,
+) -> Inspection:
+    """Run the inspection job ``job`` (``job.inspect``) and return what it found."""
+    if not job.inspect:
+        raise ValueError("run_inspection needs a job with inspect set")
+    _launch(
+        job, executable=executable, tool_dirs=(), timeout=timeout, cancel=cancel, log_path=log_path
+    )
+    path = job.out_dir / INSPECTION_NAME
+    try:
+        return read_inspection(path)
+    except BridgeFileError as exc:
+        raise BridgeRunError(
+            "Blender finished inspecting the .blend without a readable inspection.json.",
+            hint=_RESULT_HINT,
+            exit_code=0,
+            details=str(exc),
+        ) from exc
+
+
+def _launch(
+    job: Job,
+    *,
+    executable: Path | None,
+    tool_dirs: Sequence[Path] | None,
+    timeout: float,
+    cancel: CancelToken | None,
+    log_path: Path | None,
+    on_line: LineCallback | None = None,
+) -> None:
+    """Write ``job`` and run it in Blender; a run the bridge stopped -> :class:`BridgeRunError`."""
     path = write_job(job)
     try:
         run_script(
@@ -109,7 +163,6 @@ def run_job(
         if exc.exit_code != BRIDGE_FAILED:
             raise
         raise _stopped(job.out_dir / ERROR_NAME, exc) from exc
-    return _manifest(job.out_dir / MANIFEST_NAME)
 
 
 def _stopped(path: Path, exc: BlenderError) -> BridgeRunError:

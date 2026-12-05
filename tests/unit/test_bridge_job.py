@@ -191,6 +191,7 @@ def _raw_job(tmp_path: Path, **changes: object) -> Path:
         "addon_dir": str(tmp_path / "addon"),
         "addon_commit": "ffa905f",
         "preview": False,
+        "inspect": False,
         "exports": [{"kind": "kcl", "file": "course.kcl"}],
     }
     document.update(changes)
@@ -205,6 +206,12 @@ def test_reading_fills_in_what_an_export_may_leave_out(tmp_path: Path) -> None:
 
 
 DAMAGED_JOBS: list[tuple[dict[str, object], str]] = [
+    ({"inspect": "yes"}, "'inspect' must be true or false"),
+    ({"inspect": True}, "'inspect' must not be combined with exports or a preview"),
+    (
+        {"inspect": True, "exports": [], "preview": True},
+        "'inspect' must not be combined with exports or a preview",
+    ),
     ({"preview": None}, "'preview' must be true or false"),
     ({"blend": 3}, "'blend' must be text"),
     ({"exports": []}, "'exports' must name at least one export"),

@@ -9,6 +9,7 @@ from pathlib import Path
 
 from ctstudio.blender_bridge.preview_mesh import PreviewData
 from ctstudio.blender_bridge.runner import BRIDGE_FAILED, Exported, run_job
+from ctstudio.core.bridge.inspection import InspectedScene
 from ctstudio.core.bridge.job import ExportKind, ExportRequest, Job, write_job
 from ctstudio.core.bridge.result import (
     BridgeFailure,
@@ -56,6 +57,7 @@ class FakeScene:
     loaded: list[Path] = field(default_factory=_no_paths)
     preview_data: PreviewData | Exception = field(default_factory=lambda: TRIANGLE)
     previewed: list[ExportRequest | None] = field(default_factory=lambda: [])
+    inspection: InspectedScene | Exception = field(default_factory=lambda: InspectedScene(0, 0, ()))
 
     def opened_blend(self) -> Path | None:
         return self.opened
@@ -86,6 +88,11 @@ class FakeScene:
         if isinstance(self.preview_data, Exception):
             raise self.preview_data
         return self.preview_data
+
+    def inspect(self) -> InspectedScene:
+        if isinstance(self.inspection, Exception):
+            raise self.inspection
+        return self.inspection
 
 
 def setup_job(

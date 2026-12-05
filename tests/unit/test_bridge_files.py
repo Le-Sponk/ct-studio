@@ -26,6 +26,8 @@ def _refusal(path: Path) -> str | None:
     except BridgeFileError as exc:
         assert exc.path == path
         return exc.reason
+    except Exception as exc:  # any other error is a lost refusal: a failed assertion
+        raise AssertionError(f"refused with {type(exc).__name__}, not BridgeFileError") from exc
     return None
 
 
@@ -65,8 +67,9 @@ def test_a_file_that_cannot_be_read_says_why(tmp_path: Path) -> None:
         b'{"schema": 1e999}',
         b'{"schema": 1' + b"0" * 400 + b"}",
         b"",
+        b"[" * 100_000,
     ],
-    ids=["cut-off", "not-utf8", "nan", "infinity", "overflow", "int-overflow", "empty"],
+    ids=["cut-off", "not-utf8", "nan", "infinity", "overflow", "int-overflow", "empty", "deep"],
 )
 def test_text_that_is_not_json_is_refused(tmp_path: Path, data: bytes) -> None:
     assert _refusal(_write(tmp_path, data)) == "it is not valid JSON"

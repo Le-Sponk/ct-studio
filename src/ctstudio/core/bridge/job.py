@@ -10,6 +10,7 @@ from typing import Literal, cast
 
 from ctstudio.core.bridge.files import (
     ERROR_NAME,
+    INSPECTION_NAME,
     JOB_NAME,
     MANIFEST_NAME,
     PREVIEW_BIN,
@@ -85,6 +86,8 @@ class Job:
 
     ``addon_dir`` is the pinned add-on's folder and ``addon_commit`` its commit, copied into
     the manifest (the add-on's own version number does not change between commits).
+    ``inspect`` asks for ``inspection.json`` instead of exports (inspection.py); such a job
+    has no exports and no preview.
     """
 
     blend: Path
@@ -93,6 +96,7 @@ class Job:
     addon_commit: str
     exports: tuple[ExportRequest, ...]
     preview: bool = False
+    inspect: bool = False
 
 
 class JobError(CTStudioError):
@@ -108,6 +112,15 @@ class JobError(CTStudioError):
 
 def job_problem(job: Job) -> str | None:
     """The first reason ``job`` cannot be run, or None."""
+    problem = _setup_problem(job)
+    if problem is not None:
+        return problem
+    if job.inspect:
+        return None if not job.exports and not job.preview else _INSPECT_ONLY
+    return _exports_problem(job.exports)
+
+
+def _setup_problem(job: Job) -> str | None:
     for name, path in (
         ("blend", job.blend),
         ("out_dir", job.out_dir),
@@ -117,10 +130,14 @@ def job_problem(job: Job) -> str | None:
             return f"'{name}' must be an absolute path"
     if not job.addon_commit.strip():
         return "'addon_commit' must not be blank"
-    if not job.exports:
+    return None
+
+
+def _exports_problem(exports: tuple[ExportRequest, ...]) -> str | None:
+    if not exports:
         return "'exports' must name at least one export"
     seen: set[str] = set()
-    for index, export in enumerate(job.exports):
+    for index, export in enumerate(exports):
         problem = _export_problem(export)
         if problem is None and export.file.casefold() in seen:
             problem = ("file", "repeats another export's file name")
@@ -128,6 +145,9 @@ def job_problem(job: Job) -> str | None:
             return f"'exports[{index}].{problem[0]}' {problem[1]}"
         seen.add(export.file.casefold())
     return None
+
+
+_INSPECT_ONLY = "'inspect' must not be combined with exports or a preview"
 
 
 def _export_problem(export: ExportRequest) -> tuple[str, str] | None:
@@ -167,7 +187,7 @@ def write_job(job: Job) -> Path:
     problem = job_problem(job)
     if problem is not None:
         raise JobError(problem)
-    for name in (MANIFEST_NAME, ERROR_NAME, PREVIEW_NPZ, PREVIEW_BIN):
+    for name in (MANIFEST_NAME, ERROR_NAME, INSPECTION_NAME, PREVIEW_NPZ, PREVIEW_BIN):
         _remove(job.out_dir / name)
     path = job.out_dir / JOB_NAME
     write_document(path, JOB_SCHEMA, _job_body(job))
@@ -192,6 +212,7 @@ def _job_body(job: Job) -> dict[str, object]:
         "addon_dir": str(job.addon_dir),
         "addon_commit": job.addon_commit,
         "preview": job.preview,
+        "inspect": job.inspect,
         "exports": [
             {
                 "kind": export.kind,
@@ -214,6 +235,7 @@ def read_job(path: Path) -> Job:
         addon_commit=fields.text("addon_commit"),
         exports=tuple(_request(record) for record in fields.records("exports")),
         preview=fields.flag("preview"),
+        inspect=fields.flag("inspect"),
     )
     problem = job_problem(job)
     if problem is not None:

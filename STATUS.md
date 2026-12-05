@@ -4,7 +4,7 @@
 > and to answer "Needs human" items. Keep entries short; link to files/commits for detail.
 
 **Current phase:** 5 — GUI dashboard (P5 gate passed, tag `phase-05-done`; HC1 pending)
-**Next task:** P5-HC1 — Human checkpoint 1 (owner); agent: P6-T02
+**Next task:** P5-HC1 — Human checkpoint 1 (owner); agent: P6-T02a
 **Name:** CT Studio · package/CLI `ctstudio` · project data `.ctstudio/` (ADR-015)
 **Last green commit:** `b3b4f2d` (Check and Integration, Windows + Ubuntu)
 
@@ -14,7 +14,7 @@
   Dolphin after the object repair) and Lorenzi's KMP Editor on Linux (native build). Open:
   steps 7 (auto-add real-data check), 8 (Open in… edit and save, Settings → Editors), 9
   (editor behaviour questions) and 10 (end-to-end pictures).
-- P6-T02 — Collection mapping & conventions (an `inspect` job mode, mapping review dialog).
+- P6-T02a — Inspection job: `inspect` mode in run_job, `inspection.json`, `run_inspection`.
 
 ## Done (newest first)
 - 2026-12-04 `P6-T01d` Preview mesh (`b3b4f2d`): a job with `preview` true also writes the
@@ -1978,6 +1978,8 @@
   Xvfb, no Python 3.12 yet. [ENVIRONMENT.md](docs/dev/ENVIRONMENT.md) — commit b69cc17
 
 ## Plan changes
+- 2026-12-04 P6-T02 split into T02a (inspection job), T02b (suggested mapping, core) and
+  T02c (mapping review dialog): one session each (220 → 222 planned tasks).
 - 2026-11-30 P6-T01b split into T01b1 (runner logic, tested with a stand-in scene) and T01b2
   (the `bpy` scene and entry script, integration test) (219 → 220 planned tasks).
 - 2026-11-29 P6-T01 split into T01a-T01d (schemas, run_job inside Blender, launching from

@@ -91,6 +91,29 @@ collections, object counts and flag-suffix stats in < 5 s for the fixture. Mappi
 the GUI (choose collection per component; show counts; warn on objects without flags in the KCL
 collection).
 **Acceptance:** inspection integration test; dialog pytest-qt test with a recorded inspection JSON.
+Split (2026-12-04, more than one session; each sub-task its own tested commit):
+
+#### [ ] P6-T02a — Inspection job
+A job with `inspect` true (and no exports or preview) makes `run_job.py` write
+`inspection.json` instead of a manifest: Blender and add-on versions, the scene's mesh count
+and KCL-flagged count (the add-on's own flag rule, `checkFlagInName001`), and per collection
+its parent, its meshes (child collections included), how many are visible, how many have a
+KCL flag, and the names of those without one. Core: typed `Inspection`, its reader and
+writer, and `run_inspection` beside `run_job`.
+**Acceptance:** unit tests for the format, the runner (stand-in scene) and the launcher;
+integration test on the fixture in real Blender, the inspection itself under 5 s.
+
+#### [ ] P6-T02b — Suggested mapping
+Core: from an `Inspection`, suggest one collection per component (Course, KCL/Collision,
+Skybox, Minimap; names matched case-insensitively, synonyms configurable), with warnings (a
+KCL collection holding meshes without a flag, a component without a candidate). Used on
+project creation.
+**Acceptance:** unit tests over recorded inspections (the fixture's and hand-made ones).
+
+#### [ ] P6-T02c — Mapping review dialog
+GUI: choose the collection per component, show its counts, warn on meshes without a KCL flag
+in the KCL collection; the choice is saved with the project.
+**Acceptance:** pytest-qt test with a recorded inspection JSON; screenshots reviewed.
 
 ### [ ] P6-T03 — Export node
 Single node `blender_export` producing all requested exports into `.ctstudio/exports/`. Inputs: `.blend`

@@ -1,8 +1,9 @@
 """The bridge run inside Blender, without ``bpy`` (docs/dev/BRIDGE.md).
 
 Reads ``job.json``, checks the job against the opened ``.blend``, loads the add-on, runs each
-export through a :class:`Scene` and writes ``export_manifest.json``, or stops at the first
-failure and writes ``error.json`` naming where it stopped. Everything Blender-specific is
+export through a :class:`Scene` and writes ``export_manifest.json`` (an inspection job:
+``inspection.json``), or stops at the first failure and writes ``error.json`` naming where it
+stopped. Everything Blender-specific is
 behind :class:`Scene` (``blender_scene.py``), so this file is tested with a stand-in.
 """
 
@@ -19,7 +20,19 @@ from pathlib import Path
 from typing import Protocol, cast
 
 from ctstudio.blender_bridge.preview_mesh import PreviewData, write_preview
-from ctstudio.core.bridge.files import ERROR_NAME, JOB_NAME, MANIFEST_NAME, BridgeFileError
+from ctstudio.core.bridge.files import (
+    ERROR_NAME,
+    INSPECTION_NAME,
+    JOB_NAME,
+    MANIFEST_NAME,
+    BridgeFileError,
+)
+from ctstudio.core.bridge.inspection import (
+    InspectedScene,
+    Inspection,
+    scene_problem,
+    write_inspection,
+)
 from ctstudio.core.bridge.job import ExportKind, ExportRequest, Job, plain_name, read_job
 from ctstudio.core.bridge.result import (
     BridgeFailure,
@@ -74,6 +87,10 @@ class Scene(Protocol):
         its collection and scale), or with no such export, what a default one would."""
         ...
 
+    def inspect(self) -> InspectedScene:
+        """The scene's meshes and collections, KCL flags read with the add-on's own rule."""
+        ...
+
 
 class _Stopped(Exception):
     def __init__(self, failure: BridgeFailure) -> None:
@@ -120,15 +137,18 @@ def run_job(job_path: Path, scene: Scene, clock: Callable[[], float] = time.mono
     """Run the job in ``job_path``; write the manifest (0) or ``error.json`` (BRIDGE_FAILED)."""
     folder = job_path.parent
     try:
-        manifest = _run(job_path, scene, clock)
+        result = _run(job_path, scene, clock)
     except _Stopped as stopped:
         write_failure(folder / ERROR_NAME, stopped.failure)
         return BRIDGE_FAILED
-    write_manifest(folder / MANIFEST_NAME, manifest)
+    if isinstance(result, Inspection):
+        write_inspection(folder / INSPECTION_NAME, result)
+    else:
+        write_manifest(folder / MANIFEST_NAME, result)
     return 0
 
 
-def _run(job_path: Path, scene: Scene, clock: Callable[[], float]) -> ExportManifest:
+def _run(job_path: Path, scene: Scene, clock: Callable[[], float]) -> ExportManifest | Inspection:
     started = clock()
     job = _read(job_path)
     _check_blend(job, scene.opened_blend())
@@ -136,6 +156,10 @@ def _run(job_path: Path, scene: Scene, clock: Callable[[], float]) -> ExportMani
         blender_version = scene.blender_version()
     with _stage("addon", f"The Blender add-on could not be loaded from {job.addon_dir}"):
         addon_version = scene.load_addon(job.addon_dir)
+    if job.inspect:
+        found = _inspect(scene)
+        seconds = clock() - started
+        return Inspection(blender_version, addon_version, job.addon_commit, seconds, found)
     results = tuple(_export(job, request, scene, clock) for request in job.exports)
     return ExportManifest(
         blender_version=blender_version,
@@ -145,6 +169,15 @@ def _run(job_path: Path, scene: Scene, clock: Callable[[], float]) -> ExportMani
         seconds=clock() - started,
         preview=_preview(job, scene) if job.preview else None,
     )
+
+
+def _inspect(scene: Scene) -> InspectedScene:
+    with _stage("inspect", "The .blend could not be inspected"):
+        found = scene.inspect()
+        problem = scene_problem(found)
+        if problem is not None:
+            raise ValueError(f"the inspection is inconsistent: {problem}")
+    return found
 
 
 def _preview(job: Job, scene: Scene) -> str:

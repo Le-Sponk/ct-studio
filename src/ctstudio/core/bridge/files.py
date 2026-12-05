@@ -19,6 +19,7 @@ BRIDGE_VERSION = 1
 JOB_NAME = "job.json"
 MANIFEST_NAME = "export_manifest.json"
 ERROR_NAME = "error.json"
+INSPECTION_NAME = "inspection.json"  # an inspection job's result (P6-T02a)
 # The preview mesh (P6-T01d): numpy's .npz, or the binary fallback written without numpy.
 PREVIEW_NPZ = "preview_mesh.npz"
 PREVIEW_BIN = "preview_mesh.bin"
@@ -100,7 +101,8 @@ def read_document(path: Path, schema: str) -> Fields:
                 parse_int=_finite_int,
             )
         )
-    except ValueError:  # UnicodeDecodeError and JSONDecodeError are both ValueErrors
+    # UnicodeDecodeError and JSONDecodeError are both ValueErrors; deep nesting recurses
+    except (ValueError, RecursionError):
         raise BridgeFileError(path, "it is not valid JSON") from None
     if data is None:
         raise BridgeFileError(path, "it is not a JSON object")

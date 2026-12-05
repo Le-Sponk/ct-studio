@@ -1,17 +1,20 @@
 # Blender bridge files
 
 Phase 6 runs headless Blender once per build to export everything the build needs
-(ARCHITECTURE §12). CT Studio and the script running inside Blender talk only through three
-JSON files in one output folder (the project's `.ctstudio/exports/`):
+(ARCHITECTURE §12). CT Studio and the script running inside Blender talk only through JSON
+files in one output folder (the project's `.ctstudio/exports/`; an inspection uses its own,
+see "Inspection"):
 
 | File | Written by | Read by |
 |---|---|---|
 | `job.json` | CT Studio (`core/bridge/job.py`) | `run_job.py` inside Blender |
 | `export_manifest.json` | `run_job.py`, when every export succeeded | CT Studio (`core/bridge/result.py`) |
 | `error.json` | `run_job.py`, when the run stopped | CT Studio (`core/bridge/result.py`) |
+| `inspection.json` | `run_job.py`, for an inspection job (instead of the manifest) | CT Studio (`core/bridge/inspection.py`) |
 
-A run writes exactly one of the last two, and writing a job first deletes both result files
-of the previous run, so a crash that writes neither is never mistaken for an old success.
+A run writes exactly one result file (manifest or inspection, or the error file), and writing
+a job first deletes every result file of the previous run, so a crash that writes none is
+never mistaken for an old success.
 Stdout is never parsed: it is kept only for the log.
 
 ## Common rules
@@ -20,9 +23,11 @@ Stdout is never parsed: it is kept only for the log.
   for a float (`1e999`, a 400-digit whole number) are refused both when writing and when
   reading.
 - Every file starts with `"schema"` (`ctstudio-bridge-job`, `ctstudio-bridge-manifest`,
-  `ctstudio-bridge-error`) and `"version"` (format number, currently **1**). A reader refuses
+  `ctstudio-bridge-error`, `ctstudio-bridge-inspection`) and `"version"` (format number, currently **1**). A reader refuses
   another schema and any version it does not know, newer ones included, instead of guessing.
   A new optional field does not need a new version; removing or changing a field does.
+  `job.json` is the exception: its writer and `run_job.py` always ship together, so all its
+  fields are required (`preview` and `inspect` were added that way).
 - Lists may be left out (they read as empty); so may `null` fields marked optional below.
 - A damaged file raises `BridgeFileError` naming the file and the first bad field, for
   example `'exports[1].triangles' must be a whole number of 0 or more`.
@@ -41,7 +46,8 @@ Stdout is never parsed: it is kept only for the log.
 | `addon_dir` | text | absolute path of the pinned add-on (`vendor/blender-mkw-utilities`) |
 | `addon_commit` | text, not blank | its commit, copied into the manifest (the add-on's own version number does not change between commits) |
 | `preview` | true/false | also write the preview mesh (see "Preview mesh" below) |
-| `exports` | list, at least one | the exports, in order |
+| `inspect` | true/false | an inspection job: write `inspection.json` and export nothing (see "Inspection" below); `exports` must then be empty and `preview` false |
+| `exports` | list, at least one (none for an inspection job) | the exports, in order |
 | `exports[].kind` | `kcl`, `dae`, `obj` or `minimap` | add-on exporter: `export_kcl`, `export_collada`, `export_scene.objkcl`, `export_minimap_brres` |
 | `exports[].file` | text | output file name: `.kcl`, `.dae`, `.obj`, `.brres` (any letter case); unique ignoring case |
 | `exports[].collection` | text or null | export only this Blender collection's mesh objects; null exports the whole scene |
@@ -91,7 +97,7 @@ return them). They can be added later as optional lists without a new format ver
 
 | Field | Type | Meaning |
 |---|---|---|
-| `stage` | `job`, `addon`, `blend`, `export` or `preview` | where the run stopped: reading the job, registering the add-on, opening the `.blend`, one export, writing the preview |
+| `stage` | `job`, `addon`, `blend`, `export`, `preview` or `inspect` | where the run stopped: reading the job, registering the add-on, opening the `.blend`, one export, writing the preview, inspecting the `.blend` |
 | `kind` | export kind or null | which export failed; given exactly when `stage` is `export` |
 | `message` | text | one plain sentence |
 | `details` | text, optional | traceback or tool output, for "Copy details" |
@@ -127,6 +133,10 @@ writes `error.json`; it never writes a partial manifest.
 5. `preview`, when the job asks: the preview mesh is gathered and written (next section).
    Anything raised, or inconsistent data, stops the run here with no preview file.
 
+An inspection job runs steps 1–3, then `inspect` instead of 4 and 5: the scene is read and
+`inspection.json` written (see "Inspection"); anything raised, or counts that do not add up,
+stop the run at `inspect`.
+
 The Blender side (`blender_scene.py`):
 
 - The add-on is imported straight from `addon_dir` under the module name
@@ -152,10 +162,10 @@ The Blender side (`blender_scene.py`):
 - A `.blend` saved in Edit Mode is switched to Object Mode before each export.
 - Blender's report levels (a set) become one report per level.
 
-Exit code 0 with the manifest; 3 with `error.json`; 2 when the script was not given exactly
-one path to a file named `job.json` (nothing written). Any other exit (Blender could
-not open the `.blend`, the script crashed before writing) leaves neither file, which
-is why writing a job deletes both first.
+Exit code 0 with the manifest (or `inspection.json`); 3 with `error.json`; 2 when the script
+was not given exactly one path to a file named `job.json` (nothing written). Any other exit
+(Blender could not open the `.blend`, the script crashed before writing) leaves no result
+file, which is why writing a job deletes every result file first.
 
 ## Preview mesh
 
@@ -203,6 +213,35 @@ The preview is the add-on's built-in Collada writer's geometry. The pinned add-o
 `method` is `builtin`); a future add-on that ships the converter would write the `.dae` through
 FBX, and the preview could then differ from it.
 
+## Inspection
+
+An inspection job reports what the `.blend` holds so CT Studio can suggest which collection is
+the course, the collision, the skybox and the minimap (P6-T02). It runs no export and starts
+no other tool. It uses its own output folder (`.ctstudio/inspect/`): writing a job clears
+the folder's results, which would delete the last export's manifest and preview.
+`inspection.json` (schema `ctstudio-bridge-inspection`):
+
+| Field | Type | Meaning |
+|---|---|---|
+| `blender_version`, `addon_version`, `addon_commit`, `seconds` | as in the manifest | |
+| `meshes` | whole number | mesh objects in the scene (in any collection, hidden or excluded too); a KCL export without a collection also takes meshes outside the scene (in another scene, or in no collection the scene links), which are not counted |
+| `flagged` | whole number ≤ `meshes` | of those, how many have a KCL flag in their name |
+| `collections` | list | every collection under the scene's own, depth first in outliner order (a parent before its children); one linked under two parents is listed once, under the first |
+| `collections[].name` | text, unique | the collection's name |
+| `collections[].parent` | text or null | its parent, listed before it; null directly under the scene |
+| `collections[].meshes` | whole number | its mesh objects, child collections included (what a collection export starts from) |
+| `collections[].visible` | ≤ `meshes` | of those, how many an export of the collection selects: in the view layer and selectable (not hidden, selection not disabled on the object or its collections, not only in an excluded collection) |
+| `collections[].flagged` | ≤ `meshes` | of those, how many have a KCL flag |
+| `collections[].unflagged` | list of text | the names of the others; exactly `meshes - flagged` of them |
+
+"Has a KCL flag" is the add-on's own test, `checkFlagInName001(name, full=False, hex=…)` with
+the KCL export's default for legacy flags (`kclHEXOther` false; a project that turns legacy
+flags on sees other counts): the rule its "Only objects with KCL Flag" option applies. Names
+with Blender's copy suffix (`road_F0000.001`) are tested without it. The reader refuses
+counts that do not add up: more flagged or visible meshes than meshes, a collection with
+more meshes or flagged meshes than the scene or than its parent, `unflagged` of the wrong
+length.
+
 ## Launching a job from core (`core/bridge/run.py`)
 
 `run_job(job, executable=, tool_dirs=, timeout=600, cancel=, log_path=, on_line=)` writes
@@ -224,3 +263,9 @@ result file cannot be removed). `tool_dirs` None means
 finds them (a CT Studio setting is not read here; the caller passes its folders). A tool that
 is not found, or not started directly, is left out, and the add-on then names the export
 that needed it.
+
+`run_inspection(job, executable=, timeout=120, cancel=, log_path=)` runs an inspection job the
+same way (no tool folders) and returns the `Inspection`; a missing or damaged
+`inspection.json` after exit 0 is a `BridgeRunError` (`failure` None, `exit_code` 0), and every
+other outcome is as in the table. A job without `inspect` is refused with `ValueError` before
+anything is written.

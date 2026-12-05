@@ -194,7 +194,7 @@ def test_an_error_file_may_leave_out_kind_details_and_reports(tmp_path: Path) ->
 @pytest.mark.parametrize(
     ("changes", "reason"),
     [
-        ({"stage": "build"}, "'stage' must be one of job, addon, blend, export, preview"),
+        ({"stage": "build"}, "'stage' must be one of job, addon, blend, export, preview, inspect"),
         ({"stage": "export"}, "'kind' must name the export exactly when 'stage' is export"),
         ({"kind": "kcl"}, "'kind' must name the export exactly when 'stage' is export"),
         ({"stage": "export", "kind": "fbx"}, "'kind' must be one of kcl, dae, obj, minimap"),

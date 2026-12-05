@@ -17,8 +17,8 @@ MANIFEST_SCHEMA = "ctstudio-bridge-manifest"
 ERROR_SCHEMA = "ctstudio-bridge-error"
 
 # Where the run stopped: reading the job, registering the add-on, opening the .blend,
-# one export, or writing the preview mesh.
-Stage = Literal["job", "addon", "blend", "export", "preview"]
+# one export, writing the preview mesh, or inspecting the .blend (an inspection job).
+Stage = Literal["job", "addon", "blend", "export", "preview", "inspect"]
 STAGES: tuple[Stage, ...] = get_args(Stage)
 
 

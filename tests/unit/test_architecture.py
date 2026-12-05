@@ -237,6 +237,7 @@ BRIDGE_MODULES = {
     "ctstudio.core",
     "ctstudio.core.bridge",
     "ctstudio.core.bridge.files",
+    "ctstudio.core.bridge.inspection",
     "ctstudio.core.bridge.job",
     "ctstudio.core.bridge.result",
     "ctstudio.core.errors",

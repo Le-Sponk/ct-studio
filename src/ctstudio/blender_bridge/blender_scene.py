@@ -16,6 +16,7 @@ from typing import Any, cast
 
 from ctstudio.blender_bridge.preview_mesh import PreviewData, from_gathered
 from ctstudio.blender_bridge.runner import Exported, Report
+from ctstudio.core.bridge.inspection import CollectionInfo, InspectedScene
 from ctstudio.core.bridge.job import ExportKind, ExportRequest
 
 # Blender's own module, importable only inside Blender and without type information.
@@ -115,6 +116,33 @@ class BlenderScene:
         }
         return from_gathered(meshes, textures)
 
+    def inspect(self) -> InspectedScene:
+        """Counted as the exports see the scene: the KCL export's own flag test (its default
+        options), and visible meshes selected the way :meth:`_select` selects them."""
+        addon = self._loaded()
+        legacy = bool(addon.KclExportOptions.kclHEXOther)
+
+        def flagged(obj: Any) -> bool:
+            return bool(addon.checkFlagInName001(obj.name, full=False, hex=legacy))
+
+        _object_mode()
+        meshes = _meshes(bpy.context.scene.objects)
+        selectable = _selectable(meshes)
+        collections: list[CollectionInfo] = []
+        for found, parent in _collections(bpy.context.scene.collection):
+            inside = _meshes(found.all_objects)
+            collections.append(
+                CollectionInfo(
+                    name=found.name,
+                    parent=parent,
+                    meshes=len(inside),
+                    visible=sum(1 for obj in inside if obj.name in selectable),
+                    flagged=sum(1 for obj in inside if flagged(obj)),
+                    unflagged=tuple(obj.name for obj in inside if not flagged(obj)),
+                )
+            )
+        return InspectedScene(len(meshes), sum(map(flagged, meshes)), tuple(collections))
+
     def _loaded(self) -> ModuleType:
         if self._addon is None:
             raise RuntimeError("the add-on is not loaded")
@@ -143,6 +171,36 @@ class BlenderScene:
         if not selected:
             raise LookupError(f"the collection {collection!r} has no visible meshes")
         return selected
+
+
+def _selectable(meshes: list[Any]) -> set[str]:
+    """The names of ``meshes`` an export can select, found as :meth:`BlenderScene._select`
+    finds them (hidden, selection disabled or only in excluded collections: left out)."""
+    bpy.ops.object.select_all(action="DESELECT")
+    in_view_layer = bpy.context.view_layer.objects
+    for obj in meshes:
+        if in_view_layer.get(obj.name) is not None:
+            obj.select_set(True)
+    chosen = {obj.name for obj in _meshes(bpy.context.selected_objects)}
+    bpy.ops.object.select_all(action="DESELECT")
+    return chosen
+
+
+def _collections(root: Any) -> list[tuple[Any, str | None]]:
+    """Every collection under the scene's own, parents first in outliner order, each with its
+    parent's name (None directly under the scene); one linked twice is listed once."""
+    found: list[tuple[Any, str | None]] = []
+    seen: set[str] = set()
+
+    def walk(parent: Any, parent_name: str | None) -> None:
+        for child in parent.children:
+            if child.name not in seen:
+                seen.add(child.name)
+                found.append((child, parent_name))
+                walk(child, child.name)
+
+    walk(root, None)
+    return found
 
 
 def _object_mode() -> None:
