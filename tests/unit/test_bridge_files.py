@@ -47,7 +47,7 @@ def test_a_missing_file_is_named_and_explained(tmp_path: Path) -> None:
     assert error.user_message == (
         "Could not read the Blender export file export_manifest.json: the file is missing."
     )
-    assert error.hint == "Export again. If it keeps happening, copy the details and report it."
+    assert error.hint == "Try again. If it happens again, use Copy details and report it."
     assert error.details == str(path)
 
 

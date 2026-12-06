@@ -165,6 +165,8 @@ def test_reading_names_a_missing_field(tmp_path: Path) -> None:
         BridgeFailure("export", "Collada export failed", "dae", "Traceback ...", ("No faces",)),
         BridgeFailure("addon", "The add-on could not be registered"),
         BridgeFailure("job", "job.json could not be read", details="x"),
+        BridgeFailure("export", "KCL export failed", "kcl", file="course.kcl"),
+        BridgeFailure("addon", "The add-on could not be loaded", blender_version="4.2.1 LTS"),
     ],
 )
 def test_an_error_file_reads_back_exactly_as_written(
@@ -201,6 +203,16 @@ def test_an_error_file_may_leave_out_kind_details_and_reports(tmp_path: Path) ->
         ({"message": None}, "'message' must be text"),
         ({"details": 1}, "'details' must be text"),
         ({"reports": "x"}, "'reports' must be a list"),
+        ({"file": "course.kcl"}, "'file' must name the export only when 'stage' is export"),
+        (
+            {"stage": "export", "kind": "kcl", "file": "course.dae"},
+            "'file' must be a plain file name ending in .kcl",
+        ),
+        (
+            {"stage": "export", "kind": "dae", "file": "a/b.dae"},
+            "'file' must be a plain file name ending in .dae",
+        ),
+        ({"blender_version": 5}, "'blender_version' must be text"),
     ],
 )
 def test_reading_refuses_a_damaged_error_file(
@@ -227,4 +239,26 @@ def test_a_manifest_the_reader_would_refuse_is_never_written(
         refused = str(exc)
     assert refused is not None, "written"
     assert "too large" in refused or "not JSON compliant" in refused
+    assert not path.exists()
+
+
+@pytest.mark.parametrize(
+    "failure",
+    [
+        BridgeFailure("addon", "The add-on could not be loaded", file="course.kcl"),
+        BridgeFailure("export", "KCL export failed", "kcl", file="course.dae"),
+        BridgeFailure("export", "Collada export failed", "dae", file="../course.dae"),
+    ],
+    ids=["file-outside-export-stage", "wrong-extension", "not-plain"],
+)
+def test_an_error_file_the_reader_would_refuse_is_never_written(
+    tmp_path: Path, failure: BridgeFailure
+) -> None:
+    path = tmp_path / "error.json"
+    refused = None
+    try:
+        write_failure(path, failure)
+    except ValueError as exc:
+        refused = str(exc)
+    assert refused is not None and refused.startswith("error.json 'file' must"), refused
     assert not path.exists()

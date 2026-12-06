@@ -1,0 +1,13 @@
+{
+ "schema": "ctstudio-bridge-error",
+ "version": 1,
+ "stage": "export",
+ "message": "The KCL export failed: [WinError 2] The system cannot find the file specified.",
+ "kind": "kcl",
+ "details": "",
+ "reports": [
+  "KCL export failed: [WinError 2] The system cannot find the file specified"
+ ],
+ "file": "course.kcl",
+ "blender_version": "5.2.2 LTS"
+}

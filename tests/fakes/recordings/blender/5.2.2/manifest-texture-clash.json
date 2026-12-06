@@ -1,0 +1,45 @@
+{
+ "schema": "ctstudio-bridge-manifest",
+ "version": 1,
+ "blender_version": "5.2.2 LTS",
+ "addon_version": "1.12.0",
+ "addon_commit": "ffa905f",
+ "seconds": 0.2,
+ "preview": null,
+ "warnings": [],
+ "images": [],
+ "exports": [
+  {
+   "kind": "dae",
+   "file": "course.dae",
+   "objects": 4,
+   "triangles": 196,
+   "seconds": 0.0,
+   "skipped_objects": [
+    "road_F0000",
+    "offroad_F0003",
+    "wall_F000C",
+    "boost_F0006",
+    "fall_F0010",
+    "vrcorn_sky"
+   ],
+   "textures": [
+    "road.png",
+    "road_1.png",
+    "fence.png",
+    "water.png"
+   ],
+   "extent": null,
+   "method": "builtin",
+   "warnings": [
+    "Renamed to avoid a texture name clash: road_1.png"
+   ],
+   "texture_sha256": {
+    "road.png": "bcff91513ee32f328392455335d8b63dc2e3b952c9a40992a96ef658525e7771",
+    "road_1.png": "fadcb50389809410682aff1b96bfd506929c921ed7aa4d5bf1a885ac7c02c4d8",
+    "fence.png": "fadcb50389809410682aff1b96bfd506929c921ed7aa4d5bf1a885ac7c02c4d8",
+    "water.png": "c956bf6fbab8983b2410239defebeda1f906e602a1002e4b8b71a77665785ec7"
+   }
+  }
+ ]
+}

@@ -39,13 +39,13 @@ from ctstudio.core.tools.registry import TOOL_BY_ID
 RUN_JOB = Path(__file__).resolve().parents[2] / "blender_bridge" / "run_job.py"
 BRIDGE_FAILED = 3  # run_job.py wrote error.json (blender_bridge/runner.py)
 PATH_TOOLS = ("wszst", "abmatt")  # the add-on starts these, and their neighbours, by name
-_RESULT_HINT = "Export again. If it happens again, use Copy details and report it."
+_RESULT_HINT = "Try again. If it happens again, use Copy details and report it."
 # What the user can do depends on where the run stopped; job, blend and preview problems are
 # CT Studio's own (the job it wrote, the .blend it opened, a preview not built yet).
 FAILURE_HINTS: Mapping[Stage, str] = {
-    "export": "Fix what the message names in the .blend or the export settings, then export again.",
-    "addon": "Check that the Blender add-on folder is complete and Blender 5.2 is installed, then "
-    "export again.",
+    "export": "Fix what the message names in the .blend or the export settings, then try again.",
+    "addon": "Check that the Blender add-on folder is complete and that Blender is 4.5 or newer "
+    "(5.2 is recommended), then try again.",
     "blend": _RESULT_HINT,
     "job": _RESULT_HINT,
     "preview": _RESULT_HINT,

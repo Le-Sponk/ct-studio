@@ -1,0 +1,11 @@
+{
+ "schema": "ctstudio-bridge-error",
+ "version": 1,
+ "stage": "addon",
+ "message": "The Blender add-on could not be loaded from <project>\\addon: cannot import name 'export_dae' from 'ctstudio_mkw_utilities' (<project>\\addon\\__init__.py).",
+ "kind": null,
+ "details": "Traceback (most recent call last):\n  File \"<repo>\\src\\ctstudio\\blender_bridge\\runner.py\", line 111, in _stage\n    yield\n  File \"<repo>\\src\\ctstudio\\blender_bridge\\runner.py\", line 181, in _run_in\n    addon_version = scene.load_addon(job.addon_dir)\n  File \"<repo>\\src\\ctstudio\\blender_bridge\\blender_scene.py\", line 62, in load_addon\n    spec.loader.exec_module(module)\n    ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^\n  File \"<frozen importlib._bootstrap_external>\", line 1023, in exec_module\n  File \"<frozen importlib._bootstrap>\", line 488, in _call_with_frames_removed\n  File \"<project>\\addon\\__init__.py\", line 50, in <module>\n    from . import export_dae\nImportError: cannot import name 'export_dae' from 'ctstudio_mkw_utilities' (<project>\\addon\\__init__.py). Did you mean: 'export_obj'?\n",
+ "reports": [],
+ "file": null,
+ "blender_version": "5.2.2 LTS"
+}

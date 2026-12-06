@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import shutil
 import sys
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 import numpy as np
@@ -197,11 +197,14 @@ def test_an_export_that_finds_nothing_stops_the_job_with_the_add_ons_reason(
         ExportRequest("kcl", "sky.kcl", "Skybox"),
         ExportRequest("minimap", "map.brres"),
     )
-    assert _failure(run) == BridgeFailure(
+    failure = _failure(run)
+    assert str(failure.blender_version).startswith("5.2"), "core judges the version (P6-T04)"
+    assert replace(failure, blender_version=None) == BridgeFailure(
         "export",
         "The KCL export failed: No mesh objects matched.",
         "kcl",
         reports=("Could not export. Output file would be empty.",),
+        file="sky.kcl",
     )
     assert (run.exports / "course.dae").is_file()
     assert not list(run.exports.glob("*.png"))  # the Collada option reached the add-on

@@ -104,8 +104,12 @@ return them). They can be added later as optional lists without a new format ver
 | `message` | text | one plain sentence |
 | `details` | text, optional | traceback or tool output, for "Copy details" |
 | `reports` | list of text | the add-on's own error reports |
+| `file` | plain file name or null, optional | the failed export's file; only with `stage` `export`, and with that kind's extension |
+| `blender_version` | text or null, optional | Blender's version (`bpy.app.version_string`, for example `5.2.2 LTS`), on every failure after it was read (from the `addon` stage on), so CT Studio can tell an unsupported Blender (see "Problems as Issues") |
 
-Translating a failure into Issues for the user is P6-T04.
+`file` and `blender_version` were added in P6-T04a as optional fields (format 1 still): an
+older `error.json` without them reads as before. What CT Studio tells the user about a
+failure is in "Problems as Issues".
 
 ## Inside Blender (`blender_bridge/`)
 
@@ -121,11 +125,11 @@ writes `error.json`; it never writes a partial manifest.
    file is in.
 2. `blend`: the `.blend` Blender opened must be the job's `blend`.
 3. `addon`: Blender's version is read and the add-on is registered from `addon_dir`; both
-   versions go into the manifest.
+   versions go into the manifest. From here on `error.json` carries Blender's version.
 4. `export`, per export in order: option names the add-on does not have are refused; the
    export must return a result with `ok` exactly true and must have written its file. Counts
    must be whole numbers ≥ 0, `textures` and `skipped_objects` lists of text, and texture
-   names plain file names; an `extent` that is not three finite numbers becomes null;
+   names plain file names (a failure names the export's `file`); an `extent` that is not three finite numbers becomes null;
    reports at level `WARNING` become the export's warnings, `ERROR…` reports go into
    `error.json`'s `reports` when the result is not ok. The add-on's own reason, or an
    exception's text, becomes one sentence: its first line, or for a Blender traceback the
@@ -375,8 +379,9 @@ leftover `.exports-*` folders are removed. Each rename is tried again on
 `PermissionError` (a virus scanner or indexer holding a file), 5 tries 0.2 s apart; a swap
 that still fails puts the old folder back (`EXPORT_WRITE_FAILED`). Blender's output goes to `.ctstudio/logs/blender_export.log`, and the
 build log gets one line per export ("Exported course.kcl: 5 objects, 292 triangles."). A
-failed Blender run raises `BridgeRunError` or the adapter's errors unchanged; P6-T04 turns
-them into Issues. `plan_build` does not use the step yet: it joins the build with the parts
+failed Blender run fails the step with a `BLENDER_*` Issue and a finished one reports the
+add-on's warnings (next section); a cancel or timeout passes through as itself.
+`plan_build` does not use the step yet: it joins the build with the parts
 that read its files (P7-T05 course model, P8-T02 collision, P8-T03/P7-T09 minimap and
 skybox), each giving the same step through `from_manifest`.
 
@@ -384,3 +389,34 @@ Known gaps (P13-T04): files of linked libraries (`bpy.data.libraries`) and the f
 UDIM or image-sequence textures are not in the cache key (only the path
 `filepath_from_user` gives for the image's first frame), so changing only those does not
 export again; build with `--force` (or change the `.blend`) after editing them.
+
+## Problems as Issues (`core/bridge/issues.py`, P6-T04a)
+
+`failure_issues(error, parts=, source=, blend=)` turns a run that stopped (`BridgeRunError`,
+or the adapter's `BlenderError` when Blender left no result file) into the step's main Issue
+and the others reported with it; `run_issues(manifest, parts=, source=)` gives a finished
+run's warnings. `parts` maps an export's file to its track part (the Issue's component, so
+it shows on that part's card); anything else is about the whole step (`blender_export`). The
+build step raises `StepFailed(main, also=others)` with the error's details (traceback, the
+add-on's reports; the error's own sentence when it has none) and returns the warnings with
+its result, which the cache keeps with it; a later failure of the step (textures clashing,
+the exports folder not swapped in) still reports them. Hints in a build say "build again";
+`run.py`'s own hints, also used by the mapping dialog's inspection, say "try again".
+
+| Code | Severity | When (where the fact comes from) | Next step given |
+|---|---|---|---|
+| `BLENDER_TOOL_MISSING` | error | a KCL export failed with "[WinError 2] …" naming no file (Windows names none when it cannot start a program; a "[WinError 2] …: 'C:\…\course.kcl1733.obj'" about a missing temporary or input file is `BLENDER_EXPORT_FAILED`) or "[Errno 2] <text in the system's language>: '…/wkclt'" (Linux), or a minimap export with "ABMatt was not found" (`error.json` text; the add-on starts `wkclt`/`abmatt` by name) | the add-on looks for a program named `wkclt`/`abmatt` in the folder set on the Tools page; check it is there (`plan_build` already stops when the tool is not set at all) |
+| `BLENDER_NO_MATERIAL` | error | the minimap export refused meshes without a material (the add-on's report "… Missing on: a, b", names shown; "..." after five) | give each a material |
+| `BLENDER_EXPORT_FAILED` | error | any other export failure, in the bridge's own sentence ("The KCL export failed: the .blend has no collection named 'Collision'.") | fix what it names |
+| `BLENDER_ADDON_FAILED` | error | `stage` `addon`: the add-on could not be loaded | complete the add-on folder; Blender 4.5 or newer |
+| `BLENDER_RUN_FAILED` | error | everything else: the `.blend` would not open (the adapter's exit 1 "could not open"; the Issue names the `.blend`), the adapter refusing the `.blend` before starting Blender (no exit code: "course.blend1 is not a .blend file", "… not found"; the adapter's sentence is kept and the Issue names the `.blend`), a crash, a missing or damaged result file, a `job`/`blend`/`preview` stage | choose the `.blend` in Project details; open it in Blender or use its `.blend1`; build again |
+| `BLENDER_VERSION_UNSUPPORTED` | error when the run stopped, warning when it finished | Blender older than 4.5 or 6.0 and newer (`error.json` or the manifest's `blender_version`). On a stopped run it is the main error with the failure reported with it, except when the failure has a cause no version explains (`BLENDER_TOOL_MISSING`, `BLENDER_NO_MATERIAL`): then that stays the main error and the version comes with it | install Blender 5.2 LTS |
+| `BLENDER_ADDON_WARNING` | warning | each non-blank `WARNING` report of a finished export (`exports[].warnings`) and each run warning, except the KCL export's "N object(s) skipped - no KCL flag in name", which counts every mesh outside the exported collection too | check what it names if the result looks wrong |
+
+Recorded real outputs for the tests are in `tests/fakes/recordings/blender/5.2.2/`
+(`error-*.json`, `manifest-*.json`, `blender-error-*.json`), made by
+`scripts/record_bridge_failures.py` from the broken fixtures of
+`scripts/fixtures/make_broken_blends.py` (built by `make_fixtures.py`). P6-T04b adds the
+checks the add-on does not make: meshes without a KCL flag in the collision collection,
+missing, unsaved and packed images, coordinates beyond ±131071 and Collada meshes without a
+material.

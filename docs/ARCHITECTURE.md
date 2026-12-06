@@ -825,7 +825,10 @@ points confirmed by **spike S2**: the operators `kcl.export`, `export.autodesk_d
 `ExportManifest` or raises `BridgeRunError` (with the `BridgeFailure` when `error.json` was
 written) or the adapter's own errors. `core/tools/blender.py` is the typed adapter for
 headless scripts; the GUI only opens the `.blend` in Blender so far (§10). The build step that
-runs the export is `build/blender_export.py` (§7).
+runs the export is `build/blender_export.py` (§7); `core/bridge/issues.py` turns a failed run
+into the step's `StepFailed` Issue (`BLENDER_*` codes: tool missing, mesh without material,
+add-on not loaded, unsupported Blender, ...) and a finished run's add-on warnings into
+warnings on its result (P6-T04a; BRIDGE.md "Problems as Issues").
 
 ## 13. Preview
 Phase 9. `QOpenGLWidget` + moderngl. Layers: collision (colour by KCL base type, per-type

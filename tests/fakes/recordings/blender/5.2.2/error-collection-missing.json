@@ -1,0 +1,11 @@
+{
+ "schema": "ctstudio-bridge-error",
+ "version": 1,
+ "stage": "export",
+ "message": "The KCL export failed: the .blend has no collection named 'Collision'.",
+ "kind": "kcl",
+ "details": "Traceback (most recent call last):\n  File \"<repo>\\src\\ctstudio\\blender_bridge\\runner.py\", line 111, in _stage\n    yield\n  File \"<repo>\\src\\ctstudio\\blender_bridge\\runner.py\", line 253, in _export\n    exported = scene.export(request, path)\n  File \"<repo>\\src\\ctstudio\\blender_bridge\\blender_scene.py\", line 78, in export\n    selected = self._select(request.collection)\n  File \"<repo>\\src\\ctstudio\\blender_bridge\\blender_scene.py\", line 181, in _select\n    raise LookupError(f\"the .blend has no collection named {collection!r}\")\nLookupError: the .blend has no collection named 'Collision'\n",
+ "reports": [],
+ "file": "course.kcl",
+ "blender_version": "5.2.2 LTS"
+}

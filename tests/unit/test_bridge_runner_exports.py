@@ -30,7 +30,11 @@ def test_an_option_the_add_on_does_not_have_is_refused_before_exporting(
     job_path, scene, _job = setup_job(tmp_path, KCL, replace(DAE, options=options))
     failure = failure_of(job_path, run(job_path, scene))
     assert failure == BridgeFailure(
-        "export", "The add-on's Collada export has no option named alpha, zeta.", "dae"
+        "export",
+        "The add-on's Collada export has no option named alpha, zeta.",
+        "dae",
+        file="course.dae",
+        blender_version="5.2.2",
     )
     assert scene.exported == ["course.kcl"]
 
@@ -39,7 +43,8 @@ def test_an_export_that_raises_stops_the_run_with_its_traceback(tmp_path: Path) 
     job_path, scene, _job = setup_job(tmp_path, DAE, MAP)
     scene.results = {"course.dae": RuntimeError("context is incorrect")}
     failure = failure_of(job_path, run(job_path, scene))
-    assert (failure.stage, failure.kind) == ("export", "dae")
+    assert (failure.stage, failure.kind, failure.file) == ("export", "dae", "course.dae")
+    assert failure.blender_version == "5.2.2"
     assert failure.message == "The Collada export failed: context is incorrect."
     assert "RuntimeError: context is incorrect" in failure.details
     assert scene.exported == ["course.dae"]
@@ -61,6 +66,8 @@ def test_a_failed_result_is_reported_with_the_add_ons_error_reports(tmp_path: Pa
         "The KCL export failed: No mesh objects matched.",
         "kcl",
         reports=("Could not export. Output file would be empty.", "second"),
+        file="course.kcl",
+        blender_version="5.2.2",
     )
     assert scene.exported == ["course.kcl"]
 
@@ -80,7 +87,11 @@ def test_success_without_the_file_is_a_failure(tmp_path: Path) -> None:
     scene.write_files = False
     failure = failure_of(job_path, run(job_path, scene))
     assert failure == BridgeFailure(
-        "export", "The minimap export reported success but wrote no map.brres.", "minimap"
+        "export",
+        "The minimap export reported success but wrote no map.brres.",
+        "minimap",
+        file="map.brres",
+        blender_version="5.2.2",
     )
 
 

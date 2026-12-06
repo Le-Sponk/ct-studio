@@ -2039,6 +2039,10 @@
   Xvfb, no Python 3.12 yet. [ENVIRONMENT.md](docs/dev/ENVIRONMENT.md) — commit b69cc17
 
 ## Plan changes
+- 2026-12-07 P6-T04 split into T04a (bridge failures and add-on warnings as Issues) and T04b
+  (scene checks: unflagged meshes, images, coordinates beyond ±131071, Collada meshes without
+  a material; new Blender-side measurements and manifest fields): more than one reviewable
+  change (223 → 224 planned tasks).
 - 2026-12-04 P6-T02 split into T02a (inspection job), T02b (suggested mapping, core) and
   T02c (mapping review dialog): one session each (220 → 222 planned tasks).
 - 2026-11-30 P6-T01b split into T01b1 (runner logic, tested with a stand-in scene) and T01b2
@@ -2507,6 +2511,12 @@
 
 ## Platform verification gaps (ADR-019)
 <!-- Fact · verified on · missing on · who closes it -->
+- **P6-T04a bridge failure recordings are Windows-only.** All 8 recordings in
+  `tests/fakes/recordings/blender/5.2.2/` (`error-*`, `manifest-*`, `blender-error-*`) were
+  made on Windows; the Linux wording of a wkclt Blender cannot start ("[Errno 2] …: 'wkclt'")
+  is hand-made in the unit tests and only checked live by `test_bridge_issues_blender.py` on
+  Ubuntu CI. Re-record on Linux with `uv run python scripts/record_bridge_failures.py` (or in
+  P6-T06's compatibility job) and compare.
 - **P5-T03e32 native desktop appearance.** Local readable light/dark/native/150%-font log
   screenshots and full-cap native Qt behavior tested offscreen on Windows; actual visible Mint
   desktop, native theme and OS-DPI rendering remain unverified. Ubuntu runtime CI is required

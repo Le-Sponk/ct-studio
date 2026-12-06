@@ -5,7 +5,8 @@
 
 Runs the Blender generator for both variants, exports course.kcl and course.dae (with its
 textures beside it) from the good one with
-the vendored add-on, and compiles the fixture KMP with wkmpt.
+the vendored add-on, makes the deliberately broken variants of the good one
+(make_broken_blends.py) and compiles the fixture KMP with wkmpt.
 Output goes to tests/fixtures/generated/ (gitignored, see TESTING_STRATEGY section 3).
 
 Standalone dev script, so it may spawn processes directly (AGENTS.md rule 3):
@@ -31,6 +32,7 @@ BLENDER = tp.BLENDER
 WKMPT = tp.WKMPT
 ADDON_SRC = REPO_ROOT / "vendor" / "blender-mkw-utilities"
 GENERATOR = Path(__file__).with_name("make_fixture_blend.py")
+BROKEN = Path(__file__).with_name("make_broken_blends.py")
 KMP_SOURCE = Path(__file__).with_name("course.kmp.txt")
 
 BLENDER_TIMEOUT_S = 300
@@ -80,6 +82,20 @@ def build_blend(out_dir: Path, variant: str, addon: Path | None = None) -> None:
             print(f"  {line}")
 
 
+def build_broken(out_dir: Path) -> None:
+    good = out_dir / "fixture_track_good.blend"
+    argv = [str(BLENDER), "-b", str(good), "--factory-startup", "--python-exit-code", "1"]
+    proc = run([*argv, "--python", str(BROKEN)], BLENDER_TIMEOUT_S)
+    if proc.returncode != 0:
+        tail = "\n".join((proc.stdout + proc.stderr).splitlines()[-15:])
+        raise FixtureError(
+            f"Blender failed for the broken variants (exit {proc.returncode}):\n{tail}"
+        )
+    for line in proc.stdout.splitlines():
+        if line.startswith("[fixture]"):
+            print(f"  {line}")
+
+
 def build_kmp(out_dir: Path) -> None:
     dest = out_dir / "course.kmp"
     proc = run(
@@ -122,6 +138,7 @@ def main(argv: list[str] | None = None) -> int:
             shutil.copytree(ADDON_SRC, addon, ignore=shutil.ignore_patterns(".git"))
             build_blend(args.out, "good", addon)
         build_blend(args.out, "bad")
+        build_broken(args.out)
         build_kmp(args.out)
     except FixtureError as exc:
         print(f"FAILED: {exc}", file=sys.stderr)

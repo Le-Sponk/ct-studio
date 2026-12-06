@@ -105,7 +105,7 @@ class _Stopped(Exception):
 
 
 @contextmanager
-def _stage(stage: Stage, message: str, kind: ExportKind | None = None) -> Generator[None]:
+def _stage(stage: Stage, message: str, request: ExportRequest | None = None) -> Generator[None]:
     """Turn anything raised inside into a failure at ``stage``: ``message: <exception>.``"""
     try:
         yield
@@ -113,7 +113,13 @@ def _stage(stage: Stage, message: str, kind: ExportKind | None = None) -> Genera
         raise
     except Exception as exc:
         reason = _sentence(str(exc), type(exc).__name__)
-        failure = BridgeFailure(stage, f"{message}: {reason}.", kind, traceback.format_exc())
+        failure = BridgeFailure(
+            stage,
+            f"{message}: {reason}.",
+            None if request is None else request.kind,
+            traceback.format_exc(),
+            file=None if request is None else request.file,
+        )
         raise _Stopped(failure) from exc
 
 
@@ -160,6 +166,17 @@ def _run(job_path: Path, scene: Scene, clock: Callable[[], float]) -> ExportMani
     _check_blend(job, scene.opened_blend())
     with _stage("addon", "Blender's version could not be read"):
         blender_version = scene.blender_version()
+    try:
+        return _run_in(job, scene, clock, started, blender_version)
+    except _Stopped as stopped:  # core judges whether this Blender is supported
+        failure = replace(stopped.failure, blender_version=blender_version)
+        raise _Stopped(failure) from stopped
+
+
+def _run_in(
+    job: Job, scene: Scene, clock: Callable[[], float], started: float, blender_version: str
+) -> ExportManifest | Inspection:
+    """The run after Blender's version was read: add-on, then inspection or exports."""
     with _stage("addon", f"The Blender add-on could not be loaded from {job.addon_dir}"):
         addon_version = scene.load_addon(job.addon_dir)
     if job.inspect:
@@ -226,11 +243,11 @@ def _export(
     job: Job, request: ExportRequest, scene: Scene, clock: Callable[[], float]
 ) -> ExportResult:
     label = LABELS[request.kind]
-    with _stage("export", f"The {label} export failed", request.kind):
+    with _stage("export", f"The {label} export failed", request):
         unknown = sorted(set(request.options) - scene.option_names(request.kind))
         if unknown:
             message = f"The add-on's {label} export has no option named {', '.join(unknown)}."
-            raise _Stopped(BridgeFailure("export", message, request.kind))
+            raise _Stopped(BridgeFailure("export", message, request.kind, file=request.file))
         started = clock()
         path = job.out_dir / request.file
         exported = scene.export(request, path)
@@ -260,11 +277,12 @@ def _check_success(request: ExportRequest, exported: Exported, path: Path) -> No
             request.kind,
             details=error if "\n" in error else "",
             reports=errors,
+            file=request.file,
         )
         raise _Stopped(failure)
     if not path.is_file():
         message = f"The {label} export reported success but wrote no {request.file}."
-        raise _Stopped(BridgeFailure("export", message, request.kind))
+        raise _Stopped(BridgeFailure("export", message, request.kind, file=request.file))
 
 
 def _result(request: ExportRequest, exported: Exported, seconds: float) -> ExportResult:

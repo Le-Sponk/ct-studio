@@ -68,14 +68,17 @@ class ExportManifest:
 
 @dataclass(frozen=True)
 class BridgeFailure:
-    """Why a run stopped. ``kind`` names the export for stage ``export``; ``details`` holds the
-    traceback and ``reports`` the add-on's own error messages."""
+    """Why a run stopped. ``kind`` and ``file`` name the export for stage ``export``;
+    ``details`` holds the traceback and ``reports`` the add-on's own error messages.
+    ``blender_version`` is Blender's, once the run had read it."""
 
     stage: Stage
     message: str
     kind: ExportKind | None = None
     details: str = ""
     reports: tuple[str, ...] = ()
+    file: str | None = None
+    blender_version: str | None = None
 
 
 def absolute_path(text: str) -> bool:
@@ -183,6 +186,9 @@ def digests_fit(textures: tuple[str, ...], digests: Mapping[str, str]) -> bool:
 
 
 def write_failure(path: Path, failure: BridgeFailure) -> None:
+    problem = _failure_file_problem(failure.stage, failure.kind, failure.file)
+    if problem is not None:
+        raise ValueError(f"error.json 'file' {problem}")
     write_document(
         path,
         ERROR_SCHEMA,
@@ -192,8 +198,19 @@ def write_failure(path: Path, failure: BridgeFailure) -> None:
             "kind": failure.kind,
             "details": failure.details,
             "reports": list(failure.reports),
+            "file": failure.file,
+            "blender_version": failure.blender_version,
         },
     )
+
+
+def _failure_file_problem(stage: Stage, kind: ExportKind | None, file: str | None) -> str | None:
+    """Why ``file`` cannot name the failed export, or None (it is optional)."""
+    if file is None:
+        return None
+    if stage != "export" or kind is None:
+        return "must name the export only when 'stage' is export"
+    return file_problem(kind, file)
 
 
 def read_failure(path: Path) -> BridgeFailure:
@@ -204,10 +221,16 @@ def read_failure(path: Path) -> BridgeFailure:
     kind = None if fields.optional_text("kind") is None else _kind(fields, "kind")
     if (stage == "export") != (kind is not None):
         raise fields.bad("kind", "must name the export exactly when 'stage' is export")
+    file = fields.optional_text("file")
+    problem = _failure_file_problem(stage, kind, file)
+    if problem is not None:
+        raise fields.bad("file", problem)
     return BridgeFailure(
         stage=stage,
         message=fields.text("message"),
         kind=kind,
         details=fields.optional_text("details") or "",
         reports=fields.texts("reports"),
+        file=file,
+        blender_version=fields.optional_text("blender_version"),
     )

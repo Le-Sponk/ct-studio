@@ -14,9 +14,8 @@ from ctstudio.core.bridge.addon import ADDON_COMMIT
 from ctstudio.core.build import folder_swap
 from ctstudio.core.build.blender_export import LOG_FILE, blender_export_step, export_requests
 from ctstudio.core.build.node import BuildContext, Node, StepFailed
-from ctstudio.core.errors import Cancelled, CTStudioError, ToolNotFound
+from ctstudio.core.errors import Cancelled, CTStudioError, ToolNotFound, ToolTimedOut
 from ctstudio.core.project.manifest import Manifest
-from ctstudio.core.tools.blender import BlenderError
 from ctstudio.core.tools.process import CancelToken
 
 
@@ -101,9 +100,9 @@ def test_a_minimap_export_puts_abmatts_folder_on_blenders_path(
 
 
 @pytest.mark.parametrize(
-    "error", [BlenderError(Path("run_job.py"), "it crashed", exit_code=1), Cancelled("Blender")]
-)
-def test_a_failed_or_cancelled_export_keeps_the_last_good_one(
+    "error", [Cancelled("Blender"), ToolTimedOut(("blender.exe",), 600, None)]
+)  # a failed Blender run: test_build_blender_export_issues.py
+def test_a_cancelled_or_timed_out_export_keeps_the_last_good_one(
     tmp_path: Path, fake: ExportingBlender, error: CTStudioError
 ) -> None:
     root = _root(tmp_path)

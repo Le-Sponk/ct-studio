@@ -154,6 +154,31 @@ Translate add-on/bridge output into Issues: objects without KCL flags; meshes wi
 add-on already reports some); missing/unsaved/packed images; extents beyond ±131071; Blender version
 unsupported; add-on failed to register; tool not found inside Blender.
 **Acceptance:** tests from recorded failure outputs (create them with deliberately broken fixtures).
+Split (2026-12-07, more than one reviewable change): T04a maps what the add-on and the bridge
+already report; T04b adds the scene checks the add-on does not make, which need new
+Blender-side measurements and manifest fields.
+
+#### [ ] P6-T04a — Bridge failures and add-on warnings as Issues
+`core/bridge/issues.py`, used by `blender_export`: a stopped run becomes the step's
+`StepFailed` Issue (tool not found inside Blender, minimap meshes without a material, add-on
+failed to register, other export failures, Blender could not open the `.blend` or crashed),
+an unsupported Blender version (`error.json`/manifest `blender_version`) is named first, and
+a finished run's add-on warnings become warnings on its result. `error.json` gains the
+optional `file` and `blender_version`.
+**Acceptance:** unit tests over recorded real failures and manifests from deliberately broken
+fixtures (`scripts/fixtures/make_broken_blends.py`, `scripts/record_bridge_failures.py`);
+integration tests for the main cases in real Blender.
+
+#### [ ] P6-T04b — Scene checks as Issues
+The Blender side measures, per export, what the add-on does not report, as optional manifest
+fields: meshes in the collision collection without a KCL flag (the KCL export's own skip
+list within the selection), images the exported materials use that are missing, unsaved
+(generated) or packed, KCL coordinates beyond ±131071 in game units per axis with the objects
+reaching them (`kclExportScale` applied), and Collada meshes without a material; core maps
+them to Issues (`BLENDER_KCL_UNFLAGGED`, `BLENDER_IMAGE_MISSING`/`_UNSAVED`/`_PACKED`,
+`BLENDER_TOO_BIG`, `BLENDER_NO_MATERIAL`).
+**Acceptance:** unit tests over recordings from more broken fixtures; integration tests for
+the main cases.
 
 ### [ ] P6-T05 — Source panel & auto-rebuild
 GUI: source card/header shows `.blend`, last export time and summary, "Open in Blender", "Export now",

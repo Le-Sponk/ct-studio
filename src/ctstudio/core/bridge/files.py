@@ -37,7 +37,7 @@ class BridgeFileError(CTStudioError):
         self.reason = reason
         super().__init__(
             f"Could not read the Blender export file {path.name}: {reason}.",
-            hint="Export again. If it keeps happening, copy the details and report it.",
+            hint="Try again. If it happens again, use Copy details and report it.",
             details=str(path),
         )
 

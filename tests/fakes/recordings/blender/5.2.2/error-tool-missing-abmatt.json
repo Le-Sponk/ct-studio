@@ -1,0 +1,13 @@
+{
+ "schema": "ctstudio-bridge-error",
+ "version": 1,
+ "stage": "export",
+ "message": "The minimap export failed: ABMatt was not found. Install it or configure its path.",
+ "kind": "minimap",
+ "details": "",
+ "reports": [
+  "ABMatt was not found. Install it or configure its path."
+ ],
+ "file": "map_model.brres",
+ "blender_version": "5.2.2 LTS"
+}

@@ -112,7 +112,7 @@ def test_an_add_on_that_will_not_load_stops_the_run(tmp_path: Path) -> None:
     job_path, scene, job = setup_job(tmp_path)
     scene.addon_error = ImportError("No module named 'blender_mkw_utilities'")
     failure = failure_of(job_path, run(job_path, scene))
-    assert failure.stage == "addon"
+    assert (failure.stage, failure.file, failure.blender_version) == ("addon", None, "5.2.2")
     assert failure.message == (
         f"The Blender add-on could not be loaded from {job.addon_dir}: "
         "No module named 'blender_mkw_utilities'."
@@ -169,7 +169,8 @@ def test_a_preview_that_cannot_be_made_stops_the_run(
     job_path, scene, job = setup_job(tmp_path, DAE, preview=True)
     scene.preview_data = problem
     failure = failure_of(job_path, run(job_path, scene))
-    assert (failure.stage, failure.kind) == ("preview", None)
+    assert (failure.stage, failure.kind, failure.file) == ("preview", None, None)
+    assert failure.blender_version == "5.2.2", "every failure after Blender's version was read"
     assert failure.message == f"The preview mesh could not be written: {reason}."
     assert "Traceback" in failure.details
     assert not list(job.out_dir.glob("preview_mesh.*"))
@@ -213,6 +214,7 @@ def test_a_blender_version_that_cannot_be_read_is_not_blamed_on_the_add_on(
         "addon",
         "Blender's version could not be read: bpy.app has no version_string.",
     )
+    assert failure.blender_version is None
     assert scene.loaded == []
 
 

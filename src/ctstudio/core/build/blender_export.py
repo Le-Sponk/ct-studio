@@ -22,8 +22,8 @@ The run exports into a new folder beside ``exports/`` and swaps it in only after
 succeeded (``folder_swap``), so a failed or cancelled export leaves the last good one whole.
 Two exports writing different textures under one name fail the step: one would have
 replaced the other. Blender's output goes to ``.ctstudio/logs/blender_export.log``. A failed
-Blender run raises the bridge's own errors (``core/bridge/run.py``); turning them into Issues
-is P6-T04.
+Blender run fails the step with the Issue ``core/bridge/issues.py`` makes of it (a cancel or
+timeout passes through); a finished one reports the add-on's warnings.
 """
 
 from __future__ import annotations
@@ -35,15 +35,17 @@ from pathlib import Path
 
 from ctstudio.core.bridge.addon import ADDON_COMMIT, addon_dir
 from ctstudio.core.bridge.files import BRIDGE_VERSION, MANIFEST_NAME, BridgeFileError
+from ctstudio.core.bridge.issues import failure_issues, run_issues
 from ctstudio.core.bridge.job import ExportRequest, Job
 from ctstudio.core.bridge.result import ExportManifest, ExportResult, read_manifest
-from ctstudio.core.bridge.run import run_job
+from ctstudio.core.bridge.run import BridgeRunError, run_job
 from ctstudio.core.build import folder_swap
 from ctstudio.core.build.node import BuildContext, Node, NodeResult, StepFailed
 from ctstudio.core.components.registry import COMPONENT_BY_ID
 from ctstudio.core.components.state import input_path
 from ctstudio.core.errors import ToolNotFound
 from ctstudio.core.project.manifest import Manifest
+from ctstudio.core.tools.blender import BlenderError
 from ctstudio.core.validation.issues import Issue
 
 STEP_ID = "blender_export"
@@ -122,8 +124,8 @@ def blender_export_step(
     def run(ctx: BuildContext) -> NodeResult:
         source = _source(root, text)
         _check_collections(requests)
-        _export(ctx, Job(source, out, folder, ADDON_COMMIT, requests, preview), tools[1:])
-        return NodeResult()
+        job = Job(source, out, folder, ADDON_COMMIT, requests, preview)
+        return NodeResult(_export(ctx, job, tools[1:]))
 
     params = {
         "exports": [_request_params(request) for request in requests],
@@ -201,8 +203,10 @@ def _check_collections(requests: tuple[ExportRequest, ...]) -> None:
             )
 
 
-def _export(ctx: BuildContext, job: Job, helpers: tuple[str, ...]) -> None:
-    """Run ``job`` (its ``out_dir`` is the exports folder) into a new folder, then swap it in."""
+def _export(ctx: BuildContext, job: Job, helpers: tuple[str, ...]) -> tuple[Issue, ...]:
+    """Run ``job`` (its ``out_dir`` is the exports folder) into a new folder, then swap it in.
+
+    Returns the run's warnings."""
     if not (job.addon_dir / "__init__.py").is_file():
         raise _failed(
             "EXPORT_NO_ADDON",
@@ -220,27 +224,32 @@ def _export(ctx: BuildContext, job: Job, helpers: tuple[str, ...]) -> None:
     except OSError as exc:
         raise _write_failed(exc) from exc
     try:
-        log = ctx.root / LOG_FILE
-        log.parent.mkdir(parents=True, exist_ok=True)
-        made = run_job(
-            replace(job, out_dir=staged),
-            executable=blender.path,
-            tool_dirs=folders,
-            cancel=ctx.cancel,
-            log_path=log,
-        )
-        _check_textures(made)
+        made = _run(ctx, replace(job, out_dir=staged), blender.path, folders)
+        found = run_issues(made, parts=_PART_OF, source=STEP_ID)
+        _check_textures(made, found)
         try:
             folder_swap.swap_in(staged, job.out_dir)
         except OSError as exc:
-            raise _write_failed(exc) from exc
+            raise _write_failed(exc, found) from exc
     finally:
         shutil.rmtree(staged, ignore_errors=True)
     for result in made.exports:
         ctx.log(_summary(result))
+    return found
 
 
-def _check_textures(made: ExportManifest) -> None:
+def _run(ctx: BuildContext, job: Job, blender: Path, folders: tuple[Path, ...]) -> ExportManifest:
+    """The manifest of ``job`` run in Blender; StepFailed with its Issue when Blender failed."""
+    log = ctx.root / LOG_FILE
+    log.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        return run_job(job, executable=blender, tool_dirs=folders, cancel=ctx.cancel, log_path=log)
+    except (BridgeRunError, BlenderError) as exc:
+        issue, also = failure_issues(exc, parts=_PART_OF, source=STEP_ID, blend=job.blend)
+        raise StepFailed(issue, also=also, details=exc.details or exc.user_message) from exc
+
+
+def _check_textures(made: ExportManifest, found: tuple[Issue, ...]) -> None:
     """StepFailed when two exports wrote different texture files under one name."""
     written: dict[str, tuple[str, str]] = {}
     for result in made.exports:
@@ -253,6 +262,7 @@ def _check_textures(made: ExportManifest) -> None:
                     "images differ, so one would replace the other.",
                     "Rename one of the two image files (and pick it again in Blender if it "
                     "loses its link), then build again.",
+                    also=found,
                 )
 
 
@@ -261,13 +271,17 @@ def _summary(result: ExportResult) -> str:
     return f"Exported {result.file}: {objects}, {result.triangles} triangles."
 
 
-def _write_failed(exc: OSError) -> StepFailed:
+def _write_failed(exc: OSError, found: tuple[Issue, ...] = ()) -> StepFailed:
+    """``found``: the finished run's warnings, reported with the failure."""
     return _failed(
         "EXPORT_WRITE_FAILED",
         f"Could not put the new Blender exports in place: {exc.strerror or exc}.",
         "Close programs using files in .ctstudio/exports, then build again.",
+        also=found,
     )
 
 
-def _failed(code: str, message: str, hint: str, file: Path | None = None) -> StepFailed:
-    return StepFailed(Issue("error", STEP_ID, code, message, hint, STEP_ID, file))
+def _failed(
+    code: str, message: str, hint: str, file: Path | None = None, also: tuple[Issue, ...] = ()
+) -> StepFailed:
+    return StepFailed(Issue("error", STEP_ID, code, message, hint, STEP_ID, file), also=also)

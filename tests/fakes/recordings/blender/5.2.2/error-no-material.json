@@ -1,0 +1,13 @@
+{
+ "schema": "ctstudio-bridge-error",
+ "version": 1,
+ "stage": "export",
+ "message": "The minimap export failed: Meshes have no material.",
+ "kind": "minimap",
+ "details": "",
+ "reports": [
+  "ABMatt requires every exported mesh to have a material. Missing on: map_bare"
+ ],
+ "file": "map_model.brres",
+ "blender_version": "5.2.2 LTS"
+}

@@ -202,7 +202,7 @@ def test_error_json_becomes_the_typed_failure(job: Job, monkeypatch: pytest.Monk
     assert (error.failure, error.exit_code) == (FAILURE, 3)
     assert error.user_message == "The KCL export failed: No mesh objects matched."
     assert error.hint == (
-        "Fix what the message names in the .blend or the export settings, then export again."
+        "Fix what the message names in the .blend or the export settings, then try again."
     )
     assert error.details == "Traceback ...\nCould not export. Output file would be empty."
     assert isinstance(error.__cause__, BlenderError)
@@ -212,10 +212,10 @@ def test_error_json_becomes_the_typed_failure(job: Job, monkeypatch: pytest.Monk
     ("stage", "kind", "hint"),
     [
         ("export", "kcl", "Fix what the message names in the .blend or the export settings,"),
-        ("addon", None, "Check that the Blender add-on folder is complete and Blender 5.2 is"),
-        ("blend", None, "Export again. If it happens again, use Copy details and report it."),
-        ("job", None, "Export again. If it happens again, use Copy details and report it."),
-        ("preview", None, "Export again. If it happens again, use Copy details and report it."),
+        ("addon", None, "Check that the Blender add-on folder is complete and that Blender is 4.5"),
+        ("blend", None, "Try again. If it happens again, use Copy details and report it."),
+        ("job", None, "Try again. If it happens again, use Copy details and report it."),
+        ("preview", None, "Try again. If it happens again, use Copy details and report it."),
     ],
 )
 def test_the_hint_depends_on_where_the_run_stopped(
@@ -248,7 +248,7 @@ def test_exit_3_without_a_readable_error_json_says_so(
     assert error.user_message == (
         "Blender ended the export (exit 3) without writing a readable error.json."
     )
-    assert error.hint == "Export again. If it happens again, use Copy details and report it."
+    assert error.hint == "Try again. If it happens again, use Copy details and report it."
     reason = "the file is missing" if damage is None else "it is not valid JSON"
     assert error.details is not None and reason in error.details
     assert error.details.endswith("Blender's own output")
