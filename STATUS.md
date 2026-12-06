@@ -14,7 +14,7 @@
   Dolphin after the object repair) and Lorenzi's KMP Editor on Linux (native build). Open:
   steps 7 (auto-add real-data check), 8 (Open in… edit and save, Settings → Editors), 9
   (editor behaviour questions) and 10 (end-to-end pictures).
-- P6-T02b — Suggested mapping: one collection per component from an `Inspection`, with warnings.
+- P6-T02c — Mapping review dialog (choose the collection per part, counts, warnings).
 
 ## Done (newest first)
 - 2026-12-06 `P6-T02a` Inspection job (`ca16d4a`): a job with `inspect` true writes

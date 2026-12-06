@@ -242,6 +242,19 @@ counts that do not add up: more flagged or visible meshes than meshes, a collect
 more meshes or flagged meshes than the scene or than its parent, `unflagged` of the wrong
 length.
 
+`core/bridge/mapping.py` turns an inspection into the suggested collection per part (P6-T02b).
+Names (`mapping_names.py`) are compared without letter case, separators, camel case or `.001`
+(originals before copies): first an exact synonym (the user's own `collection_synonyms` setting
+first), then a name containing one part's synonym only; `map`, `sky`, `col`, `model` and
+`background` match only a whole name. Each collection serves one part, and a parent or child of
+a chosen one only when nothing else fits at that step (exact names before contained ones).
+Collision falls back to the collection with the most flagged meshes (fewest unflagged on a tie)
+among those not named like any part. A collection an export could select nothing from is never
+suggested. Its notes (`MAPPING_*`) say what an export would leave out or add: hidden meshes,
+meshes without a KCL flag in the collision collection, flagged meshes outside it, a chosen
+collection containing another (`MAPPING_OVERLAP`), a missing part. Recorded real inspections
+for tests are in `tests/fakes/recordings/blender/5.2.2/inspection-*.json`.
+
 ## Launching a job from core (`core/bridge/run.py`)
 
 `run_job(job, executable=, tool_dirs=, timeout=600, cancel=, log_path=, on_line=)` writes

@@ -283,6 +283,9 @@ survive a save, also inside records; every save keeps a backup (`replace_with_ba
 - `developer_mode` — true/false; absent = off. `gui/watchdog.dev_watchdog` reads it once at
   start and runs the stall watchdog when it is on or `CTSTUDIO_DEV=1`. A damaged file counts as
   off (logged). The app log then says "Developer mode: the stall watchdog is on".
+- `collection_synonyms` — `{part: [names]}` (`kcl`, `course`, `skybox`, `minimap`), the
+  user's own Blender collection names, tried before `core/bridge/mapping_names.DEFAULT_SYNONYMS`
+  when suggesting the collection mapping (P6-T02b); `collection_synonyms()`. No page yet.
 - `editor_preferences` — `{file kind: built-in tool id}` (`editor_preferences.py`, a pure
   catalogue that never discovers or launches). `editor_order(kind)` returns an immutable
   ordered tuple; `with_editor(kind, id)`, with `id=None` resetting a known kind.
@@ -791,7 +794,9 @@ exits non-zero with a structured error JSON on failure. It also writes `preview_
 (positions, normals, uvs, material ids; a documented binary when numpy is missing; read by
 `core/bridge/preview.py`) so the preview never needs a COLLADA parser. An inspection job
 writes `inspection.json` instead (collections, mesh counts, KCL-flag counts by the add-on's
-own rule; `run_inspection`) for choosing the collections (P6-T02). Entry
+own rule; `run_inspection`) for choosing the collections (P6-T02); `core/bridge/mapping.py`
+suggests one collection per part from it (name rules in `mapping_names.py`), with notes on what
+an export would leave out or add. Entry
 points confirmed by **spike S2**: the operators `kcl.export`, `export.autodesk_dae`,
 `export_scene.objkcl` and `export.minimap` all work headlessly; tools reach the add-on through
 `PATH` (see TOOLS.md / SPIKES.md §S2). Optional (Phase 14): a live link panel in the add-on

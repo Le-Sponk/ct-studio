@@ -24,6 +24,11 @@ INVALID: list[tuple[str, object, str]] = [
     ("show_tool_commands", "yes", '"show_tool_commands" is not true or false'),
     ("build_logs_kept", 0, '"build_logs_kept" is not a whole number from 1 to 1000'),
     ("developer_mode", "on", '"developer_mode" is not true or false'),
+    (
+        "collection_synonyms",
+        {"kcl": "KOL"},
+        '"collection_synonyms" is not a table of parts to lists of names',
+    ),
 ]
 
 

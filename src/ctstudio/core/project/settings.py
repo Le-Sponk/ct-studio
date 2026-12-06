@@ -2,7 +2,7 @@
 
 Machine-specific choices (tool paths set in CT Studio, editor choices, how many build steps
 may run at once, how many build logs a project keeps, the colour scheme, developer mode,
-the Advanced page's choices) live here and never in a
+the Advanced page's choices, the user's own Blender collection names) live here and never in a
 project (ARCHITECTURE §6). The file is the user's: a damaged or newer one is reported and
 never overwritten by a load, keys CT Studio does not know survive a save, and each save
 keeps a backup of the previous file (``fsutil.replace_with_backup``).
@@ -17,6 +17,7 @@ from pathlib import Path
 from typing import cast
 
 from ctstudio.core import platform as ct_platform
+from ctstudio.core.bridge.mapping_names import DEFAULT_SYNONYMS, Part, parse_synonyms
 from ctstudio.core.errors import ProjectError
 from ctstudio.core.fsutil import replace_with_backup
 from ctstudio.core.project.custom_tool_preferences import (
@@ -47,6 +48,7 @@ SHOW_TOOL_COMMANDS = "show_tool_commands"  # dashboard build log; absent: shown 
 BUILD_LOGS_KEPT = "build_logs_kept"  # build logs each project keeps; absent: 20 (P5-T08e2)
 MAX_BUILD_LOGS_KEPT = 1000
 DEVELOPER_MODE = "developer_mode"  # the stall watchdog from the next start; absent: off (e3)
+COLLECTION_SYNONYMS = "collection_synonyms"  # own names for Blender collections (P6-T02b)
 # What a build does without the settings file (damaged: reported, then left out).
 BUILD_IGNORED = (
     "Tool paths, the number of build steps at once and the number of build logs kept set in"
@@ -173,6 +175,13 @@ class UserSettings:
         """A copy with developer mode on or off; None goes back to the default (off)."""
         return self._with(DEVELOPER_MODE, None if on is None else _flag(DEVELOPER_MODE, on))
 
+    def collection_synonyms(self) -> Mapping[Part, tuple[str, ...]]:
+        """Collection names per part for the suggested mapping (P6-T02b): the user's own
+        first, then CT Studio's; absent: CT Studio's only. Set by hand for now."""
+        if COLLECTION_SYNONYMS not in self.other:
+            return DEFAULT_SYNONYMS
+        return parse_synonyms(self.other[COLLECTION_SYNONYMS])
+
     def _with(self, key: str, value: object) -> UserSettings:
         """A copy with ``key`` set to the checked ``value``, or removed when it is None."""
         other = {name: kept for name, kept in self.other.items() if name != key}
@@ -277,6 +286,10 @@ _CHECKS: tuple[tuple[Callable[[Mapping[str, object]], object], str], ...] = (
     (
         lambda other: UserSettings(other=other).developer_mode(),
         f'"{DEVELOPER_MODE}" is not true or false',
+    ),
+    (
+        lambda other: UserSettings(other=other).collection_synonyms(),
+        f'"{COLLECTION_SYNONYMS}" is not a table of parts to lists of names',
     ),
 )
 

@@ -106,8 +106,8 @@ integration test on the fixture in real Blender, the inspection itself under 5 s
 #### [ ] P6-T02b — Suggested mapping
 Core: from an `Inspection`, suggest one collection per component (Course, KCL/Collision,
 Skybox, Minimap; names matched case-insensitively, synonyms configurable), with warnings (a
-KCL collection holding meshes without a flag, a component without a candidate). Used on
-project creation.
+KCL collection holding meshes without a flag, a component without a candidate). T02c's dialog
+runs it when a project gets its `.blend`.
 **Acceptance:** unit tests over recorded inspections (the fixture's and hand-made ones).
 
 #### [ ] P6-T02c — Mapping review dialog

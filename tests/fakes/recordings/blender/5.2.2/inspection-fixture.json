@@ -1,0 +1,43 @@
+{
+ "schema": "ctstudio-bridge-inspection",
+ "version": 1,
+ "blender_version": "5.2.2 LTS",
+ "addon_version": "1.12.0",
+ "addon_commit": "ffa905f",
+ "seconds": 0.261,
+ "meshes": 10,
+ "flagged": 5,
+ "collections": [
+  {
+   "name": "Course",
+   "parent": null,
+   "meshes": 4,
+   "visible": 4,
+   "flagged": 0,
+   "unflagged": [
+    "course_road",
+    "course_grass",
+    "course_fence",
+    "course_water"
+   ]
+  },
+  {
+   "name": "KCL",
+   "parent": null,
+   "meshes": 5,
+   "visible": 5,
+   "flagged": 5,
+   "unflagged": []
+  },
+  {
+   "name": "Skybox",
+   "parent": null,
+   "meshes": 1,
+   "visible": 1,
+   "flagged": 0,
+   "unflagged": [
+    "vrcorn_sky"
+   ]
+  }
+ ]
+}

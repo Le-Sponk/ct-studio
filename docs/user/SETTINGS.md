@@ -114,6 +114,7 @@ You do not need to edit `settings.json` by hand; this table is for reading it.
 | `show_tool_commands` | Advanced → This computer | `true`, `false` | shown |
 | `build_logs_kept` | Advanced → This computer | a whole number from 1 to 1000 | 20 |
 | `developer_mode` | Advanced → This computer | `true`, `false` | off |
+| `collection_synonyms` | (no page yet; set by hand) | part (`kcl`, `course`, `skybox`, `minimap`) → your own collection names, for example `{"kcl": ["Kollision"]}`; tried before CT Studio's | CT Studio's names only |
 | `recent_projects` | View → Recent projects | up to ten project folders | none |
 
 A `format` higher than `1` means a newer CT Studio wrote the file; this version then leaves it
