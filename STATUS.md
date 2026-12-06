@@ -4,9 +4,10 @@
 > and to answer "Needs human" items. Keep entries short; link to files/commits for detail.
 
 **Current phase:** 5 — GUI dashboard (P5 gate passed, tag `phase-05-done`; HC1 pending)
-**Next task:** P5-HC1 — Human checkpoint 1 (owner); agent: P6-T02c1
+**Next task:** P5-HC1 — Human checkpoint 1 (owner); agent: HC1 repair (a build that
+knows the game will crash does not report success), then P6-T02c2
 **Name:** CT Studio · package/CLI `ctstudio` · project data `.ctstudio/` (ADR-015)
-**Last green commit:** `912b394` (Check and Integration, Windows + Ubuntu)
+**Last green commit:** `57264fb` (Check and Integration, Windows + Ubuntu)
 
 ## In progress
 - P5-HC1 — Human checkpoint 1 (owner, on the Mint host): see "Needs human — BLOCKING".
@@ -14,10 +15,24 @@
   Dolphin after the object repair) and Lorenzi's KMP Editor on Linux (native build). Open:
   steps 7 (auto-add real-data check), 8 (Open in… edit and save, Settings → Editors), 9
   (editor behaviour questions) and 10 (end-to-end pictures).
-- P6-T02c1 — Mapping service: bundled add-on location, inspect the project's `.blend`,
-  suggestion, save `[blender.collections]`.
+- HC1 repair — the cannon crash (step 6): the owner's build lacks the cannon's
+  `brasd/tree_cannon/tree_cannon.brasd` and `effect/tree_cannon/rk_dkCannon.breff/.breft`
+  (and six other objects' files); reproduced locally from the disc's Maple Treeway: CT
+  Studio names every missing file as an error, but a test build still says "Build
+  succeeded". With all object files in `files/objects/` the track matches the original's 35
+  files. Fix next: such errors stop the build. Later: `--pt-dir` so the archive keeps the
+  original's `./` folder (cosmetic; `wszst diff` lists every file without it).
 
 ## Done (newest first)
+- 2026-12-06 `P6-T02c1` Mapping service (`57264fb`; P6-T02c split into T02c1 service and
+  T02c2 dialog): `core/bridge/addon.py` (bundled add-on folder, `ADDON_COMMIT` checked
+  against the submodule pin); `gui/mapping_service.py` inspects the open project's `.blend`
+  (refused when read-only, cancellable, `blender.log` kept), suggests with the user's names,
+  saves `[blender.collections]` with `reviewed = true` (left out of the settings key).
+  Review NEEDS_REVISION (no "never saved" state, no cancel, read-only projects inspected),
+  fixed; APPROVE. 24 mutants caught. Check: Windows 146026718582 (6094/15), Ubuntu
+  146026718235 (6095/14); Integration: Windows 146026718275 (147/21), Ubuntu 146026718595
+  (151/17).
 - 2026-12-06 `P6-T02b` Suggested mapping (`912b394`): `core/bridge/mapping.py` suggests one
   collection per part from an inspection (exact names before contained ones; case,
   separators, camel case and `.001` ignored; parents/children of a chosen collection only as

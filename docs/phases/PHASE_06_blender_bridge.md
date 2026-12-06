@@ -116,7 +116,7 @@ in the KCL collection; the choice is saved with the project. Split in two becaus
 needs a service that does not exist yet (where the bundled add-on is, running the inspection
 for the open project, saving `[blender.collections]`).
 
-##### [ ] P6-T02c1 — Mapping service
+##### [x] P6-T02c1 — Mapping service (commit 57264fb)
 Blocking service for the dialog, called from its worker: the bundled add-on's folder and
 pinned commit (`core/bridge/addon.py`); `load` (refused for a read-only project; cancellable)
 reads the project file (Project details' snapshot), inspects the project's `.blend` into
