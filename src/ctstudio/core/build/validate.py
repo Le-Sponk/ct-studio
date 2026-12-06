@@ -5,9 +5,10 @@ lacks, KMP or not (measured on 2.42a, TOOLS.md); each becomes one error naming t
 ``wszst check`` adds its own findings (from P2-T05a's parser); its "Missing file" lines for
 those same parts appear only when there is a KMP, so they are dropped as duplicates. The
 assemble step's object findings (``objects.HANDOFF``) join the report, and the "Missing file"
-lines for the object files they name are dropped too: they are already counted there. Test
-builds never fail on findings. A strict build (release by default) fails when there is any
-error, after writing every finding to issues.json.
+lines for the object files they name are dropped too: they are already counted there. A
+strict build (release by default) fails when there is any error, after writing every finding
+to issues.json. Other builds fail only on objects whose files the track lacks: the game is
+certain to crash on such a track (HC1), so no build reports it as a success.
 """
 
 from __future__ import annotations
@@ -26,6 +27,7 @@ from ctstudio.core.validation.issues import Issue, issue_to_json
 
 ISSUES_FILE = ".ctstudio/issues.json"
 FORMAT = 1
+CRASHES = frozenset({"OBJECTS_FILES_MISSING"})  # findings that stop every build
 # analyze key -> the part it fingerprints, in the order the dashboard lists parts
 _PARTS = (
     ("sha1_course", "course_model"),
@@ -62,12 +64,16 @@ def validate_step(
         _write(ctx.root, report, szs, issues)
         errors = sum(1 for i in issues if i.severity == "error")
         ctx.log(f"{szs.name}: {errors} errors, {len(issues) - errors} other findings")
+        crashes = sum(1 for i in objects if i.code in CRASHES)
+        if crashes:  # before the strict stop: its "make a test build" would not help
+            raise StepFailed(_crash(szs, crashes), also=own)
         if strict and errors:
             raise StepFailed(_stop(szs, errors), also=own)
         return NodeResult(own)
 
     inputs = (szs, root / HANDOFF)
-    return Node("validate", inputs, (report,), {"strict": strict}, ("wszst",), frozenset(), 2, run)
+    # 3: missing object files stop every build (HC1), so results cached under 2 are redone
+    return Node("validate", inputs, (report,), {"strict": strict}, ("wszst",), frozenset(), 3, run)
 
 
 def _missing_parts(found: dict[str, object], szs: Path) -> list[Issue]:
@@ -100,6 +106,21 @@ def _stop(szs: Path, errors: int) -> Issue:
         f"{szs.name} has {errors} error{'s' if errors > 1 else ''}, so this release build"
         " stops here.",
         "Fix the errors listed, or make a test build to try the track anyway.",
+        "validate",
+        szs,
+    )
+
+
+def _crash(szs: Path, objects: int) -> Issue:
+    return Issue(
+        "error",
+        "validate",
+        "VALIDATE_OBJECTS_MISSING",
+        f"{szs.name} lacks the files of {objects} object{'s' if objects > 1 else ''} it places,"
+        " so the game would crash when it loads the track; this build stops here.",
+        "Do what each missing-object error in this build's list (and the Issues panel) says,"
+        " then build again. The track was still written to the build folder so you can look"
+        " inside it, but do not play it.",
         "validate",
         szs,
     )

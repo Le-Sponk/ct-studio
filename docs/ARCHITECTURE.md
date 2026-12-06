@@ -417,8 +417,9 @@ auto/template stages are Phases 6-8.
   link) per required part whose `sha1_*` is empty in `wszst analyze --json`, then `wszst
   check`'s findings without its duplicate "Missing file" lines for those parts. The
   assemble step's object findings join the file (not the step's own result: the build already
-  listed them), replacing check's "Missing file" lines for the object files they name. Test builds
-  never fail on findings. Strict (release by default, or the caller's choice) fails on any
+  listed them), replacing check's "Missing file" lines for the object files they name. Every
+  build fails on objects whose files the track lacks (the game would crash;
+  `VALIDATE_OBJECTS_MISSING`). Strict (release by default, or the caller's choice) fails on any
   error with `VALIDATE_STRICT`, reporting every finding (`StepFailed(issue, also=...)`).
 - **Issue report** (`validation/report.py`, `validation/issue_parts.py`; runs no tool):
   `load_report(root)` reads `issues.json` (None before the first check; damaged, unreadable,

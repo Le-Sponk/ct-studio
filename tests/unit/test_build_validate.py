@@ -4,8 +4,9 @@
 (``tests/fakes/recordings/wszst/2.42a``), so these tests run without Wiimm. Each required
 part that ``analyze`` reports missing is one error naming it, whether or not there is a KMP
 (``check`` only names missing files when there is one, so its duplicate lines for those
-parts are dropped). Test builds never fail on findings; release builds (or ``strict``) fail
-when there is any error, and still report every finding.
+parts are dropped). Release builds (or ``strict``) fail when there is any error, and still
+report every finding; other builds fail only on missing object files
+(``test_build_validate_objects.py``).
 """
 
 from __future__ import annotations
@@ -114,7 +115,7 @@ def test_the_step_reads_the_slot_szs_and_writes_issues_json(root: Path) -> None:
 
 def test_missing_parts_are_errors_and_checks_findings_follow(root: Path, wiimm: Wiimm) -> None:
     summary, _ = run(root)
-    assert summary.outcome == "succeeded", "a test build never fails on findings"
+    assert summary.outcome == "succeeded", "missing parts and Wiimm's findings do not stop it"
     szs = root / "build" / "castle_course.szs"
     assert wiimm.asked == [szs, szs]
     errors = [i for i in summary.issues if i.severity == "error"]

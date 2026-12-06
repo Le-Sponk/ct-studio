@@ -4,12 +4,14 @@
 folder beside the outputs (the same disk, so the final move is a rename). ``wszst list``
 must then show every staged file inside: Wiimm leaves out names starting with a dot
 (measured on 2.42a), so those are not expected. Only then are ``build/<slot>.szs`` and, when
-``make_d_variant`` is on, the identical ``build/<slot>_d.szs`` replaced, so a failed build
-keeps the last good track. The temporary folder always goes.
+``make_d_variant`` is on, the identical ``build/<slot>_d.szs`` replaced, so a build that fails
+here keeps the last good track (one the validate step stops afterwards has replaced it). The
+temporary folder always goes.
 
 Objects (P4-T05b, ``build/objects.py``): ``--auto-add`` is passed only when the project has
 auto-add on and the computer's library passed Wiimm's check this build; every object the
-track will lack is one warning, because wszst builds silently without them.
+track will lack is one error, because wszst builds silently without them, and the validate
+step then stops the build.
 """
 
 from __future__ import annotations

@@ -3,11 +3,14 @@
 A placed object whose files the track lacks crashes the game on load (a Maple Treeway cannon
 in HC1). The assemble step finds it and hands it over (``objects.HANDOFF``); validate puts it
 into the report the Issues panel reads and drops Wiimm's own "Missing file" lines for those
-files, which said the same thing less clearly.
+files, which said the same thing less clearly. Such a track would crash the game, so it stops
+every build, test builds and non-strict ones included (HC1: a test build said "Build
+succeeded" and the owner played a track CT Studio knew would crash).
 """
 
 from __future__ import annotations
 
+import dataclasses
 import json
 from pathlib import Path
 
@@ -83,10 +86,12 @@ def handed_over(root: Path, *issues: Issue, missing: tuple[str, ...] = ()) -> No
     objects.write_handoff(root, check)
 
 
-def run(root: Path, profile: Profile = "test") -> tuple[BuildSummary, Recorder]:
+def run(
+    root: Path, profile: Profile = "test", strict: bool | None = None
+) -> tuple[BuildSummary, Recorder]:
     recorder = Recorder()
     summary = run_build(
-        BuildGraph(root, [validate_step(root, MANIFEST, profile)]),
+        BuildGraph(root, [validate_step(root, MANIFEST, profile, strict)]),
         BuildCache.load(root),
         BuildRequest(MANIFEST, profile, {}, {"wszst": "2.42a"}),
         recorder,
@@ -110,8 +115,61 @@ def test_object_findings_join_the_report_and_replace_wiimms_lines(root: Path) ->
     summary, _ = run(root)
     kept = (wiimm_missing("effect/x/x.breff"), HINT)
     assert written(root) == said(CANNON, UNKNOWN, *kept)
-    assert summary.outcome == "succeeded"
-    assert summary.issues == kept, "the build output already has them from the assemble step"
+    *found, stop = summary.issues
+    assert tuple(found) == kept, "the build output already has them from the assemble step"
+    assert stop.code == "VALIDATE_OBJECTS_MISSING"
+
+
+CRASH = (
+    "castle_course.szs lacks the files of 1 object it places, so the game would crash when it"
+    " loads the track; this build stops here."
+)
+CRASH_HINT = (
+    "Do what each missing-object error in this build's list (and the Issues panel) says,"
+    " then build again. The track was still written to the build folder so you can look"
+    " inside it, but do not play it."
+)
+
+
+def test_a_missing_object_stops_a_test_build_too(root: Path) -> None:
+    handed_over(root, CANNON, missing=("tree_cannon.brres",))
+    summary, recorder = run(root)
+    assert summary.outcome == "failed" and summary.failed == ("validate",)
+    [failed] = [e for e in recorder.events if isinstance(e, NodeFailed)]
+    assert (failed.message, failed.hint) == (CRASH, CRASH_HINT)
+    stop = summary.issues[-1]
+    assert (stop.severity, stop.code, stop.message, stop.hint) == (
+        "error",
+        "VALIDATE_OBJECTS_MISSING",
+        CRASH,
+        CRASH_HINT,
+    )
+    assert failed.issues == summary.issues
+    assert written(root)[0] == said(CANNON)[0], "issues.json is written even when it stops"
+
+
+def test_a_build_that_is_not_strict_still_stops_and_two_objects_are_plural(root: Path) -> None:
+    hana = Issue("error", "objects", "OBJECTS_FILES_MISSING", "hanachan needs x.", "Add.", "wkmpt")
+    handed_over(root, CANNON, hana, missing=("tree_cannon.brres",))
+    summary, recorder = run(root, "release", strict=False)
+    assert summary.outcome == "failed"
+    [failed] = [e for e in recorder.events if isinstance(e, NodeFailed)]
+    assert failed.message == CRASH.replace("1 object", "2 objects")
+
+
+def test_other_object_findings_and_wiimms_own_errors_do_not_stop_a_test_build(
+    root: Path,
+) -> None:
+    other = Issue("error", "kmp", "WSZST_ERROR", "Something Wiimm dislikes.", None, "wszst check")
+    library = Issue("warning", "objects", "OBJECTS_LIBRARY_UNUSABLE", "Unusable.", "Fix.", "wszst")
+    handed_over(root, UNKNOWN, library)
+    validate_check = validate.check
+    validate.check = lambda *_a, **_k: [other]  # type: ignore[assignment]
+    try:
+        summary, _ = run(root)
+    finally:
+        validate.check = validate_check
+    assert summary.outcome == "succeeded" and summary.issues == (other,)
 
 
 def test_without_a_handoff_wiimms_lines_stay(root: Path) -> None:
@@ -121,14 +179,33 @@ def test_without_a_handoff_wiimms_lines_stay(root: Path) -> None:
     )
 
 
-def test_a_missing_object_fails_a_release_build_on_its_own(root: Path) -> None:
+def test_a_missing_object_stops_a_release_build_with_the_crash_reason(root: Path) -> None:
     handed_over(root, CANNON, missing=("tree_cannon.brres",))
     summary, recorder = run(root, "release")
     assert summary.outcome == "failed"
     [failed] = [e for e in recorder.events if isinstance(e, NodeFailed)]
-    assert failed.message == "castle_course.szs has 1 error, so this release build stops here."
+    assert (failed.message, failed.hint) == (CRASH, CRASH_HINT), "a test build would not help"
     assert CANNON not in failed.issues, "said once, by the assemble step"
     assert written(root)[0] == said(CANNON)[0]
+
+
+def test_a_success_cached_by_the_old_rule_is_checked_again(
+    root: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    handed_over(root, CANNON, missing=("tree_cannon.brres",))
+    old = dataclasses.replace(validate_step(root, MANIFEST, "test"), impl_version=2)
+    with monkeypatch.context() as patched:
+        patched.setattr(validate, "CRASHES", frozenset[str]())
+        before = run_build(
+            BuildGraph(root, [old]),
+            BuildCache.load(root),
+            BuildRequest(MANIFEST, "test", {}, {"wszst": "2.42a"}),
+            Recorder(),
+            cancel=CancelToken(),
+        )
+    assert before.outcome == "succeeded", "the old rule let it through"
+    summary, _ = run(root)
+    assert summary.failed == ("validate",), "an upgraded CT Studio kept the old success"
 
 
 def test_a_new_handoff_checks_the_track_again(root: Path) -> None:
@@ -136,5 +213,7 @@ def test_a_new_handoff_checks_the_track_again(root: Path) -> None:
     assert run(root)[0].ran == ("validate",)
     assert run(root)[0].ran == ()
     handed_over(root, CANNON, missing=("tree_cannon.brres",))
-    assert run(root)[0].ran == ("validate",)
+    assert run(root)[0].failed == ("validate",), "checked again, and stopped on the cannon"
     assert written(root)[0] == said(CANNON)[0]
+    handed_over(root)
+    assert run(root)[0].ran == ("validate",), "a stopped check is not cached as done"

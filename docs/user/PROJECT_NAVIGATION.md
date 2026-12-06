@@ -79,9 +79,12 @@ Copy path.
 
 In the build bar pinned along the bottom of a writable project's dashboard (it stays on screen
 while the cards scroll), choose Build test (Ctrl+B) or Build release
-(Ctrl+Shift+B). Release builds fail on validation errors; a successful test build is not proof
-that a track is playable. The existing manual-mode builder still needs the project's supplied
-files and required tools. Missing inputs or tools produce an explanation and a next step.
+(Ctrl+Shift+B). Release builds fail on validation errors. Every build stops when the track
+places objects whose files it lacks, because the game would crash on it; the Issues panel
+names the files. `build/<slot>.szs` is still written so you can look inside it; do not play
+it. A successful test build is still not proof that a track is playable. The existing
+manual-mode builder still needs the project's supplied files and required tools. Missing inputs
+or tools produce an explanation and a next step.
 
 The progress bar starts with planning, then counts processed steps; unchanged/skipped steps
 count too. A full bar is not a success message: the last result appears only after the build

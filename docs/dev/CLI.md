@@ -111,8 +111,8 @@ what the check found. Steps whose inputs did not change since the last build are
   Studio is used when the project has auto-add on. A damaged settings file is reported on
   stderr and ignored.
 - `--release`: the release build: strongest compression, and the build fails when the
-  check finds an error. Without it, a test build: quick compression, and findings never
-  fail it.
+  check finds an error. Without it, a test build: quick compression, and only objects whose
+  files the track lacks fail it (the game would crash on it).
 - `--force`: rebuild every step, even unchanged ones.
 - `--only PART`: just that part's steps, without packing the track; the other parts need not
   be buildable yet. PART is one of
