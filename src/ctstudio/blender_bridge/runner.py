@@ -9,13 +9,14 @@ behind :class:`Scene` (``blender_scene.py``), so this file is tested with a stan
 
 from __future__ import annotations
 
+import hashlib
 import math
 import sys
 import time
 import traceback
 from collections.abc import Callable, Generator, Mapping, Sequence
 from contextlib import contextmanager
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Protocol, cast
 
@@ -39,6 +40,7 @@ from ctstudio.core.bridge.result import (
     ExportManifest,
     ExportResult,
     Stage,
+    absolute_path,
     write_failure,
     write_manifest,
 )
@@ -89,6 +91,10 @@ class Scene(Protocol):
 
     def inspect(self) -> InspectedScene:
         """The scene's meshes and collections, KCL flags read with the add-on's own rule."""
+        ...
+
+    def images(self) -> tuple[str, ...]:
+        """The image files the ``.blend`` uses from disk (not packed), as Blender finds them."""
         ...
 
 
@@ -161,6 +167,8 @@ def _run(job_path: Path, scene: Scene, clock: Callable[[], float]) -> ExportMani
         seconds = clock() - started
         return Inspection(blender_version, addon_version, job.addon_commit, seconds, found)
     results = tuple(_export(job, request, scene, clock) for request in job.exports)
+    with _stage("blend", "The image files of the .blend could not be listed"):
+        images = tuple(sorted({image for image in scene.images() if absolute_path(image)}))
     return ExportManifest(
         blender_version=blender_version,
         addon_version=addon_version,
@@ -168,6 +176,7 @@ def _run(job_path: Path, scene: Scene, clock: Callable[[], float]) -> ExportMani
         exports=results,
         seconds=clock() - started,
         preview=_preview(job, scene) if job.preview else None,
+        images=images,
     )
 
 
@@ -226,7 +235,17 @@ def _export(
         path = job.out_dir / request.file
         exported = scene.export(request, path)
         _check_success(request, exported, path)
-        return _result(request, exported, clock() - started)
+        result = _result(request, exported, clock() - started)
+        digests = {name: _sha256(job.out_dir / name) for name in result.textures}
+        return replace(result, texture_sha256={k: v for k, v in digests.items() if v})
+
+
+def _sha256(path: Path) -> str:
+    """The file's SHA-256 in lowercase hex; empty when there is no such file."""
+    try:
+        return hashlib.sha256(path.read_bytes()).hexdigest()
+    except FileNotFoundError:
+        return ""
 
 
 def _check_success(request: ExportRequest, exported: Exported, path: Path) -> None:

@@ -6,7 +6,9 @@ export succeeded, otherwise the error file.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+import re
+from collections.abc import Mapping
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Literal, cast, get_args
 
@@ -15,6 +17,7 @@ from ctstudio.core.bridge.job import EXTENSIONS, ExportKind, file_problem, plain
 
 MANIFEST_SCHEMA = "ctstudio-bridge-manifest"
 ERROR_SCHEMA = "ctstudio-bridge-error"
+_SHA256 = re.compile(r"[0-9a-f]{64}")
 
 # Where the run stopped: reading the job, registering the add-on, opening the .blend,
 # one export, writing the preview mesh, or inspecting the .blend (an inspection job).
@@ -28,6 +31,8 @@ class ExportResult:
 
     ``extent`` is the size of the exported objects' bounding box per axis in game units (KCL
     only); ``method`` is how the add-on wrote the file (Collada and minimap only).
+    ``texture_sha256`` gives the SHA-256 (lowercase hex) of each texture file as this
+    export left it, so a later export overwriting it with other bytes can be told apart.
     """
 
     kind: ExportKind
@@ -40,11 +45,16 @@ class ExportResult:
     extent: tuple[float, float, float] | None = None
     method: str | None = None
     warnings: tuple[str, ...] = ()
+    texture_sha256: Mapping[str, str] = field(default_factory=lambda: {})
 
 
 @dataclass(frozen=True)
 class ExportManifest:
-    """A successful run. ``preview`` names the preview mesh file when the job asked for it."""
+    """A successful run. ``preview`` names the preview mesh file when the job asked for it.
+
+    ``images`` are the image files the ``.blend`` uses from disk (not packed into it), as
+    absolute paths: the export reads them, so the build step re-exports when one changes.
+    """
 
     blender_version: str
     addon_version: str
@@ -53,6 +63,7 @@ class ExportManifest:
     seconds: float
     preview: str | None = None
     warnings: tuple[str, ...] = ()
+    images: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -67,7 +78,19 @@ class BridgeFailure:
     reports: tuple[str, ...] = ()
 
 
+def absolute_path(text: str) -> bool:
+    """True when ``text`` is an absolute path on this system, without a NUL character."""
+    return "\x00" not in text and Path(text).is_absolute()
+
+
 def write_manifest(path: Path, manifest: ExportManifest) -> None:
+    if not all(absolute_path(image) for image in manifest.images):
+        raise ValueError(f"the manifest's images must be absolute paths: {manifest.images!r}")
+    for result in manifest.exports:
+        if not digests_fit(result.textures, result.texture_sha256):
+            raise ValueError(
+                f"{result.file}: texture digests that do not fit: {result.texture_sha256!r}"
+            )
     write_document(
         path,
         MANIFEST_SCHEMA,
@@ -78,6 +101,7 @@ def write_manifest(path: Path, manifest: ExportManifest) -> None:
             "seconds": manifest.seconds,
             "preview": manifest.preview,
             "warnings": list(manifest.warnings),
+            "images": list(manifest.images),
             "exports": [_result_body(result) for result in manifest.exports],
         },
     )
@@ -95,6 +119,7 @@ def _result_body(result: ExportResult) -> dict[str, object]:
         "extent": None if result.extent is None else list(result.extent),
         "method": result.method,
         "warnings": list(result.warnings),
+        "texture_sha256": dict(result.texture_sha256),
     }
 
 
@@ -103,6 +128,9 @@ def read_manifest(path: Path) -> ExportManifest:
     preview = fields.optional_text("preview")
     if preview is not None and not plain_name(preview):
         raise fields.bad("preview", "must be a plain file name")
+    images = fields.texts("images")
+    if not all(absolute_path(image) for image in images):
+        raise fields.bad("images", "must list absolute paths")
     return ExportManifest(
         blender_version=fields.text("blender_version"),
         addon_version=fields.text("addon_version"),
@@ -111,6 +139,7 @@ def read_manifest(path: Path) -> ExportManifest:
         seconds=fields.seconds("seconds"),
         preview=preview,
         warnings=fields.texts("warnings"),
+        images=images,
     )
 
 
@@ -130,6 +159,9 @@ def _result(record: Fields) -> ExportResult:
     textures = record.texts("textures")
     if not all(plain_name(texture) for texture in textures):
         raise record.bad("textures", "must list plain file names")
+    digests = record.text_table("texture_sha256")
+    if not digests_fit(textures, digests):
+        raise record.bad("texture_sha256", "must give a SHA-256 for listed textures only")
     return ExportResult(
         kind=kind,
         file=file,
@@ -141,7 +173,13 @@ def _result(record: Fields) -> ExportResult:
         extent=record.extent("extent"),
         method=record.optional_text("method"),
         warnings=record.texts("warnings"),
+        texture_sha256=digests,
     )
+
+
+def digests_fit(textures: tuple[str, ...], digests: Mapping[str, str]) -> bool:
+    """True when every digest names a listed texture and is a lowercase hex SHA-256."""
+    return all(name in textures and _SHA256.fullmatch(value) for name, value in digests.items())
 
 
 def write_failure(path: Path, failure: BridgeFailure) -> None:

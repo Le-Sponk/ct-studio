@@ -78,6 +78,7 @@ refuse.
 | `preview` | plain file name or null | the preview mesh, `preview_mesh.npz` or `preview_mesh.bin`, when the job asked for it |
 | `seconds` | number ≥ 0 | the whole run inside Blender |
 | `warnings` | list of text | warnings not tied to one export |
+| `images` | list of absolute paths | the image files the `.blend` uses from disk (packed images left out), resolved the way Blender does (`//` is the `.blend`'s folder), sorted, each once; a path Blender cannot make absolute is left out. The build step re-exports when one of them changes (see "The build step") |
 | `exports` | list | one entry per finished export, in job order |
 | `exports[].kind`, `exports[].file` | as in the job | |
 | `exports[].objects`, `exports[].triangles` | whole numbers ≥ 0 | from the add-on's result; for `obj` (an operator with no result dictionary), counted by `run_job.py` |
@@ -87,6 +88,7 @@ refuse.
 | `exports[].extent` | three numbers or null | size of the exported objects' bounding box per axis, in game units (`kclExportScale` applied; KCL only). The add-on can give a value that is not finite (no bounding box, or a zero or negative scale); `run_job.py` writes null |
 | `exports[].method` | text or null | how the file was written: `builtin` or `fbx_converter` (Collada and minimap) |
 | `exports[].warnings` | list of text | the add-on's warning reports for that export |
+| `exports[].texture_sha256` | object: texture file name → SHA-256 (64 lowercase hex) | each texture file of `textures` as this export left it, read by `run_job.py` right after the export (a texture the add-on listed but did not write has none; missing means none). A later export writing the same name with other bytes is told apart by it (see "The build step") |
 
 The fields mirror the add-on's result dictionaries (`_normalise_export_result`), so
 `run_job.py` copies them rather than reading Blender's report text. Not in format 1:
@@ -130,6 +132,8 @@ writes `error.json`; it never writes a partial manifest.
    exception's line. An add-on reason of several lines is kept whole in `details`; for an
    exception, `details` holds its traceback. An exception from the add-on is a failure of
    that export; its reports so far are not kept.
+   Then the image files the `.blend` uses are listed for the manifest's `images`; anything
+   raised stops the run at `blend` ("The image files of the .blend could not be listed").
 5. `preview`, when the job asks: the preview mesh is gathered and written (next section).
    Anything raised, or inconsistent data, stops the run here with no preview file.
 
@@ -161,6 +165,16 @@ The Blender side (`blender_scene.py`):
   outside the collection (the add-on's wording).
 - A `.blend` saved in Edit Mode is switched to Object Mode before each export.
 - Blender's report levels (a set) become one report per level.
+- `images`: every `bpy.data.images` entry read from a file (`source` `FILE`, not packed, with
+  a path), as `image.filepath_from_user()` gives it (falling back to `bpy.path.abspath`
+  with the image's library when that is not absolute), with `bpy.path.native_pathsep`
+  and `os.path.normpath` applied. Measured on Windows (5.2.2): `filepath_from_user`
+  resolves `//` against the `.blend`, gives backslashes and drops `.\`, while
+  `bpy.path.abspath` only joins text (`...\textures/road.png`). The fixture `.blend`,
+  made on Windows, stores `//textures\road.png`; `native_pathsep` turns those backslashes
+  into `/` on Linux in case `filepath_from_user` keeps them there (not measured on Linux;
+  the integration test `test_windows_style_image_paths_are_listed_as_the_real_files`
+  checks it on Linux CI).
 
 Exit code 0 with the manifest (or `inspection.json`); 3 with `error.json`; 2 when the script
 was not given exactly one path to a file named `job.json` (nothing written). Any other exit
@@ -298,3 +312,75 @@ same way (no tool folders) and returns the `Inspection`; a missing or damaged
 `inspection.json` after exit 0 is a `BridgeRunError` (`failure` None, `exit_code` 0), and every
 other outcome is as in the table. A job without `inspect` is refused with `ValueError` before
 anything is written.
+
+## The build step (`core/build/blender_export.py`, P6-T03)
+
+`blender_export_step(root, manifest, addon=None)` gives one build step, `blender_export`, for
+every part made in Blender, or None when there is none. `export_requests(manifest)` lists
+the exports, in dashboard order, with the collections from `[blender.collections]`:
+
+| Part (mode `auto`) | Export | File in `.ctstudio/exports/` |
+|---|---|---|
+| course model | `dae`, collection `course` | `course.dae` |
+| collision | `kcl`, collection `kcl`, `kclExportUnBeanCorner` = `[components.kcl] unbean` in capitals | `course.kcl` |
+| skybox (only with a `skybox` collection) | `dae`, collection `skybox` | `vrcorn_model.dae` |
+| minimap with `source = "blender"` (only with a `minimap` collection) | `minimap`, collection `minimap` | `map_model.brres` |
+
+An empty `course` or `kcl` collection name means "not chosen" (as everywhere in the
+manifest): the request is planned with collection null and the run fails with
+`EXPORT_NO_COLLECTION` ("The course model is made in Blender but has no collection
+chosen.", hint: choose it in Project → Blender collections or set the part to manual
+mode) instead of exporting the whole scene.
+
+The preview mesh is asked for when the course model is exported. **A step that uses a
+part's export must declare every file of `export_files(root, part)` as inputs**: the main
+file (`export_file(root, part)`) plus the textures the last export's manifest lists for it
+(`exports[].textures`, written beside a `.dae` that names them). A repainted texture
+re-exports with the `.dae` byte for byte the same, so a step reading only the main file
+would never see it. The graph makes the step wait for `blender_export`, and the cache
+skips it while those files come out the same (the real Collada and KCL exports are byte
+for byte the same for an unchanged scene;
+`tests/integration/test_build_blender_export_blender.py`). Like the image list, a texture
+the `.blend` starts using is listed only after the export that writes it, so the step
+using it runs once more on the next build.
+
+The course model and the skybox share `exports/`. When two exports write a texture file of
+the same name with different bytes (`exports[].texture_sha256`), the later one replaced
+the earlier, so the run fails with `EXPORT_TEXTURE_CLASH` ("course.dae and
+vrcorn_model.dae both use a texture file named road.png, but the images differ ...";
+hint: rename one of the two image files) before the new export is swapped in. One image
+used by both is fine.
+
+The step holds the `blender` resource (two Blender runs never overlap) and starts Blender plus
+the tools the add-on starts: `wkclt` for a KCL export, `abmatt` for a minimap; their folders,
+as found for the build (a CT Studio setting wins), go first on Blender's `PATH`. Its cache key
+holds the `.blend`'s content, the `images` the last export's manifest listed (minus the `.blend`
+itself, folders, and paths inside `exports/` or holding it: a
+listed `//`, the project folder, would make the step read what it writes, which the
+graph refuses as a cycle), the export requests and their options, the preview
+switch, `BRIDGE_VERSION`, `ADDON_COMMIT` and the versions of Blender and those tools.
+Consequences: saving the `.blend` again, even unchanged, exports again (its bytes differ);
+the image list is known only after an export, so the build after the first export (or after
+the `.blend` starts using another image) exports once more.
+
+A run checks first: no `.blend` chosen (`EXPORT_NO_BLEND`), the `.blend` missing
+(`EXPORT_BLEND_MISSING`), the bundled add-on missing (`EXPORT_NO_ADDON`), each a `StepFailed`
+Issue with a next step, and Blender not found (`ToolNotFound`). It then runs the job into a
+new folder `.ctstudio/.exports-*` (`core/build/folder_swap.py`; the `job.json` kept in
+`exports/` still names it) and swaps it in for `exports/` only after Blender succeeded, so
+a failed or cancelled run (the build's `CancelToken`) leaves the last good export whole.
+Before that, when `exports/` is missing and a `.exports-*.old` exists (a crash between the
+swap's two renames), the newest one is renamed back to `exports/`; then the other
+leftover `.exports-*` folders are removed. Each rename is tried again on
+`PermissionError` (a virus scanner or indexer holding a file), 5 tries 0.2 s apart; a swap
+that still fails puts the old folder back (`EXPORT_WRITE_FAILED`). Blender's output goes to `.ctstudio/logs/blender_export.log`, and the
+build log gets one line per export ("Exported course.kcl: 5 objects, 292 triangles."). A
+failed Blender run raises `BridgeRunError` or the adapter's errors unchanged; P6-T04 turns
+them into Issues. `plan_build` does not use the step yet: it joins the build with the parts
+that read its files (P7-T05 course model, P8-T02 collision, P8-T03/P7-T09 minimap and
+skybox), each giving the same step through `from_manifest`.
+
+Known gaps (P13-T04): files of linked libraries (`bpy.data.libraries`) and the frames of
+UDIM or image-sequence textures are not in the cache key (only the path
+`filepath_from_user` gives for the image's first frame), so changing only those does not
+export again; build with `--force` (or change the `.blend`) after editing them.

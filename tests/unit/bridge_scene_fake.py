@@ -58,6 +58,8 @@ class FakeScene:
     preview_data: PreviewData | Exception = field(default_factory=lambda: TRIANGLE)
     previewed: list[ExportRequest | None] = field(default_factory=lambda: [])
     inspection: InspectedScene | Exception = field(default_factory=lambda: InspectedScene(0, 0, ()))
+    image_files: tuple[str, ...] | Exception = ()
+    texture_files: dict[str, dict[str, bytes]] = field(default_factory=lambda: {})  # by export
 
     def opened_blend(self) -> Path | None:
         return self.opened
@@ -81,6 +83,8 @@ class FakeScene:
             raise outcome
         if self.write_files and outcome.result.get("ok") is True:
             path.write_bytes(b"x")
+            for name, data in self.texture_files.get(request.file, {}).items():
+                (path.parent / name).write_bytes(data)
         return outcome
 
     def preview(self, course: ExportRequest | None) -> PreviewData:
@@ -88,6 +92,11 @@ class FakeScene:
         if isinstance(self.preview_data, Exception):
             raise self.preview_data
         return self.preview_data
+
+    def images(self) -> tuple[str, ...]:
+        if isinstance(self.image_files, Exception):
+            raise self.image_files
+        return self.image_files
 
     def inspect(self) -> InspectedScene:
         if isinstance(self.inspection, Exception):

@@ -316,8 +316,8 @@ template/manual ─────────────────────�
                                                                       │
                                                               [validate: wszst check + own rules]
 ```
-Built today: a stage step per manual part, assemble and validate. Blender export and the
-auto/template stages are Phases 6-8.
+Built today: a stage step per manual part, assemble and validate. The Blender export step
+exists (below) but joins builds with the auto stages that read its files (Phases 7-8).
 
 - **Nodes** (`build/node.py`): a `Node` declares `inputs` (absolute paths; a folder means every
   file in it), `outputs` (at least one, inside the project), `params` (plain JSON, copied and
@@ -454,7 +454,14 @@ auto/template stages are Phases 6-8.
   then `None`.
 - **Outputs** are written to a temp path then atomically replaced.
 - **One Blender launch** exports everything the build needs (Blender start-up costs seconds).
-  Phase 6.
+  `build/blender_export.py` (P6-T03; docs/dev/BRIDGE.md "The build step"):
+  `blender_export_step(root, manifest)` is the one `blender_export` step (resource `blender`)
+  for every part in auto mode made from the `.blend`, writing into `.ctstudio/exports/`
+  through a new folder swapped in after Blender succeeded. Its key holds the `.blend`, the
+  image files the last export's manifest listed, the export requests and options, the bridge
+  format, `ADDON_COMMIT` and the Blender/wkclt/ABMatt versions. A step that uses a part's
+  export must declare all of `export_files(root, part)` (the file plus the textures the
+  last export wrote beside it) and is skipped while those come out the same.
 - **Parallelism**: default `min(4, os.cpu_count())`; nodes that call Blender or write the same
   stage file are serialised via resource tags.
 - **Profiles**: *test* (fast compression, skip optional optimisation) vs *release* (best
@@ -817,7 +824,8 @@ points confirmed by **spike S2**: the operators `kcl.export`, `export.autodesk_d
 `BridgeFileError`). `core/bridge/run.py` launches a job: `run_job` returns the
 `ExportManifest` or raises `BridgeRunError` (with the `BridgeFailure` when `error.json` was
 written) or the adapter's own errors. `core/tools/blender.py` is the typed adapter for
-headless scripts; the GUI only opens the `.blend` in Blender so far (§10).
+headless scripts; the GUI only opens the `.blend` in Blender so far (§10). The build step that
+runs the export is `build/blender_export.py` (§7).
 
 ## 13. Preview
 Phase 9. `QOpenGLWidget` + moderngl. Layers: collision (colour by KCL base type, per-type

@@ -7,6 +7,7 @@ Only imported inside Blender (``run_job.py``); tested by the integration test on
 from __future__ import annotations
 
 import importlib.util
+import os
 import sys
 from collections.abc import Callable, Iterable
 from dataclasses import fields
@@ -142,6 +143,22 @@ class BlenderScene:
                 )
             )
         return InspectedScene(len(meshes), sum(map(flagged, meshes)), tuple(collections))
+
+    def images(self) -> tuple[str, ...]:
+        """Every image read from a file (not packed into the ``.blend``), as the absolute path
+        Blender reads it from. ``filepath_from_user`` resolves ``//`` against the ``.blend`` (a
+        linked image: its library) and gives native separators on Windows (measured, 5.2.2);
+        ``native_pathsep`` turns the backslashes of a Windows-made ``//textures\\road.png``
+        into ``/`` on Linux, in case ``filepath_from_user`` keeps them (not measured)."""
+        found: list[str] = []
+        for image in bpy.data.images:
+            if image.source != "FILE" or image.packed_file is not None or not image.filepath:
+                continue
+            path = image.filepath_from_user()
+            if not os.path.isabs(path):
+                path = bpy.path.abspath(path, library=image.library)
+            found.append(os.path.normpath(bpy.path.native_pathsep(path)))
+        return tuple(found)
 
     def _loaded(self) -> ModuleType:
         if self._addon is None:

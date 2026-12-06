@@ -57,6 +57,10 @@ From the Deep Clean #1 consistency audit (docs/reviews/DEEP_CLEAN_1.md):
   stall report came from the first `qtbot.wait(50)`, i.e. the machine paused the process.
   Make it tolerant like `test_an_idle_ui_is_not_logged` (count only reports whose stack
   shows `_block_the_ui_thread`).
+- Blender export cache key (P6-T03 review): files of linked libraries
+  (`bpy.data.libraries`) and the frames of UDIM / image-sequence textures are not in
+  `blender_export`'s key; list them in the manifest (like `images`) and add them as
+  inputs, with a real-Blender test for each.
 ### [ ] P13-T05 — Dependency & size audit
 Remove unused dependencies; check licences; package size budget; exclude unused Qt plugins/translations.
 ### [ ] P13-T06 — Robustness

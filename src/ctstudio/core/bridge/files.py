@@ -213,6 +213,18 @@ class Fields:
         x, y, z = (self._number(key, item) for item in items)
         return (x, y, z)
 
+    def text_table(self, key: str) -> dict[str, str]:
+        """A JSON object of text values; missing means empty."""
+        given = _object(self._raw.get(key, {}))
+        if given is None:
+            raise self.bad(key, "must be a JSON object")
+        table: dict[str, str] = {}
+        for name, item in given.items():
+            if not isinstance(item, str):
+                raise self.bad(f"{key}.{name}", "must be text")
+            table[name] = item
+        return table
+
     def options(self, key: str) -> dict[str, OptionValue]:
         given = _object(self._raw.get(key, {}))
         if given is None:
