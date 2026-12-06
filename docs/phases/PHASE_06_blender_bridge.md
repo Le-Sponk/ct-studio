@@ -103,7 +103,7 @@ writer, and `run_inspection` beside `run_job`.
 **Acceptance:** unit tests for the format, the runner (stand-in scene) and the launcher;
 integration test on the fixture in real Blender, the inspection itself under 5 s.
 
-#### [ ] P6-T02b — Suggested mapping
+#### [x] P6-T02b — Suggested mapping (commit 912b394)
 Core: from an `Inspection`, suggest one collection per component (Course, KCL/Collision,
 Skybox, Minimap; names matched case-insensitively, synonyms configurable), with warnings (a
 KCL collection holding meshes without a flag, a component without a candidate). T02c's dialog

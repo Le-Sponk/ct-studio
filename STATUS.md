@@ -4,9 +4,9 @@
 > and to answer "Needs human" items. Keep entries short; link to files/commits for detail.
 
 **Current phase:** 5 — GUI dashboard (P5 gate passed, tag `phase-05-done`; HC1 pending)
-**Next task:** P5-HC1 — Human checkpoint 1 (owner); agent: P6-T02b
+**Next task:** P5-HC1 — Human checkpoint 1 (owner); agent: P6-T02c
 **Name:** CT Studio · package/CLI `ctstudio` · project data `.ctstudio/` (ADR-015)
-**Last green commit:** `ca16d4a` (Check and Integration, Windows + Ubuntu)
+**Last green commit:** `912b394` (Check and Integration, Windows + Ubuntu)
 
 ## In progress
 - P5-HC1 — Human checkpoint 1 (owner, on the Mint host): see "Needs human — BLOCKING".
@@ -17,6 +17,15 @@
 - P6-T02c — Mapping review dialog (choose the collection per part, counts, warnings).
 
 ## Done (newest first)
+- 2026-12-06 `P6-T02b` Suggested mapping (`912b394`): `core/bridge/mapping.py` suggests one
+  collection per part from an inspection (exact names before contained ones; case,
+  separators, camel case and `.001` ignored; parents/children of a chosen collection only as
+  a last resort, with `MAPPING_OVERLAP`; collision by KCL flags as a fallback), with notes on
+  what an export would leave out or add; `collection_synonyms` setting. Review
+  NEEDS_REVISION twice (nested layouts, a misleading no-collision message, exact before
+  contained), then APPROVE. 57 mutants caught. Check: Windows 145899334874 (6079/15), Ubuntu
+  145899335054 (6080/14); Integration: Windows 145899334717 (146/21), Ubuntu 145899334897
+  (150/17).
 - 2026-12-06 `P6-T02a` Inspection job (`ca16d4a`): a job with `inspect` true writes
   `inspection.json` (mesh and KCL-flagged counts per collection, by the add-on's own flag
   rule; selectable counts as collection exports select) instead of exporting;
