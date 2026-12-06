@@ -93,7 +93,7 @@ collection).
 **Acceptance:** inspection integration test; dialog pytest-qt test with a recorded inspection JSON.
 Split (2026-12-04, more than one session; each sub-task its own tested commit):
 
-#### [ ] P6-T02a — Inspection job
+#### [x] P6-T02a — Inspection job (commit ca16d4a)
 A job with `inspect` true (and no exports or preview) makes `run_job.py` write
 `inspection.json` instead of a manifest: Blender and add-on versions, the scene's mesh count
 and KCL-flagged count (the add-on's own flag rule, `checkFlagInName001`), and per collection

@@ -4,9 +4,9 @@
 > and to answer "Needs human" items. Keep entries short; link to files/commits for detail.
 
 **Current phase:** 5 — GUI dashboard (P5 gate passed, tag `phase-05-done`; HC1 pending)
-**Next task:** P5-HC1 — Human checkpoint 1 (owner); agent: P6-T02a
+**Next task:** P5-HC1 — Human checkpoint 1 (owner); agent: P6-T02b
 **Name:** CT Studio · package/CLI `ctstudio` · project data `.ctstudio/` (ADR-015)
-**Last green commit:** `b3b4f2d` (Check and Integration, Windows + Ubuntu)
+**Last green commit:** `ca16d4a` (Check and Integration, Windows + Ubuntu)
 
 ## In progress
 - P5-HC1 — Human checkpoint 1 (owner, on the Mint host): see "Needs human — BLOCKING".
@@ -14,9 +14,22 @@
   Dolphin after the object repair) and Lorenzi's KMP Editor on Linux (native build). Open:
   steps 7 (auto-add real-data check), 8 (Open in… edit and save, Settings → Editors), 9
   (editor behaviour questions) and 10 (end-to-end pictures).
-- P6-T02a — Inspection job: `inspect` mode in run_job, `inspection.json`, `run_inspection`.
+- P6-T02b — Suggested mapping: one collection per component from an `Inspection`, with warnings.
 
 ## Done (newest first)
+- 2026-12-06 `P6-T02a` Inspection job (`ca16d4a`): a job with `inspect` true writes
+  `inspection.json` (mesh and KCL-flagged counts per collection, by the add-on's own flag
+  rule; selectable counts as collection exports select) instead of exporting;
+  `run_inspection` in core. Review NEEDS_REVISION (selection-disabled meshes counted, flag
+  rule untested, docs), fixed; APPROVE. 31 unit + 10 real-Blender mutants caught. Check:
+  Windows 145871997383 (6021/15), Ubuntu 145871997603 (6022/14); Integration: Windows
+  145871997538 (146/21), Ubuntu 145871997927 (150/17). Deferred to Phase 13: bridge text
+  fields accept lone surrogates.
+- 2026-12-06 HC1 step 6 (owner): a lap counts, but entering the track's cannon gives two
+  Dolphin "Invalid read" warnings (0x96/0x97, PC 0x802245e8; would likely crash on
+  hardware). CT Studio packs the KMP and KCL unchanged; waiting on the owner's comparison
+  with the original SZS (missing `brasd`/`effect` files, or a KCL cannon id without a CNPT
+  entry).
 - 2026-12-04 `P6-T01d` Preview mesh (`b3b4f2d`): a job with `preview` true also writes the
   course model as `preview_mesh.npz` (Blender's numpy) or the documented `preview_mesh.bin`,
   gathered with the add-on's own Collada code so triangles, scale, axes, materials and
