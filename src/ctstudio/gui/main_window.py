@@ -19,6 +19,7 @@ from PySide6.QtWidgets import (
 from ctstudio.core.components.registry import COMPONENT_BY_ID
 from ctstudio.core.errors import CTStudioError
 from ctstudio.core.project.project import Project
+from ctstudio.gui.project_menu import MakeMapping, mapping_dialog, project_menu
 from ctstudio.gui.recent_projects import RecentProjects
 from ctstudio.gui.services import AppServices
 from ctstudio.gui.settings_window import SettingsWindow
@@ -62,6 +63,7 @@ class MainWindow(QMainWindow):
         new_project: MakeWizard = _new_project_wizard,
         edit_project: MakeDetails = _project_details_dialog,
         edit_component: MakeMode = _component_mode_dialog,
+        edit_mapping: MakeMapping = mapping_dialog,
         recent_projects: RecentProjects | None = None,
         choose_folder: Callable[[QWidget], Path | None] = choose_project,
     ) -> None:
@@ -73,6 +75,7 @@ class MainWindow(QMainWindow):
         self._make_wizard = new_project
         self._make_details = edit_project
         self._make_mode = edit_component
+        self._make_mapping = edit_mapping
         self._details: ProjectDetailsDialog | None = None
         self.setWindowTitle("CT Studio")
         self.resize(960, 600)
@@ -124,6 +127,7 @@ class MainWindow(QMainWindow):
         self.open_project_action.setToolTip("Open a CT Studio project folder.")
         self.open_project_action.triggered.connect(self._browse)
         file_menu.addAction(self.open_project_action)
+        self.mapping_action = project_menu(self.menuBar(), self, self._can_edit, self._edit_mapping)
         self.welcome.busy_changed.connect(self._navigation)
         self.services.build.running_changed.connect(self._navigation)
         self.services.launch.busy_changed.connect(self._navigation)
@@ -295,6 +299,11 @@ class MainWindow(QMainWindow):
         if not self._can_edit():
             return
         self._open_editor(self._make_details(self.services, self))
+
+    def _edit_mapping(self) -> None:
+        """Project → Blender collections…, under the same conditions as Project details."""
+        if self._can_edit():
+            self._open_editor(self._make_mapping(self.services, self))
 
     def _can_edit(self) -> bool:
         project = self.services.project

@@ -16,13 +16,13 @@ thread after joining the worker.
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 from ctstudio.core.bridge.addon import ADDON_COMMIT, addon_dir
 from ctstudio.core.bridge.inspection import Inspection
 from ctstudio.core.bridge.job import Job
-from ctstudio.core.bridge.mapping import SuggestedMapping, suggest
+from ctstudio.core.bridge.mapping import DEFAULT_SYNONYMS, SuggestedMapping, Synonyms, suggest
 from ctstudio.core.bridge.mapping_names import PARTS, Part
 from ctstudio.core.bridge.run import run_inspection
 from ctstudio.core.errors import ProjectError
@@ -49,6 +49,7 @@ class MappingSnapshot:
     inspection: Inspection
     suggestion: SuggestedMapping
     saved: Mapping[Part, str | None] | None
+    synonyms: Synonyms = field(default_factory=lambda: DEFAULT_SYNONYMS)  # for the notes
 
 
 def _run(job: Job, executable: Path | None, cancel: CancelToken | None) -> Inspection:
@@ -99,9 +100,10 @@ class MappingService:
             ) from exc
         job = Job(blend, out, self._addon, ADDON_COMMIT, (), inspect=True)
         inspection = self._inspect(job, user.configured().get("blender"), cancel)
-        suggestion = suggest(inspection.scene, user.collection_synonyms())
+        synonyms = user.collection_synonyms()
+        suggestion = suggest(inspection.scene, synonyms)
         saved = _saved(details.manifest.blender.collections)
-        return MappingSnapshot(details, inspection, suggestion, saved)
+        return MappingSnapshot(details, inspection, suggestion, saved, synonyms)
 
     def save(self, project: Project, snapshot: DetailsSnapshot, chosen: Chosen) -> DetailsSnapshot:
         """Persist the chosen collection per part (None: none); the UI publishes the result."""

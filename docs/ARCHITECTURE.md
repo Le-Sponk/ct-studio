@@ -74,6 +74,7 @@ src/ctstudio/
                  build_log_model.py build_settings.py advanced.py editor_settings.py
                  editor_launch.py blender_launch.py folder_reveal.py project_details.py
                  component_modes.py assign_text.py launch_text.py
+                 mapping_service.py mapping_text.py project_menu.py
     views/       welcome_page.py new_project.py new_project_pages.py project_details.py
                  dashboard.py dashboard_page.py dashboard_follow.py dashboard_watch.py
                  header_buttons.py component_card.py card_files.py card_text.py
@@ -82,7 +83,7 @@ src/ctstudio/
                  build_controls.py build_log.py build_jobs.py build_page.py
                  tools_page.py machine_choice.py editors_page.py editors_parts.py
                  custom_tool_dialog.py advanced_page.py appearance_section.py
-                 wine_prefix_section.py
+                 wine_prefix_section.py mapping_dialog.py
     (planned: viewport/ for the 3D preview, Phase 9)
   blender_bridge/ runner.py blender_scene.py run_job.py preview_mesh.py
                  # inside Blender (BRIDGE.md)
@@ -696,6 +697,15 @@ interrupts arrive as one `LaunchResult`; `edit_action`, `editor_action` (with `d
   dashboard (Ctrl+D) keep the lock. Cards (`component_card.py`) show shared status words and
   full reasons in tooltips; path copying is lexical; `path_label.py` shortens paths in the
   middle; `plain.py` labels never render HTML.
+- Blender collections (Project → Blender collections…, `gui/project_menu.py`, enabled like
+  Project details): `views/mapping_dialog.py` is a `ProjectDetailsDialog` whose load is
+  `MappingService.load` (inspecting the `.blend` in Blender) and whose save is
+  `MappingService.save`. One choice per part lists every inspected collection with its counts
+  (`gui/mapping_text.py`), "(none)" only for skybox and minimap; the saved mapping is
+  preselected (a name the `.blend` lost is shown as missing and cannot be saved), else the
+  suggestion. The notes follow the current choice (`core/bridge/mapping.review`). Cancel or
+  closing during the inspection cancels its `CancelToken`; the dialog closes once the worker
+  has joined. Closing while saving is refused; the manifest is published after the join.
 - Modes: `gui/component_modes.py` changes only the chosen part's mode, keeping inactive
   settings and unknown keys, never moving files; it shares `persist_snapshot` with project
   details, so the same refusals apply, also to a no-op change. Assigning: parts with a

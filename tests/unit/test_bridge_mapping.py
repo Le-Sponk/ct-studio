@@ -179,7 +179,7 @@ def test_a_collection_with_nothing_selectable_is_never_chosen_and_said_so() -> N
     assert (note.level, note.part) == ("warning", "kcl")
     assert note.message == (
         "'KCL' looks like the collision, but every mesh in it is hidden or cannot be selected, "
-        "so it was not chosen."
+        "so an export would take nothing from it."
     )
     hidden_course = suggest(_scene(_c("Course", 1, visible=0), _c("Junk")))
     assert hidden_course.collections["course"] is None

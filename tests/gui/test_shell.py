@@ -62,7 +62,8 @@ def test_empty_dashboard_and_about_dialog(qtbot: QtBot) -> None:
     assert window.findChild(QLabel, "emptyTitle").text() == "No project open"
     assert "project" in window.findChild(QLabel, "emptyBody").text().lower()
     menus = [action.text() for action in window.menuBar().actions()]
-    assert menus == ["&File", "&Settings", "&View", "&Help"], menus  # Help last (P5-GATE)
+    # Help last (P5-GATE); Project for the open project (P6-T02c2)
+    assert menus == ["&File", "&Project", "&Settings", "&View", "&Help"], menus
     action = window.findChild(QAction, "aboutAction")
     assert action is not None
     # Built when first shown (Deep Clean #1 step c): its version line reads package metadata.

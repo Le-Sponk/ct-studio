@@ -7,7 +7,7 @@ then falls back to the collection with the most meshes with a KCL flag (fewest w
 tie) among those not named like any part. A collection an export could select nothing from is
 never suggested, and one that shares meshes with an already chosen collection (its parent or
 child) only when nothing else fits at that step; a note then says so, because exports include
-child collections.
+child collections. ``review`` gives the notes for a choice the user made in that dialog.
 """
 
 from __future__ import annotations
@@ -67,6 +67,79 @@ def suggest(scene: InspectedScene, synonyms: Synonyms = DEFAULT_SYNONYMS) -> Sug
             notes.extend(_notes(part, found, scene))
     notes.extend(_overlaps(chosen, parents))
     return SuggestedMapping({p: c.name if c else None for p, c in chosen.items()}, tuple(notes))
+
+
+def review(
+    scene: InspectedScene,
+    chosen: Mapping[Part, str | None],
+    synonyms: Synonyms = DEFAULT_SYNONYMS,
+) -> tuple[MappingNote, ...]:
+    """The notes for a collection per part the user chose (None or missing: no collection).
+
+    The same notes as ``suggest`` about each chosen collection and their overlaps; a name the
+    scene does not have (a saved mapping the ``.blend`` lost) and a part without a collection
+    are each said, worded for a choice rather than a suggestion. For a part without one, the
+    note says what the suggestion found (a collection that looks like it, where the meshes
+    with a KCL flag are, a collection named like it that has nothing selectable).
+    """
+    hint = suggest(scene, synonyms)
+    by_name = {c.name: c for c in scene.collections}
+    picked: Chosen = {part: by_name.get(chosen.get(part) or "") for part in PARTS}
+    notes = [n for part in PARTS for n in _part(part, chosen.get(part), picked[part], scene, hint)]
+    notes.extend(
+        n for n in hint.notes if n.code == "MAPPING_NOT_SELECTABLE" and picked[n.part] is None
+    )
+    notes.extend(_overlaps(picked, {c.name: c.parent for c in scene.collections}))
+    return tuple(notes)
+
+
+def _part(
+    part: Part,
+    name: str | None,
+    found: CollectionInfo | None,
+    scene: InspectedScene,
+    hint: SuggestedMapping,
+) -> list[MappingNote]:
+    """The notes for one part's choice: the chosen collection, a lost name, or none chosen."""
+    if found is not None:
+        return _empty(part, found) or _notes(part, found, scene)
+    return [_gone(part, name) if name else _unchosen(part, hint)]
+
+
+def _empty(part: Part, found: CollectionInfo) -> list[MappingNote]:
+    if found.meshes:
+        return []
+    text = f"'{found.name}' holds no meshes, so the {LABELS[part]} would be empty."
+    return [MappingNote("warning", "MAPPING_EMPTY", part, text)]
+
+
+def _gone(part: Part, name: str) -> MappingNote:
+    text = (
+        f"'{name}', saved for the {LABELS[part]}, is not in the .blend any more; "
+        "choose another collection."
+    )
+    return MappingNote("warning", "MAPPING_GONE", part, text)
+
+
+_IN_BLENDER = "meshes in a collection in Blender, then choose it."
+_UNCHOSEN: Mapping[Part, tuple[Level, str, str]] = {  # what to do about a part without one
+    "kcl": ("warning", "MAPPING_NO_KCL", f"put the collision {_IN_BLENDER}"),
+    "course": ("warning", "MAPPING_NO_COURSE", f"put the course model {_IN_BLENDER}"),
+    "skybox": ("info", "MAPPING_NO_SKYBOX", "give the skybox a file, or choose one."),
+    "minimap": ("info", "MAPPING_MINIMAP_FROM_KCL", "it will be made from the collision."),
+}
+
+
+def _unchosen(part: Part, hint: SuggestedMapping) -> MappingNote:
+    level, code, then = _UNCHOSEN[part]
+    name = hint.collections[part]
+    if part != "minimap" and name is not None:
+        then = f"'{name}' looks like it; choose it."
+    elif part != "minimap":  # the suggestion said why it found none, and what to do
+        said = [n for n in hint.notes if n.part == part and n.code == code]
+        if said:
+            return said[0]
+    return MappingNote(level, code, part, f"No collection is chosen for the {LABELS[part]}; {then}")
 
 
 def _choose(
@@ -142,7 +215,7 @@ def _unselectable(
                 "MAPPING_NOT_SELECTABLE",
                 named,
                 f"'{collection.name}' looks like the {LABELS[named]}, but every mesh in it is "
-                "hidden or cannot be selected, so it was not chosen.",
+                "hidden or cannot be selected, so an export would take nothing from it.",
             )
         )
     return notes

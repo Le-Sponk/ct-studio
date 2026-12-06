@@ -163,7 +163,7 @@ class ProjectDetailsDialog(QDialog):
         self.choose_button.setEnabled(editable)
         self.clear_button.setEnabled(editable)
 
-    def _load(self, project: Project) -> DetailsSnapshot:
+    def _load(self, project: Project) -> object:
         return self.service.load(project)
 
     def _fill(self, snapshot: DetailsSnapshot) -> None:
@@ -190,17 +190,25 @@ class ProjectDetailsDialog(QDialog):
         blend = Path(source) if source else None
         self._start(lambda: self.service.save(project, snapshot, slot, blend), saving=True)
 
-    def _start(self, action: Callable[[], DetailsSnapshot], *, saving: bool = False) -> None:
+    def _busy_text(self, saving: bool) -> str:
+        return f"{'Saving' if saving else 'Loading'} {self.SUBJECT}…"
+
+    @staticmethod
+    def _result_root(result: object) -> Path | None:
+        """The project folder a worker's result was read from (None: not a result)."""
+        return result.root if isinstance(result, DetailsSnapshot) else None
+
+    def _start(self, action: Callable[[], object], *, saving: bool = False) -> None:
         self._saving = saving
         self._busy = True
-        operation = "Saving" if saving else "Loading"
-        self.problem.setText(f"{operation} {self.SUBJECT}…")
+        self.problem.setText(self._busy_text(saving))
         self._controls()
         project = self.project
+        root = self._result_root
 
-        def job() -> DetailsSnapshot:
+        def job() -> object:
             result = action()
-            if project is None or result.root != project.root.resolve():
+            if project is None or root(result) != project.root.resolve():
                 raise ProjectError(
                     "The project changed.", hint="Close and reopen the editor before retrying."
                 )

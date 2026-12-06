@@ -174,6 +174,34 @@ then, saving stops and leaves that edit in place. Other editors do not obey CT S
 there is still a very small gap between this final check and replacement that cannot be locked
 across unrelated apps. Avoid editing `ctstudio.toml` elsewhere while pressing Save.
 
+## Choosing the Blender collections
+
+Choose Project → Blender collections… to say which collection in your `.blend` holds each
+part of the track: the collision, the course model, the skybox and the minimap. It is
+available when Project details is (a writable project, statuses checked, no build running) and
+needs a Blender source chosen in Project details.
+
+CT Studio first asks Blender what is in the `.blend` ("Asking Blender what is in the .blend…");
+this uses the Blender path from Settings → Tools when one is set and can take a few seconds.
+Cancel or Escape stops Blender; the window closes as soon as it has stopped. Then each part
+lists every collection with its counts, for example "KCL — 5 meshes, 5 selectable, 5 flagged":
+selectable meshes are the ones an export takes (not hidden, selection not turned off), and
+flagged meshes have a KCL flag in their name and go into the collision. Counts include child
+collections, written "Props (in Course)". A collection with nothing selectable is marked
+"(nothing an export can select)". The skybox and minimap can be "(none)": the minimap is then
+made from the collision.
+
+Until you have saved a choice, CT Studio's suggestion is selected; afterwards, your saved
+choice is. A saved collection the `.blend` no longer has is shown as "Name (not in the .blend)"
+and must be replaced before saving. Under the choices, notes for the current choice explain
+what an export would leave out or add ("Warning: …" or "Note: …"), for example meshes without
+a KCL flag in the collision collection, or a chosen collection that contains another one.
+
+Save writes the choice into the project file, with the same backup and outside-edit checks as
+project details. While saving, the window cannot be closed. Save is off for a read-only
+project and while a build runs. If Blender, the settings file or the project cannot be read,
+the window says what went wrong and what to do next; close it, fix that, and open it again.
+
 ## Opening Blender and component folders
 
 Open in Blender starts Blender with the project's source file. It needs a writable project

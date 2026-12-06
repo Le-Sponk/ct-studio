@@ -263,6 +263,14 @@ with the user's `collection_synonyms`, and saves the chosen collections into
 `core/bridge/addon.py`: `addon_dir()` (the `vendor/blender-mkw-utilities` submodule in a
 checkout) and `ADDON_COMMIT`, the submodule pin copied into every job (a unit test checks it).
 
+The review dialog (`gui/views/mapping_dialog.py`, P6-T02c2; Project → Blender collections…)
+runs both on its joined worker, one at a time. It preselects the saved mapping, else the
+suggestion, and shows `mapping.review(scene, chosen)` for the current choice: the same notes
+as `suggest` about each chosen collection and their overlaps, plus `MAPPING_GONE` (a saved
+name the `.blend` no longer has), `MAPPING_EMPTY` (a collection without meshes) and a note per
+part without a collection. Cancel or closing while Blender inspects cancels the run's
+`CancelToken`; the dialog closes after the worker has joined.
+
 ## Launching a job from core (`core/bridge/run.py`)
 
 `run_job(job, executable=, tool_dirs=, timeout=600, cancel=, log_path=, on_line=)` writes
