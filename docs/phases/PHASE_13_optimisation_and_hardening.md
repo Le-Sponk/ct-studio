@@ -43,6 +43,20 @@ From the Deep Clean #1 consistency audit (docs/reviews/DEEP_CLEAN_1.md):
   (`validation/report.py`, `status_service.py`).
 - Log messages: core uses lowercase fragments, gui full sentences (some pinned by caplog
   tests): settle on sentences.
+- Blender collections dialog (P6-T02c2 review, optional): closing the main window while
+  Blender inspects is refused ("Work is still finishing") — cancel the dialog first
+  instead, and test the refusal; a test for Blender returning a normal result after
+  Cancel; tests for label buddies/access keys/tab order; `mapping.review` wording: "'X'
+  looks like it" for a collision found by its flags (say it holds the flagged meshes) or
+  a collection already used for another part, "No collection is chosen for the …" for
+  every unchosen part, where to give the skybox a file, "(none)" in the lost-name note
+  for skybox/minimap, and a warning when one collection is chosen for two parts other
+  than collision + course model.
+- `tests/gui/test_watchdog.py::test_each_stall_is_logged_once_and_a_second_one_again`
+  failed once in a full local gate (2026-12-06, docs-only change; 5/5 alone pass): a
+  stall report came from the first `qtbot.wait(50)`, i.e. the machine paused the process.
+  Make it tolerant like `test_an_idle_ui_is_not_logged` (count only reports whose stack
+  shows `_block_the_ui_thread`).
 ### [ ] P13-T05 — Dependency & size audit
 Remove unused dependencies; check licences; package size budget; exclude unused Qt plugins/translations.
 ### [ ] P13-T06 — Robustness

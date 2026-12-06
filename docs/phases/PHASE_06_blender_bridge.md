@@ -110,7 +110,7 @@ KCL collection holding meshes without a flag, a component without a candidate). 
 runs it when a project gets its `.blend`.
 **Acceptance:** unit tests over recorded inspections (the fixture's and hand-made ones).
 
-#### [ ] P6-T02c — Mapping review (T02c1–T02c2)
+#### [x] P6-T02c — Mapping review (T02c1–T02c2)
 GUI: choose the collection per component, show its counts, warn on meshes without a KCL flag
 in the KCL collection; the choice is saved with the project. Split in two because the dialog
 needs a service that does not exist yet (where the bundled add-on is, running the inspection
@@ -128,7 +128,7 @@ reads the project file (Project details' snapshot), inspects the project's `.ble
 `.blend`, Blender failing, damaged settings, saved mapping round trip, stale project file);
 one integration test inspecting the fixture's project through the service.
 
-##### [ ] P6-T02c2 — Mapping review dialog
+##### [x] P6-T02c2 — Mapping review dialog (commit e55570d)
 The dialog (opened from the project menu; the source panel's "Review mapping" button and the
 prompt after choosing a `.blend` come with P6-T05): one choice per part listing the
 collections (meshes / selectable / flagged shown beside each), "(none)" for skybox and

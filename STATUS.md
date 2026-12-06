@@ -4,9 +4,9 @@
 > and to answer "Needs human" items. Keep entries short; link to files/commits for detail.
 
 **Current phase:** 5 — GUI dashboard (P5 gate passed, tag `phase-05-done`; HC1 pending)
-**Next task:** P5-HC1 — Human checkpoint 1 (owner); agent: P6-T02c2
+**Next task:** P5-HC1 — Human checkpoint 1 (owner); agent: P6-T03
 **Name:** CT Studio · package/CLI `ctstudio` · project data `.ctstudio/` (ADR-015)
-**Last green commit:** `4d1a6db` (Check and Integration, Windows + Ubuntu)
+**Last green commit:** `e55570d` (Check and Integration, Windows + Ubuntu)
 
 ## In progress
 - P5-HC1 — Human checkpoint 1 (owner, on the Mint host): see "Needs human — BLOCKING".
@@ -20,6 +20,14 @@
   `wszst diff` lists every file as different without it).
 
 ## Done (newest first)
+- 2026-12-06 P6-T02c2 Mapping review dialog (`e55570d`; P6-T02c complete): Project →
+  Blender collections… inspects the .blend on the dialog's joined worker and shows one
+  choice per part with counts, the saved mapping (a lost name shown as missing) or the
+  suggestion, and notes for the current choice (`mapping.review`, the user's own names).
+  Cancel stops Blender and closes after the join; Save off read-only/building/busy.
+  Review NEEDS_REVISION (unchosen-part advice), fixed; APPROVE; optional points →
+  P13-T04. 37 mutants caught. Check: Windows 146092758003 (6137/15), Ubuntu 146092758187
+  (6138/14); Integration: Windows 146092758135 (147/21), Ubuntu 146092757857 (151/17).
 - 2026-12-06 HC1 repair: a build that would crash stops (`4d1a6db`). The cannon crash was
   missing object files (the cannon's `brasd`/`effect` files) that CT Studio had listed as
   errors while a test build still said "Build succeeded". Now missing object files stop
