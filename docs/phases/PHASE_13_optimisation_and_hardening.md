@@ -61,6 +61,9 @@ From the Deep Clean #1 consistency audit (docs/reviews/DEEP_CLEAN_1.md):
   (`bpy.data.libraries`) and the frames of UDIM / image-sequence textures are not in
   `blender_export`'s key; list them in the manifest (like `images`) and add them as
   inputs, with a real-Blender test for each.
+- `blender_export._check_textures` compares texture names case-sensitively: on Windows
+  and macOS `Road.png` (course) and `road.png` (skybox) overwrite each other unnoticed;
+  key them by `name.casefold()` (P6-T03 review, optional).
 ### [ ] P13-T05 — Dependency & size audit
 Remove unused dependencies; check licences; package size budget; exclude unused Qt plugins/translations.
 ### [ ] P13-T06 — Robustness

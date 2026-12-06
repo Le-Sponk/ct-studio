@@ -141,7 +141,7 @@ its next step in the dialog; the saved manifest is published on the GUI thread a
 join.
 **Acceptance:** pytest-qt test with a recorded inspection JSON; screenshots reviewed.
 
-### [ ] P6-T03 — Export node
+### [x] P6-T03 — Export node (commit 6902ab4)
 Single node `blender_export` producing all requested exports into `.ctstudio/exports/`. Inputs: `.blend`
 fingerprint, external images referenced by the previous export manifest, mapping + export options,
 bridge version, add-on commit, Blender version. Resource tag `blender`. Downstream nodes depend on

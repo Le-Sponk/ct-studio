@@ -4,9 +4,9 @@
 > and to answer "Needs human" items. Keep entries short; link to files/commits for detail.
 
 **Current phase:** 5 — GUI dashboard (P5 gate passed, tag `phase-05-done`; HC1 pending)
-**Next task:** P5-HC1 — Human checkpoint 1 (owner); agent: P6-T03
+**Next task:** P5-HC1 — Human checkpoint 1 (owner); agent: P6-T04
 **Name:** CT Studio · package/CLI `ctstudio` · project data `.ctstudio/` (ADR-015)
-**Last green commit:** `e55570d` (Check and Integration, Windows + Ubuntu)
+**Last green commit:** `6902ab4` (Check and Integration, Windows + Ubuntu)
 
 ## In progress
 - P5-HC1 — Human checkpoint 1 (owner, on the Mint host): see "Needs human — BLOCKING".
@@ -20,6 +20,17 @@
   `wszst diff` lists every file as different without it).
 
 ## Done (newest first)
+- 2026-12-07 P6-T03 Export node (`6902ab4`): one `blender_export` step (resource
+  `blender`) writes every export the parts need to `.ctstudio/exports/` via a staging
+  folder; keyed on the .blend, the images the last export listed, requests/options, bridge
+  version, add-on commit and tool versions; consumers declare `export_files(root, part)`
+  (main file + copied textures) so they skip while those are unchanged. Bridge manifest
+  gains `images` and `texture_sha256`. Not wired into `plan_build` until its consumers
+  (P7/P8). Review NEEDS_REVISION (textures downstream, Windows paths on Linux, folder
+  self-cycle, empty collection, swap safety), fixed; APPROVE. 50 mutants caught. The
+  real-Blender build test also ran on Ubuntu CI (Windows-made `//textures\` paths).
+  Check: Windows 146141400809 (6217/15), Ubuntu 146141400520 (6218/14); Integration:
+  Windows 146141401047 (149/21), Ubuntu 146141400629 (153/17).
 - 2026-12-06 P6-T02c2 Mapping review dialog (`e55570d`; P6-T02c complete): Project →
   Blender collections… inspects the .blend on the dialog's joined worker and shows one
   choice per part with counts, the saved mapping (a lost name shown as missing) or the
