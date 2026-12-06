@@ -796,7 +796,8 @@ exits non-zero with a structured error JSON on failure. It also writes `preview_
 writes `inspection.json` instead (collections, mesh counts, KCL-flag counts by the add-on's
 own rule; `run_inspection`) for choosing the collections (P6-T02); `core/bridge/mapping.py`
 suggests one collection per part from it (name rules in `mapping_names.py`), with notes on what
-an export would leave out or add. Entry
+an export would leave out or add; `gui/mapping_service.py` inspects the open project's `.blend`
+and saves the chosen collections, with the bundled add-on from `core/bridge/addon.py`. Entry
 points confirmed by **spike S2**: the operators `kcl.export`, `export.autodesk_dae`,
 `export_scene.objkcl` and `export.minimap` all work headlessly; tools reach the add-on through
 `PATH` (see TOOLS.md / SPIKES.md §S2). Optional (Phase 14): a live link panel in the add-on

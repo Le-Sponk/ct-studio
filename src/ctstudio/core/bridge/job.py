@@ -200,7 +200,7 @@ def _remove(path: Path) -> None:
     except OSError as exc:
         raise ProjectError(
             f"Could not remove the previous {path.name}.",
-            hint="Close any program using the project's export folder, then try again.",
+            hint=f"Close any program using {path.parent}, then try again.",
             details=f"path={path}; error={exc}",
         ) from exc
 

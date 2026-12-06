@@ -75,12 +75,17 @@ class BuildSettings:
 
 @dataclass(frozen=True)
 class BlenderCollections:
-    """Blender collection name per part; empty means "not in Blender" (minimap: from KCL)."""
+    """Blender collection name per part; empty means "not in Blender" (minimap: from KCL).
+
+    ``reviewed`` is set when the user saved a mapping (P6-T02c); until then the names are the
+    defaults and the mapping dialog offers its suggestion instead.
+    """
 
     course: str = "Course"
     kcl: str = "KCL"
     skybox: str = "Skybox"
     minimap: str = ""
+    reviewed: bool = False
     extra: Mapping[str, object] = field(default_factory=_extra)
 
 

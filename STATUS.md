@@ -4,7 +4,7 @@
 > and to answer "Needs human" items. Keep entries short; link to files/commits for detail.
 
 **Current phase:** 5 — GUI dashboard (P5 gate passed, tag `phase-05-done`; HC1 pending)
-**Next task:** P5-HC1 — Human checkpoint 1 (owner); agent: P6-T02c
+**Next task:** P5-HC1 — Human checkpoint 1 (owner); agent: P6-T02c1
 **Name:** CT Studio · package/CLI `ctstudio` · project data `.ctstudio/` (ADR-015)
 **Last green commit:** `912b394` (Check and Integration, Windows + Ubuntu)
 
@@ -14,7 +14,8 @@
   Dolphin after the object repair) and Lorenzi's KMP Editor on Linux (native build). Open:
   steps 7 (auto-add real-data check), 8 (Open in… edit and save, Settings → Editors), 9
   (editor behaviour questions) and 10 (end-to-end pictures).
-- P6-T02c — Mapping review dialog (choose the collection per part, counts, warnings).
+- P6-T02c1 — Mapping service: bundled add-on location, inspect the project's `.blend`,
+  suggestion, save `[blender.collections]`.
 
 ## Done (newest first)
 - 2026-12-06 `P6-T02b` Suggested mapping (`912b394`): `core/bridge/mapping.py` suggests one

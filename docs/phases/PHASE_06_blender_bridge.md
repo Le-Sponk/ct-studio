@@ -110,9 +110,35 @@ KCL collection holding meshes without a flag, a component without a candidate). 
 runs it when a project gets its `.blend`.
 **Acceptance:** unit tests over recorded inspections (the fixture's and hand-made ones).
 
-#### [ ] P6-T02c — Mapping review dialog
+#### [ ] P6-T02c — Mapping review (T02c1–T02c2)
 GUI: choose the collection per component, show its counts, warn on meshes without a KCL flag
-in the KCL collection; the choice is saved with the project.
+in the KCL collection; the choice is saved with the project. Split in two because the dialog
+needs a service that does not exist yet (where the bundled add-on is, running the inspection
+for the open project, saving `[blender.collections]`).
+
+##### [ ] P6-T02c1 — Mapping service
+Blocking service for the dialog, called from its worker: the bundled add-on's folder and
+pinned commit (`core/bridge/addon.py`); `load` (refused for a read-only project; cancellable)
+reads the project file (Project details' snapshot), inspects the project's `.blend` into
+`.ctstudio/inspect/` with the configured Blender and returns the inspection, the suggestion
+(with the user's `collection_synonyms`) and the saved mapping (None until one was saved);
+`save` writes the chosen collection per part into `[blender.collections]` with
+`reviewed = true` through `persist_snapshot` (stale-input checks, backup).
+**Acceptance:** unit tests with a fake runner and a recorded inspection (no source, missing
+`.blend`, Blender failing, damaged settings, saved mapping round trip, stale project file);
+one integration test inspecting the fixture's project through the service.
+
+##### [ ] P6-T02c2 — Mapping review dialog
+The dialog (opened from the project menu; the source panel's "Review mapping" button and the
+prompt after choosing a `.blend` come with P6-T05): one choice per part listing the
+collections (meshes / selectable / flagged shown beside each), "(none)" for skybox and
+minimap, the suggestion preselected while no mapping was saved (a saved name Blender no longer
+has is shown as missing), the notes for the current choice, Save through the service. The
+inspection and the save run on the dialog's joined worker, one at a time; closing while
+inspecting cancels and joins it. Save is off for a read-only project or during a build; a
+failed inspection or save (project, Blender, tool not found, settings errors) is shown with
+its next step in the dialog; the saved manifest is published on the GUI thread after the
+join.
 **Acceptance:** pytest-qt test with a recorded inspection JSON; screenshots reviewed.
 
 ### [ ] P6-T03 — Export node

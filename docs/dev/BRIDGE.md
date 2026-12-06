@@ -255,6 +255,14 @@ meshes without a KCL flag in the collision collection, flagged meshes outside it
 collection containing another (`MAPPING_OVERLAP`), a missing part. Recorded real inspections
 for tests are in `tests/fakes/recordings/blender/5.2.2/inspection-*.json`.
 
+`gui/mapping_service.py` (P6-T02c1, blocking, run from the dialog's worker) puts these
+together for the open project: it reads the project file like Project details, inspects the
+project's `.blend` with the configured Blender into `.ctstudio/inspect/`, suggests a mapping
+with the user's `collection_synonyms`, and saves the chosen collections into
+`[blender.collections]` through `persist_snapshot` (empty name: none). The bundled add-on is
+`core/bridge/addon.py`: `addon_dir()` (the `vendor/blender-mkw-utilities` submodule in a
+checkout) and `ADDON_COMMIT`, the submodule pin copied into every job (a unit test checks it).
+
 ## Launching a job from core (`core/bridge/run.py`)
 
 `run_job(job, executable=, tool_dirs=, timeout=600, cancel=, log_path=, on_line=)` writes

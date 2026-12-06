@@ -28,7 +28,7 @@ from collections.abc import Collection, Mapping
 from dataclasses import dataclass, replace
 from enum import StrEnum
 from pathlib import Path
-from typing import Literal, Protocol
+from typing import Literal, Protocol, cast
 
 from ctstudio.core.components.registry import COMPONENT_BY_ID, COMPONENTS, ComponentSpec
 from ctstudio.core.components.state import (
@@ -109,7 +109,10 @@ def settings_key(manifest: Manifest, component: str) -> str:
     used: dict[str, object] = {"component": table}
     if "blender" in spec.tools_for(str(table["mode"])):
         used["blend"] = manifest.project.blend
-        used["blender"] = manifest_io.as_data(manifest.blender)
+        blender = manifest_io.as_data(manifest.blender)
+        # whether the mapping was reviewed does not change what is exported (P6-T02c1)
+        cast("dict[str, object]", blender["collections"]).pop("reviewed", None)
+        used["blender"] = blender
     text = json.dumps(used, sort_keys=True, default=str)
     return hashlib.blake2b(text.encode("utf-8"), digest_size=32).hexdigest()
 

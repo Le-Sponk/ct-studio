@@ -292,5 +292,5 @@ def test_results_that_cannot_be_removed_stop_the_job_with_a_reason(
         refused = exc
     assert isinstance(refused, ProjectError), refused
     assert refused.user_message == "Could not remove the previous export_manifest.json."
-    assert refused.hint == "Close any program using the project's export folder, then try again."
+    assert refused.hint == f"Close any program using {job.out_dir}, then try again."
     assert not (job.out_dir / "job.json").exists()

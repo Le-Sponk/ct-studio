@@ -342,3 +342,20 @@ def test_the_table_reaches_every_status_and_every_part() -> None:
     assert {r.component for r in ROWS} == {c.id for c in COMPONENTS}
     names = [(r.component, r.name) for r in ROWS]
     assert len(set(names)) == len(names)
+
+
+def test_reviewing_the_mapping_keeps_the_settings_key() -> None:
+    from dataclasses import replace
+
+    from ctstudio.core.components.status import settings_key
+
+    base = m.Manifest(project=m.ProjectInfo(name="x", blend="track.blend"))
+    collections = base.blender.collections
+    reviewed = replace(base, blender=m.BlenderSettings(replace(collections, reviewed=True)))
+    renamed = replace(base, blender=m.BlenderSettings(replace(collections, course="Road")))
+    key = settings_key(base, "course_model")
+    assert settings_key(reviewed, "course_model") == key, "a review alone made the model stale"
+    # the key the commit before `reviewed` existed (912b394..bdc4c57) gave this manifest:
+    # unchanged, so updating CT Studio turns no made course model stale
+    assert key == "99fb96bc51e48d6a63dd4e312ed4eee9633e1df60db98f19bfce8cf6fcfb4b45"
+    assert settings_key(renamed, "course_model") != key

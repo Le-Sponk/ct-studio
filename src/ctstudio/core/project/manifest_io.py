@@ -140,6 +140,7 @@ def _blender(t: Table) -> m.BlenderSettings:
         kcl=c.text("kcl", "KCL"),
         skybox=c.text("skybox", "Skybox"),
         minimap=c.text("minimap", ""),
+        reviewed=c.flag("reviewed", False),
         extra=c.rest(),
     )
     return m.BlenderSettings(collections, t.rest())
