@@ -67,6 +67,11 @@ From the Deep Clean #1 consistency audit (docs/reviews/DEEP_CLEAN_1.md):
 - core's Blender adapter (`core/tools/blender.py`, `_REPORT`/`_blend_report`) mangles error
   reports containing a drive letter: "'C (\Users\…': Missing DNA block)" (P6-T04a review,
   seen in `blender-error-blend-damaged.json`); fix the parsing.
+- `core/bridge/issues.py` (P6-T04a review, optional): the WinError-2 lookahead only
+  rejects `: '`, so a missing temp file in a path with an apostrophe (Python quotes it with
+  `"`) is still read as a missing tool — use `(?![^\n]*: ['"])` plus a test; the
+  pre-start message names `run_job.py` ("Blender could not run run_job.py: course.blend1
+  is not a .blend file") — drop the script name when the .blend is the problem.
 ### [ ] P13-T05 — Dependency & size audit
 Remove unused dependencies; check licences; package size budget; exclude unused Qt plugins/translations.
 ### [ ] P13-T06 — Robustness

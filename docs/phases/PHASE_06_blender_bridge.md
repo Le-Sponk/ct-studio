@@ -158,7 +158,7 @@ Split (2026-12-07, more than one reviewable change): T04a maps what the add-on a
 already report; T04b adds the scene checks the add-on does not make, which need new
 Blender-side measurements and manifest fields.
 
-#### [ ] P6-T04a — Bridge failures and add-on warnings as Issues
+#### [x] P6-T04a — Bridge failures and add-on warnings as Issues (commit f94bd56)
 `core/bridge/issues.py`, used by `blender_export`: a stopped run becomes the step's
 `StepFailed` Issue (tool not found inside Blender, minimap meshes without a material, add-on
 failed to register, other export failures, Blender could not open the `.blend` or crashed),

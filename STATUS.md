@@ -4,9 +4,9 @@
 > and to answer "Needs human" items. Keep entries short; link to files/commits for detail.
 
 **Current phase:** 5 — GUI dashboard (P5 gate passed, tag `phase-05-done`; HC1 pending)
-**Next task:** P5-HC1 — Human checkpoint 1 (owner); agent: P6-T04
+**Next task:** P5-HC1 — Human checkpoint 1 (owner); agent: P6-T04b
 **Name:** CT Studio · package/CLI `ctstudio` · project data `.ctstudio/` (ADR-015)
-**Last green commit:** `6902ab4` (Check and Integration, Windows + Ubuntu)
+**Last green commit:** `f94bd56` (Check and Integration, Windows + Ubuntu)
 
 ## In progress
 - P5-HC1 — Human checkpoint 1 (owner, on the Mint host): see "Needs human — BLOCKING".
@@ -20,6 +20,15 @@
   `wszst diff` lists every file as different without it).
 
 ## Done (newest first)
+- 2026-12-07 P6-T04a Bridge failures and add-on warnings as Issues (`f94bd56`; P6-T04
+  split, T04b = scene checks): `core/bridge/issues.py` maps the add-on's and bridge's
+  reports to BLENDER_* Issues with plain next steps (tool missing, minimap without
+  material, add-on load, run failures incl. a .blend that will not open, unsupported
+  version 4.5–<6.0, add-on warnings); the export step raises them and keeps the last good
+  export. 8 recorded real-Blender failures (Windows). Review NEEDS_REVISION (unrelated
+  WinError 2, lost pre-start reason, platform gap), fixed; APPROVE. 66 mutants caught.
+  Check: Windows 146268880063 (6298/15), Ubuntu 146268880511 (6299/14); Integration:
+  Windows 146268879836 (153/21), Ubuntu 146268880154 (157/17).
 - 2026-12-07 P6-T03 Export node (`6902ab4`): one `blender_export` step (resource
   `blender`) writes every export the parts need to `.ctstudio/exports/` via a staging
   folder; keyed on the .blend, the images the last export listed, requests/options, bridge
@@ -2514,8 +2523,8 @@
 - **P6-T04a bridge failure recordings are Windows-only.** All 8 recordings in
   `tests/fakes/recordings/blender/5.2.2/` (`error-*`, `manifest-*`, `blender-error-*`) were
   made on Windows; the Linux wording of a wkclt Blender cannot start ("[Errno 2] …: 'wkclt'")
-  is hand-made in the unit tests and only checked live by `test_bridge_issues_blender.py` on
-  Ubuntu CI. Re-record on Linux with `uv run python scripts/record_bridge_failures.py` (or in
+  is hand-made in the unit tests; `test_bridge_issues_blender.py` (all 4 cases, incl. wkclt
+  left out of Blender's PATH) passed with real Blender on Ubuntu CI at `f94bd56`. Re-record on Linux with `uv run python scripts/record_bridge_failures.py` (or in
   P6-T06's compatibility job) and compare.
 - **P5-T03e32 native desktop appearance.** Local readable light/dark/native/150%-font log
   screenshots and full-cap native Qt behavior tested offscreen on Windows; actual visible Mint
