@@ -4,9 +4,9 @@
 > and to answer "Needs human" items. Keep entries short; link to files/commits for detail.
 
 **Current phase:** 5 — GUI dashboard (P5 gate passed, tag `phase-05-done`; HC1 pending)
-**Next task:** P5-HC1 — Human checkpoint 1 (owner); agent: P6-T06
+**Next task:** P5-HC1 — Human checkpoint 1 (owner); agent: P6-T07
 **Name:** CT Studio · package/CLI `ctstudio` · project data `.ctstudio/` (ADR-015)
-**Last green commit:** `6e0f069` (Check, Windows + Ubuntu; Integration not triggered — no real-tool paths changed)
+**Last green commit:** `f424258` (Check, Integration, Blender compatibility and Record, Windows + Ubuntu)
 
 ## In progress
 - P5-HC1 — Human checkpoint 1 (owner, on the Mint host): see "Needs human — BLOCKING".
@@ -20,6 +20,17 @@
   `wszst diff` lists every file as different without it).
 
 ## Done (newest first)
+- 2026-12-08 P6-T06 Cross-platform integration (`f424258`): Blender versions in one place
+  (tool_catalogue REQUIRED_BLENDER 5.2.2, COMPAT_BLENDER 4.5.14), `ci_blender.py check`
+  stops a job with a clear reason before the tests, weekly `blender-compat.yml` on both OSes
+  with Blender 4.5, `record-linux.yml` re-records the bridge failures on Linux as an
+  artifact. Review NEEDS_REVISION (surviving mutant, recorder could write 4.5 output into
+  5.2.2), fixed; APPROVE. 61 mutants caught. Check: Windows 147023777648 (6498/15),
+  Ubuntu 147023778245 (6498/15); Integration: Windows 147023776748 (158/21), Ubuntu
+  147023776271 (162/17); Blender compatibility: Windows 147023776757 (30/0), Ubuntu
+  147023777083 (30/0); Record bridge failures 147023776974 (12 recordings, diff reviewed).
+  Note: szs.wiimm.de served a certificate for another host; the bootstrap fell back to the
+  web.archive.org copy and the pinned sha256 matched (135 s download).
 - 2026-12-08 P6-T05b Export when the .blend is saved (`6e0f069`; closes P6-T05): a per-project
   option on the source card; the project watcher reports saves of the project's own .blend
   (never .blend1/.blend@), a 2 s wait merges saves, one export queues behind a build, check,
@@ -2551,7 +2562,8 @@
 
 ## Platform verification gaps (ADR-019)
 <!-- Fact · verified on · missing on · who closes it -->
-- **P6-T04a/b bridge recordings are Windows-only.** All 12 recordings in
+- **P6-T04a/b bridge recordings: Linux measured, committed files stay Windows.** All 12
+  recordings in
   `tests/fakes/recordings/blender/5.2.2/` (`error-*`, `manifest-*`, `blender-error-*`; P6-T04b
   added `manifest-too-big`, `manifest-course-checks`, `manifest-rotated-ring` and
   `manifest-slots` and the scene checks of the others) were
@@ -2562,8 +2574,12 @@
   means to close it: `record-linux.yml` job `bridge` (runs on pushes that change the
   workflow, or dispatch) re-records them with Linux Blender 5.2.2 and uploads the
   `linux-bridge-recordings` artifact with `bridge-linux.diff`; the wkclt test now asserts
-  the Linux `[Errno 2]` wording on Ubuntu Integration. Still open until someone reviews that
-  artifact and decides which Linux files to commit (the agent, after the P6-T06 push).
+  the Linux `[Errno 2]` wording on Ubuntu Integration. Measured at `f424258` (job
+  147023776974, artifact `linux-bridge-recordings`): all 12 cases fail the expected way on
+  Linux; the only differences are `/` vs `\\` in paths, the wkclt wording (exactly the
+  hand-made `[Errno 2] No such file or directory: 'wkclt'`) and the Windows-only
+  drive-letter mangling already listed in P13-T04. No Linux recordings are committed (the
+  unit tests already cover both wordings); re-run the job after recorder changes.
 - **P5-T03e32 native desktop appearance.** Local readable light/dark/native/150%-font log
   screenshots and full-cap native Qt behavior tested offscreen on Windows; actual visible Mint
   desktop, native theme and OS-DPI rendering remain unverified. Ubuntu runtime CI is required

@@ -89,6 +89,13 @@ From the Deep Clean #1 consistency audit (docs/reviews/DEEP_CLEAN_1.md):
   (3 lines) of its 68 px maximum, so the text is cut; `test_dashboard_outside_visual`
   fails when pytest's temp folder has a long path. Let the banner take its full height
   (or elide the path) and make the test independent of the temp path length.
+- CI scripts outside the type check (P6-T06 review): `scripts/ci_blender.py` and
+  `scripts/record_bridge_failures.py` passed strict pyright by hand only; add them (and
+  other scripts used by CI) to `[tool.pyright]` include so the gate keeps checking them.
+- Wiimm download (seen at P6-T06): szs.wiimm.de presented a certificate for another host
+  on CI; `bootstrap_tools` fell back to web.archive.org (checksum verified, 135 s). Keep
+  the fallback; consider caching Wiimm's archives across workflows so CI does not depend
+  on either site.
 ### [ ] P13-T05 — Dependency & size audit
 Remove unused dependencies; check licences; package size budget; exclude unused Qt plugins/translations.
 ### [ ] P13-T06 — Robustness

@@ -210,7 +210,7 @@ save runs the same export-only run as Export now, through the build owner. A run
 before any newer save and whose steps include `blender_export` drops the waiting or queued
 save export (today Export now; builds join at P7-T05 without a change here, see the note there).
 
-### [ ] P6-T06 — Cross-platform integration
+### [x] P6-T06 — Cross-platform integration (commit f424258)
 Integration tests on Linux and Windows CI using the fixture; Blender 5.2 LTS required, 4.5 LTS in a
 weekly compatibility job.
 **Acceptance:** both OS green.
