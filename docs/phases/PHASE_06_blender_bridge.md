@@ -220,5 +220,9 @@ Propose a small, isolated change to the add-on repo: a "CT Studio" panel with "E
 and "Auto-export on save", writing the same export manifest into the project's `.ctstudio/exports/`.
 Write the proposal in `docs/dev/ADDON_LIVE_LINK.md` and add a non-blocking "Needs human" item. Only
 implement (on a branch in the submodule) after approval.
+Status (2026-12-08): proposal written (`docs/dev/ADDON_LIVE_LINK.md`: design A in-session export,
+lighter design B "ask CT Studio to export", recommendation B) and the STATUS "Needs human —
+non-blocking" item added; implementation awaits the owner's decision, so the task stays open.
+Approving splits it into parts (see the proposal's decision table); rejecting closes it.
 
 ### [ ] P6-GATE — Phase review

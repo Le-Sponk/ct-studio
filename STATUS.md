@@ -2762,6 +2762,14 @@ RiiStudio" warns before launching on a non-ASCII path (PHASE_02 P2-T05/P2-T08). 
   one here); non-ASCII paths on Linux; how Lorenzi's editor and BrawlCrate
   **save** (in place, temp+rename, or backup?), which P5-T06's change detection depends on;
   and whether BrawlCrate's model preview works in your setup. Listed as HC1 step 9.
+- **P6-T07 Live link in the Blender add-on — decide: approve A, approve B, reject or later**
+  (added 2026-12-08; nothing waits on it, P6-GATE goes ahead without it). Proposal:
+  `docs/dev/ADDON_LIVE_LINK.md`. A = a "CT Studio" panel in Blender that exports inside your
+  Blender session into `.ctstudio/exports/` (no second Blender, but Blender freezes while it
+  exports, plus a shared lock and an add-on module on a branch of your fork). B = the panel's
+  button only asks a running CT Studio to export (small, no new exporter). Agent's
+  recommendation: B now, A later only if Blender's start-up time matters in practice. Nothing
+  in the add-on or its submodule is changed until you choose.
 - **S8 game-file unknowns for HC3** (added 2026-09-22, nothing to answer now — they need your
   own game copy): whether an installed SZS actually loads (a `Booting from disc:` line proves the
   disc mounted, not that your track is in it); whether a Riivolution-route patch really lands,
