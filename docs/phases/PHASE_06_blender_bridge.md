@@ -181,7 +181,7 @@ export (`BLENDER_CHECK_FAILED`, a warning).
 **Acceptance:** unit tests over recordings from more broken fixtures; integration tests for
 the main cases.
 
-### [ ] P6-T05 — Source panel & auto-rebuild
+### [x] P6-T05 — Source panel & auto-rebuild
 GUI: source card/header shows `.blend`, last export time and summary, "Open in Blender", "Export now",
 "Review mapping". Option "Rebuild when .blend is saved" (watch `.blend`, ignore `.blend1`, debounce
 2 s, don't start while a build runs — queue one).
@@ -199,7 +199,7 @@ build owner) and Review mapping… (Project → Blender collections…); each sa
 is shown (or why it could not be read); Export now plans only `blender_export`; Review
 mapping… opens the dialog; light/dark pictures.
 
-#### [ ] P6-T05b — Rebuild when the .blend is saved
+#### [x] P6-T05b — Rebuild when the .blend is saved (commit 6e0f069)
 Option "Rebuild when .blend is saved", kept per project: watch the `.blend` (ignore `.blend1`
 and `.blend@`), debounce 2 s, never start while a build runs — queue one, nothing while the
 option is off.

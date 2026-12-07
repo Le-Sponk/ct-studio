@@ -4,9 +4,9 @@
 > and to answer "Needs human" items. Keep entries short; link to files/commits for detail.
 
 **Current phase:** 5 — GUI dashboard (P5 gate passed, tag `phase-05-done`; HC1 pending)
-**Next task:** P5-HC1 — Human checkpoint 1 (owner); agent: P6-T05b
+**Next task:** P5-HC1 — Human checkpoint 1 (owner); agent: P6-T06
 **Name:** CT Studio · package/CLI `ctstudio` · project data `.ctstudio/` (ADR-015)
-**Last green commit:** `8965ab0` (Check and Integration, Windows + Ubuntu)
+**Last green commit:** `6e0f069` (Check, Windows + Ubuntu; Integration not triggered — no real-tool paths changed)
 
 ## In progress
 - P5-HC1 — Human checkpoint 1 (owner, on the Mint host): see "Needs human — BLOCKING".
@@ -20,6 +20,15 @@
   `wszst diff` lists every file as different without it).
 
 ## Done (newest first)
+- 2026-12-08 P6-T05b Export when the .blend is saved (`6e0f069`; closes P6-T05): a per-project
+  option on the source card; the project watcher reports saves of the project's own .blend
+  (never .blend1/.blend@), a 2 s wait merges saves, one export queues behind a build, check,
+  edit or launch and is dropped on project switch or window close; Export now cancels a
+  waiting save export, builds do not until P7-T05. Project file key [blender]
+  export_on_save written only when on. Reviews NEEDS_REVISION x3 (Lock ignored after a
+  toggle, exports while closing, unmerged saves, closing with details open, two racy
+  tests), fixed. 61 mutants caught. Local integration 159 passed. Check: Windows
+  146924196487 (6465/15), Ubuntu 146924197132 (6465/15).
 - 2026-12-07 P6-T05a Blender source card and actions (`8965ab0`; P6-T05 split, T05b =
   rebuild when the .blend is saved): first dashboard cell shows the .blend, last export
   time and summary (read from the export manifest on the status thread), with Open in
