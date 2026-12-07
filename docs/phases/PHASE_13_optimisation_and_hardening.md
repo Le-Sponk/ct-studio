@@ -72,6 +72,10 @@ From the Deep Clean #1 consistency audit (docs/reviews/DEEP_CLEAN_1.md):
   `"`) is still read as a missing tool — use `(?![^\n]*: ['"])` plus a test; the
   pre-start message names `run_job.py` ("Blender could not run run_job.py: course.blend1
   is not a .blend file") — drop the script name when the .blend is the problem.
+- `blender_bridge/scene_checks.py` reach check (P6-T04b review, known gap): it measures the
+  evaluated vertices × `matrix_world` × `kclExportScale`, so wkclt's encode transforms
+  (`kclEncode*` options), instanced geometry (VERTS/FACES instancing) and objects outside
+  the view layer are not reflected; measure what wkclt encodes (or its own warning) instead.
 ### [ ] P13-T05 — Dependency & size audit
 Remove unused dependencies; check licences; package size budget; exclude unused Qt plugins/translations.
 ### [ ] P13-T06 — Robustness

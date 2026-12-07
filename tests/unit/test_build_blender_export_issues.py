@@ -176,11 +176,67 @@ def test_the_warnings_are_reported_when_the_export_cannot_be_put_in_place(
     assert [i.code for i in failed.issues] == ["BLENDER_ADDON_WARNING", "EXPORT_WRITE_FAILED"]
 
 
-def test_a_finished_export_without_warnings_reports_nothing(
+def test_a_finished_export_with_only_warnings_returns_them(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    _root, outcome = _outcome(tmp_path, monkeypatch, RecordedBlender("manifest-unflagged"))
-    assert outcome == NodeResult()
+    root, outcome = _outcome(tmp_path, monkeypatch, RecordedBlender("manifest-unflagged"))
+    assert isinstance(outcome, NodeResult), outcome
+    assert [(i.severity, i.code) for i in outcome.issues] == [("warning", "BLENDER_KCL_UNFLAGGED")]
+    assert (root / ".ctstudio" / "exports" / "course.kcl").is_file(), "the export was kept"
+
+
+def test_collision_beyond_the_limit_warns_and_keeps_the_export(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    root, outcome = _outcome(tmp_path, monkeypatch, RecordedBlender("manifest-too-big"))
+    assert isinstance(outcome, NodeResult), outcome
+    assert [(i.severity, i.code, i.component) for i in outcome.issues] == [
+        ("warning", "BLENDER_TOO_BIG", "kcl")
+    ]
+    assert (root / ".ctstudio" / "exports" / "course.kcl").is_file(), "the export was kept"
+
+
+def test_checks_that_could_not_be_made_do_not_fail_a_good_export(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    blender = RecordedBlender("manifest-unflagged")
+    blender.document["exports"][0]["checks"] = {"unchecked": "ReferenceError: removed"}
+    _root, outcome = _outcome(tmp_path, monkeypatch, blender)
+    assert isinstance(outcome, NodeResult), outcome
+    assert [(i.severity, i.code) for i in outcome.issues] == [("warning", "BLENDER_CHECK_FAILED")]
+
+
+def test_the_first_scene_error_is_the_main_issue_and_the_rest_come_with_it(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _root, failed = _failed(tmp_path, monkeypatch, RecordedBlender("manifest-course-checks"))
+    assert failed.issue.code == "BLENDER_IMAGE_MISSING"
+    assert [i.code for i in failed.issues] == [
+        "BLENDER_NO_MATERIAL",
+        "BLENDER_IMAGE_UNSAVED",
+        "BLENDER_IMAGE_PACKED",
+        "BLENDER_IMAGE_MISSING",
+    ]
+
+
+def test_with_errors_in_two_exports_the_first_exports_error_is_the_main_issue(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    blender = RecordedBlender("manifest-course-checks")
+    course: list[dict[str, Any]] = blender.document["exports"]
+    second: dict[str, Any] = {**course[0], "file": "vrcorn_model.dae", "textures": []}
+    second.update(texture_sha256={}, checks={"images_missing": ["sky.png"]})
+    course.append(second)
+    _root, failed = _failed(tmp_path, monkeypatch, blender)
+    assert failed.issue.message.endswith(
+        "cannot find on disk: grass.png. The exported model "
+        "still names it, so building the course model from it "
+        "fails."
+    )
+    assert [i.code for i in failed.issues][-2:] == [
+        "BLENDER_IMAGE_MISSING",
+        "BLENDER_IMAGE_MISSING",
+    ]
 
 
 def test_a_texture_clash_is_reported_with_the_warnings(

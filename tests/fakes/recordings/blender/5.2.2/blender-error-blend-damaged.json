@@ -1,5 +1,5 @@
 {
  "exit_code": 1,
  "message": "Blender could not run run_job.py: could not open the .blend: Failed to read blend file 'C (<project>\\course.blend': Missing DNA block)",
- "details": "00:00.579  blend            | Read blend: \"<project>\\course.blend\"\n00:00.579  reports          | ERROR Failed to read blend file '<project>\\course.blend': Missing DNA block\nBlender 5.2.2 LTS (hash d13f752e3b9c built 2026-09-15 01:37:04)\n\nBlender quit"
+ "details": "00:00.594  blend            | Read blend: \"<project>\\course.blend\"\n00:00.594  reports          | ERROR Failed to read blend file '<project>\\course.blend': Missing DNA block\nBlender 5.2.2 LTS (hash d13f752e3b9c built 2026-09-15 01:37:04)\n\nBlender quit"
 }

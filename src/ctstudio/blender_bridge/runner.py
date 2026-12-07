@@ -16,7 +16,7 @@ import time
 import traceback
 from collections.abc import Callable, Generator, Mapping, Sequence
 from contextlib import contextmanager
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Protocol, cast
 
@@ -44,6 +44,7 @@ from ctstudio.core.bridge.result import (
     write_failure,
     write_manifest,
 )
+from ctstudio.core.bridge.scene_checks import SceneChecks
 
 BRIDGE_FAILED = 3  # error.json was written
 USAGE = 2  # no job path given; nothing written
@@ -60,10 +61,12 @@ Report = tuple[str, str]
 
 @dataclass(frozen=True)
 class Exported:
-    """One export as the add-on reported it: its result dictionary and its reports."""
+    """One export as the add-on reported it: its result dictionary and its reports, plus what
+    the scene measured itself (``checks``, P6-T04b)."""
 
     result: Mapping[str, object]
     reports: tuple[Report, ...] = ()
+    checks: SceneChecks = field(default_factory=SceneChecks)
 
 
 class Scene(Protocol):
@@ -143,6 +146,17 @@ def _exception_line(lines: list[str]) -> list[str]:
     """The traceback's last unindented line other than Blender's ``location:`` line."""
     named = [line for line in lines[1:] if not line[0].isspace()]
     return [line for line in named if not line.startswith("location:")][-1:]
+
+
+def guarded_checks(measure: Callable[[], SceneChecks]) -> SceneChecks:
+    """``measure()``, the scene checks of a finished export (P6-T04b). When it raises, the
+    traceback goes to Blender's output (the build's Blender log) and the checks only say why
+    they are missing: a good export is not failed by its checks."""
+    try:
+        return measure()
+    except Exception as exc:
+        traceback.print_exc()
+        return SceneChecks(unchecked=_sentence(str(exc), type(exc).__name__))
 
 
 def run_job(job_path: Path, scene: Scene, clock: Callable[[], float] = time.monotonic) -> int:
@@ -306,6 +320,7 @@ def _result(request: ExportRequest, exported: Exported, seconds: float) -> Expor
         extent=_extent(raw.get("extent")),
         method=method if isinstance(method, str) else None,
         warnings=tuple(text for level, text in exported.reports if level == "WARNING"),
+        checks=exported.checks,
     )
 
 

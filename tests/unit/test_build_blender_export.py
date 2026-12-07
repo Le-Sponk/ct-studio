@@ -84,7 +84,7 @@ def step(root: Path, manifest: Manifest) -> Node:
 def test_the_step_is_one_blender_run_into_the_exports_folder(tmp_path: Path) -> None:
     node = step(tmp_path / "p", project(tmp_path / "p"))
     root = tmp_path / "p"
-    assert (node.id, node.impl_version, node.component) == ("blender_export", 1, None)
+    assert (node.id, node.impl_version, node.component) == ("blender_export", 2, None)
     assert node.inputs == (root / "course.blend",)
     assert node.outputs == (root / ".ctstudio" / "exports",)
     assert node.resources == frozenset({"blender"})

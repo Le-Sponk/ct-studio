@@ -44,10 +44,11 @@ def test_an_add_on_warning_becomes_a_warning_about_its_part() -> None:
 
 
 def test_the_kcl_exports_own_count_of_meshes_without_a_flag_is_left_out() -> None:
-    """It counts every mesh outside the collision collection too (BRIDGE.md)."""
+    """It counts every mesh outside the collision collection too (BRIDGE.md); the bridge's own
+    list of the collection's unflagged meshes takes its place (P6-T04b)."""
     made = manifest("unflagged")
     assert made.exports[0].warnings[0].startswith("6 object(s) skipped - no KCL flag in name")
-    assert warnings_of(made) == ()
+    assert [i.code for i in warnings_of(made)] == ["BLENDER_KCL_UNFLAGGED"]
 
 
 def test_warnings_of_the_run_and_of_unknown_files_concern_the_whole_step() -> None:
@@ -76,7 +77,7 @@ def test_a_kcl_skip_count_is_only_left_out_of_the_kcl_export() -> None:
 @pytest.mark.parametrize("version", ["4.5.0", "4.5.3 LTS", "5.0.1", "5.2.2 LTS", "5.9"])
 def test_supported_blenders_get_no_version_issue(version: str) -> None:
     made = replace(manifest("unflagged"), blender_version=version)
-    assert warnings_of(made) == ()
+    assert [i.code for i in warnings_of(made)] == ["BLENDER_KCL_UNFLAGGED"]
     failure = replace(recorded("addon-broken"), blender_version=version)
     assert [i.code for i in issues_of(stopped(failure))] == ["BLENDER_ADDON_FAILED"]
 

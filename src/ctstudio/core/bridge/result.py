@@ -14,6 +14,7 @@ from typing import Literal, cast, get_args
 
 from ctstudio.core.bridge.files import Fields, read_document, write_document
 from ctstudio.core.bridge.job import EXTENSIONS, ExportKind, file_problem, plain_name
+from ctstudio.core.bridge.scene_checks import SceneChecks, checks_body, read_checks
 
 MANIFEST_SCHEMA = "ctstudio-bridge-manifest"
 ERROR_SCHEMA = "ctstudio-bridge-error"
@@ -33,6 +34,7 @@ class ExportResult:
     only); ``method`` is how the add-on wrote the file (Collada and minimap only).
     ``texture_sha256`` gives the SHA-256 (lowercase hex) of each texture file as this
     export left it, so a later export overwriting it with other bytes can be told apart.
+    ``checks``: what the bridge found in the exported part of the scene (P6-T04b).
     """
 
     kind: ExportKind
@@ -46,6 +48,7 @@ class ExportResult:
     method: str | None = None
     warnings: tuple[str, ...] = ()
     texture_sha256: Mapping[str, str] = field(default_factory=lambda: {})
+    checks: SceneChecks = field(default_factory=SceneChecks)
 
 
 @dataclass(frozen=True)
@@ -123,6 +126,7 @@ def _result_body(result: ExportResult) -> dict[str, object]:
         "method": result.method,
         "warnings": list(result.warnings),
         "texture_sha256": dict(result.texture_sha256),
+        "checks": checks_body(result.checks),
     }
 
 
@@ -177,6 +181,7 @@ def _result(record: Fields) -> ExportResult:
         method=record.optional_text("method"),
         warnings=record.texts("warnings"),
         texture_sha256=digests,
+        checks=read_checks(record.record("checks")),
     )
 
 

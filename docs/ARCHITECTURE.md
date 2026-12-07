@@ -828,7 +828,12 @@ headless scripts; the GUI only opens the `.blend` in Blender so far (§10). The 
 runs the export is `build/blender_export.py` (§7); `core/bridge/issues.py` turns a failed run
 into the step's `StepFailed` Issue (`BLENDER_*` codes: tool missing, mesh without material,
 add-on not loaded, unsupported Blender, ...) and a finished run's add-on warnings into
-warnings on its result (P6-T04a; BRIDGE.md "Problems as Issues").
+warnings on its result (P6-T04a; BRIDGE.md "Problems as Issues"). Each export also carries
+the bridge's own scene checks (`exports[].checks`, measured by `blender_bridge/scene_checks.py`:
+unflagged collision meshes, collision beyond ±131071, Collada meshes without a material,
+missing/unsaved/packed images); `core/bridge/scene_issues.py` maps them; only a missing image
+fails the step, the rest warn, and checks that raise in Blender never fail a good export
+(P6-T04b).
 
 ## 13. Preview
 Phase 9. `QOpenGLWidget` + moderngl. Layers: collision (colour by KCL base type, per-type

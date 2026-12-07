@@ -1,10 +1,12 @@
-"""P6-T04a: the ``blender_export`` step's Issues for broken projects, in real Blender 5.2.
+"""P6-T04: the ``blender_export`` step's Issues for broken projects, in real Blender 5.2.
 
 Each case is one export of a project copied from a generated fixture (the broken variants
 come from ``scripts/fixtures/make_broken_blends.py``): Wiimm's tools left out of the build's
 tools, a minimap mesh without a material, an add-on folder missing a module, and two
 different images with one file name (a warning of a finished export). On Linux CI the first
-case also checks the Linux wording of a tool Blender could not start.
+case also checks the Linux wording of a tool Blender could not start. The scene checks
+(P6-T04b): a collision mesh without a KCL flag, collision beyond the coordinate limit, and
+course model images (missing, generated, packed) and a mesh without a material.
 """
 
 from __future__ import annotations
@@ -28,7 +30,9 @@ from ctstudio.core.validation.issues import Issue
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
 import tool_paths  # type: ignore[reportMissingImports] - scripts path inserted above
 
-FIXTURES = Path(__file__).resolve().parents[2] / "tests" / "fixtures" / "generated"
+REPO = Path(__file__).resolve().parents[2]
+FIXTURES = REPO / "tests" / "fixtures" / "generated"
+ADDON = addon_dir(REPO)  # the checkout's, also when ctstudio is imported from a mutant's copy
 TOOLS = {
     "blender": ToolLocation(tool_paths.BLENDER, "5.2", "dev", "direct"),
     "wkclt": ToolLocation(tool_paths.WKCLT, "2.42a", "dev", "direct"),
@@ -41,9 +45,7 @@ pytestmark = [
     pytest.mark.skipif(not tool_paths.BLENDER.is_file(), reason="local Blender 5.2 not installed"),
     pytest.mark.skipif(not tool_paths.WKCLT.is_file(), reason="Wiimm's tools not installed"),
     pytest.mark.skipif(not tool_paths.ABMATT.is_file(), reason="ABMatt not installed"),
-    pytest.mark.skipif(
-        not (addon_dir() / "__init__.py").is_file(), reason="add-on not checked out"
-    ),
+    pytest.mark.skipif(not (ADDON / "__init__.py").is_file(), reason="add-on not checked out"),
     pytest.mark.skipif(
         not (FIXTURES / "fixture_broken_unflagged.blend").is_file(),
         reason="fixtures not generated",
@@ -66,7 +68,7 @@ def _export(
     blend: str,
     manifest: Manifest,
     tools: dict[str, ToolLocation] = TOOLS,
-    addon: Path | None = None,
+    addon: Path = ADDON,
 ) -> NodeResult | Exception:
     root = tmp_path / "projet é"
     root.mkdir()
@@ -120,7 +122,7 @@ def test_a_minimap_mesh_without_a_material_is_named(tmp_path: Path) -> None:
 
 def test_an_add_on_missing_a_module_is_reported(tmp_path: Path) -> None:
     broken = tmp_path / "addon"
-    shutil.copytree(addon_dir(), broken, ignore=shutil.ignore_patterns(".git*"))
+    shutil.copytree(ADDON, broken, ignore=shutil.ignore_patterns(".git*"))
     (broken / "export_dae.py").unlink()
     outcome = _export(tmp_path, "fixture_track_good.blend", _manifest(), addon=broken)
     assert _issues(outcome) == [("error", "BLENDER_ADDON_FAILED", "blender_export")]
@@ -134,4 +136,43 @@ def test_two_images_with_one_file_name_warn_about_the_course_model(tmp_path: Pat
     assert outcome.issues[0].message == (
         "While exporting course.dae, the add-on warned: Renamed to avoid a texture name clash: "
         "road_1.png."
+    )
+
+
+def test_a_mesh_of_the_collision_collection_without_a_flag_warns(tmp_path: Path) -> None:
+    outcome = _export(tmp_path, "fixture_broken_unflagged.blend", _manifest())
+    assert _issues(outcome) == [("warning", "BLENDER_KCL_UNFLAGGED", "kcl")]
+    assert isinstance(outcome, NodeResult)
+    assert outcome.issues[0].message.endswith("because its name has no KCL flag: rock.")
+
+
+def test_collision_beyond_the_coordinate_limit_warns(tmp_path: Path) -> None:
+    outcome = _export(tmp_path, "fixture_broken_too_big.blend", _manifest())
+    assert _issues(outcome) == [("warning", "BLENDER_TOO_BIG", "kcl")]
+    assert isinstance(outcome, NodeResult)
+    assert "far_F0000 (153400 on Blender's X axis)" in outcome.issues[0].message
+
+
+def test_a_turned_ring_inside_the_limit_is_not_reported(tmp_path: Path) -> None:
+    outcome = _export(tmp_path, "fixture_broken_rotated_ring.blend", _manifest())
+    assert _issues(outcome) == []
+
+
+def test_only_faces_on_an_empty_material_slot_are_reported(tmp_path: Path) -> None:
+    outcome = _export(tmp_path, "fixture_broken_slots.blend", _manifest())
+    assert _issues(outcome) == [("warning", "BLENDER_NO_MATERIAL", "course_model")]
+    assert isinstance(outcome, NodeResult)
+    assert outcome.issues[0].message.endswith("without a texture: course_patch.")
+
+
+def test_course_model_images_and_materials_are_checked(tmp_path: Path) -> None:
+    outcome = _export(tmp_path, "fixture_broken_course_checks.blend", _manifest())
+    assert _issues(outcome) == [
+        ("warning", "BLENDER_NO_MATERIAL", "course_model"),
+        ("warning", "BLENDER_IMAGE_UNSAVED", "course_model"),
+        ("warning", "BLENDER_IMAGE_PACKED", "course_model"),
+        ("error", "BLENDER_IMAGE_MISSING", "course_model"),
+    ]
+    assert _main(outcome).message.startswith(
+        "The course model uses 1 image Blender cannot find on disk: grass.png."
     )

@@ -23,7 +23,9 @@ succeeded (``folder_swap``), so a failed or cancelled export leaves the last goo
 Two exports writing different textures under one name fail the step: one would have
 replaced the other. Blender's output goes to ``.ctstudio/logs/blender_export.log``. A failed
 Blender run fails the step with the Issue ``core/bridge/issues.py`` makes of it (a cancel or
-timeout passes through); a finished one reports the add-on's warnings.
+timeout passes through); a finished one reports the add-on's warnings and the scene checks
+(``scene_issues.py``), and fails on the first of those that is an error (a missing
+image), keeping the last good export.
 """
 
 from __future__ import annotations
@@ -134,7 +136,8 @@ def blender_export_step(
         "bridge": BRIDGE_VERSION,
     }
     inputs = () if blend is None else (blend, *_images(out, blend))
-    return Node(STEP_ID, inputs, (out,), params, tools, frozenset({"blender"}), 1, run)
+    # 2: scene checks (P6-T04b) may fail a run cached under 1 without them, so it runs again
+    return Node(STEP_ID, inputs, (out,), params, tools, frozenset({"blender"}), 2, run)
 
 
 def _request_params(request: ExportRequest) -> dict[str, object]:
@@ -227,6 +230,7 @@ def _export(ctx: BuildContext, job: Job, helpers: tuple[str, ...]) -> tuple[Issu
         made = _run(ctx, replace(job, out_dir=staged), blender.path, folders)
         found = run_issues(made, parts=_PART_OF, source=STEP_ID)
         _check_textures(made, found)
+        _check_scene(found)
         try:
             folder_swap.swap_in(staged, job.out_dir)
         except OSError as exc:
@@ -264,6 +268,14 @@ def _check_textures(made: ExportManifest, found: tuple[Issue, ...]) -> None:
                     "loses its link), then build again.",
                     also=found,
                 )
+
+
+def _check_scene(found: tuple[Issue, ...]) -> None:
+    """StepFailed with the first error the finished run's checks found (P6-T04b: a
+    missing image), everything else reported with it."""
+    errors = [issue for issue in found if issue.severity == "error"]
+    if errors:
+        raise StepFailed(errors[0], also=tuple(i for i in found if i is not errors[0]))
 
 
 def _summary(result: ExportResult) -> str:

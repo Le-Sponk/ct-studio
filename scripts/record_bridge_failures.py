@@ -11,9 +11,9 @@ what the bridge left to ``tests/fakes/recordings/blender/<version>/``:
 or ``blender-error-<case>.json`` (the adapter's ``BlenderError``: no result file).
 
 Each case says what it must leave (an ``error.json`` of a given stage, a ``BlenderError`` or
-a manifest); anything else stops the script, so a machine where a "missing" tool is found
-anyway cannot write a misleading recording. The tool-missing cases run with every PATH
-folder holding wkclt, wszst or abmatt removed.
+a manifest, with exactly the scene checks it expects); anything else stops the script, so a
+machine where a "missing" tool is found anyway cannot write a misleading recording. The
+tool-missing cases run with every PATH folder holding wkclt, wszst or abmatt removed.
 
 Paths are replaced by ``<project>`` (the case's project copy), ``<repo>`` and ``<home>``
 (also without the drive: core's Blender adapter cuts a report at the drive's colon), times
@@ -28,10 +28,11 @@ import os
 import shutil
 import sys
 import tempfile
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterator, Mapping
 from contextlib import contextmanager
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Any, cast
 
 REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO / "scripts"))
@@ -61,6 +62,9 @@ class Case:
     expect: str  # "error:<stage>", "blender-error" or "manifest"
     tools: tuple[Path, ...] = TOOLS  # () also hides every PATH folder holding a HIDDEN tool
     damage: Callable[[Path], None] | None = None  # breaks the project copy before the run
+    # A manifest's first export must report exactly these scene checks (P6-T04b); "far" as
+    # "object:axis" entries. Lists left out must be empty.
+    checks: Mapping[str, list[str]] = field(default_factory=lambda: {})
 
 
 def _broken_addon(project: Path) -> None:
@@ -94,8 +98,43 @@ CASES = (
     Case("addon-broken", GOOD, (KCL,), "error:addon", damage=_broken_addon),
     Case("blend-damaged", GOOD, (KCL,), "blender-error", damage=_cut_blend),
     Case("texture-clash", "fixture_broken_texture_clash.blend", (COURSE,), "manifest"),
-    Case("unflagged", "fixture_broken_unflagged.blend", (KCL,), "manifest"),
+    Case(
+        "unflagged",
+        "fixture_broken_unflagged.blend",
+        (KCL,),
+        "manifest",
+        checks={"unflagged": ["rock"]},
+    ),
+    Case(
+        "too-big",
+        "fixture_broken_too_big.blend",
+        (KCL,),
+        "manifest",
+        checks={"far": ["far_F0000:x"]},
+    ),
+    Case(
+        "course-checks",
+        "fixture_broken_course_checks.blend",
+        (COURSE,),
+        "manifest",
+        checks={
+            "no_material": ["course_bare"],
+            "images_missing": ["grass.png"],
+            "images_unsaved": ["painted"],
+            "images_packed": ["water.png"],
+        },
+    ),
+    Case("rotated-ring", "fixture_broken_rotated_ring.blend", (KCL,), "manifest"),
+    Case(
+        "slots",
+        "fixture_broken_slots.blend",
+        (COURSE,),
+        "manifest",
+        checks={"no_material": ["course_patch"]},
+    ),
 )
+CHECK_LISTS = ("unflagged", "far", "no_material", "images_missing", "images_unsaved")
+CHECK_LISTS += ("images_packed",)
 
 
 @contextmanager
@@ -123,6 +162,21 @@ def _check(case: Case, name: str, document: dict[str, object]) -> None:
         raise SystemExit(f"{case.name}: expected {case.expect}, got {got}: {document}")
     if kind == "error" and stage == "export" and document.get("kind") != case.exports[0].kind:
         raise SystemExit(f"{case.name}: another export failed: {document}")
+    if kind == "manifest":
+        _check_scene(case, document)
+
+
+def _check_scene(case: Case, document: dict[str, object]) -> None:
+    exports = cast("list[dict[str, Any]]", document["exports"])
+    found: dict[str, Any] = exports[0].get("checks", {})
+    for name in CHECK_LISTS:
+        got = found.get(name, [])
+        if name == "far":
+            got = [f"{item['object']}:{item['axis']}" for item in got]
+        if got != case.checks.get(name, []):
+            raise SystemExit(f"{case.name}: checks.{name} is {got}, expected {case.checks}")
+    if found.get("unchecked"):
+        raise SystemExit(f"{case.name}: the checks could not be made: {found['unchecked']}")
 
 
 def _project(root: Path, case: Case) -> Path:

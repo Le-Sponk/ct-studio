@@ -28,6 +28,7 @@ from pathlib import Path
 
 from ctstudio.core.bridge.result import BridgeFailure, ExportManifest, ExportResult
 from ctstudio.core.bridge.run import BridgeRunError
+from ctstudio.core.bridge.scene_issues import scene_issues
 from ctstudio.core.components.registry import COMPONENT_BY_ID
 from ctstudio.core.tools.blender import BlenderError
 from ctstudio.core.validation.issues import Issue, Severity
@@ -113,12 +114,14 @@ def failure_issues(
 def run_issues(
     manifest: ExportManifest, *, parts: Mapping[str, str], source: str
 ) -> tuple[Issue, ...]:
-    """The warnings of a finished run: an unsupported Blender, then the add-on's warnings."""
+    """The Issues of a finished run: an unsupported Blender, then the add-on's warnings and
+    each export's scene checks (``scene_issues.py``; some are errors that stop the build)."""
     found = [_version_issue("warning", manifest.blender_version, source)]
     found += _warnings(manifest.warnings, "from Blender", source, source)
     for result in manifest.exports:
         part = parts.get(result.file, source)
         found += _warnings(_kept_warnings(result), result.file, part, source)
+        found += scene_issues(result, part, source)
     return tuple(issue for issue in found if issue is not None)
 
 

@@ -240,6 +240,7 @@ BRIDGE_MODULES = {
     "ctstudio.core.bridge.inspection",
     "ctstudio.core.bridge.job",
     "ctstudio.core.bridge.result",
+    "ctstudio.core.bridge.scene_checks",
     "ctstudio.core.errors",
     "ctstudio.core.fsutil",
     "ctstudio.blender_bridge",

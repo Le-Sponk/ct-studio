@@ -89,6 +89,11 @@ refuse.
 | `exports[].method` | text or null | how the file was written: `builtin` or `fbx_converter` (Collada and minimap) |
 | `exports[].warnings` | list of text | the add-on's warning reports for that export |
 | `exports[].texture_sha256` | object: texture file name → SHA-256 (64 lowercase hex) | each texture file of `textures` as this export left it, read by `run_job.py` right after the export (a texture the add-on listed but did not write has none; missing means none). A later export writing the same name with other bytes is told apart by it (see "The build step") |
+| `exports[].checks` | object, optional (P6-T04b; missing means nothing found, so older manifests still read) | what the bridge measured in the exported part of the scene (`blender_bridge/scene_checks.py`, `core/bridge/scene_checks.py`); each list optional, empty for other kinds |
+| `exports[].checks.unflagged` | list of text | KCL: meshes of the export's collection it left out for lacking a KCL flag (the add-on's own `skipped_objects` within the collection; without a collection none) |
+| `exports[].checks.far` | list of `{object, axis, reach}` | KCL: exported objects reaching beyond ±131071 game units from the centre on a Blender axis (`x`/`y`/`z`), one entry per axis. The evaluated bounding box (modifiers applied) picks candidates; their evaluated vertices × `matrix_world` give `reach` (in game units with `kclExportScale` applied), so a turned object whose box reaches far but whose vertices do not, and a mesh without vertices, are not listed. Not reflected (known gap, P13-T04): wkclt's encode transforms (`kclEncode*`), instanced geometry (VERTS/FACES) and objects outside the view layer |
+| `exports[].checks.no_material` | list of text | Collada: meshes with a face on an empty or out-of-range material slot (the add-on writes its `_MISSING_MATERIAL` placeholder for those); meshes without faces are not listed |
+| `exports[].checks.images_missing` / `images_unsaved` / `images_packed` | lists of text | Collada: image names of the materials the exported faces use (slot indices of the evaluated mesh's polygons; unused slots do not count), found with the add-on's `material_image`, that are a file not found on disk / generated in Blender and never saved / packed into the `.blend` while a file of the same name is on disk (`filepath_from_user()`, the stale-copy risk); UDIM and sequence images are not checked for files |
 
 The fields mirror the add-on's result dictionaries (`_normalise_export_result`), so
 `run_job.py` copies them rather than reading Blender's report text. Not in format 1:
@@ -390,7 +395,7 @@ UDIM or image-sequence textures are not in the cache key (only the path
 `filepath_from_user` gives for the image's first frame), so changing only those does not
 export again; build with `--force` (or change the `.blend`) after editing them.
 
-## Problems as Issues (`core/bridge/issues.py`, P6-T04a)
+## Problems as Issues (`core/bridge/issues.py`, P6-T04)
 
 `failure_issues(error, parts=, source=, blend=)` turns a run that stopped (`BridgeRunError`,
 or the adapter's `BlenderError` when Blender left no result file) into the step's main Issue
@@ -411,12 +416,34 @@ the exports folder not swapped in) still reports them. Hints in a build say "bui
 | `BLENDER_ADDON_FAILED` | error | `stage` `addon`: the add-on could not be loaded | complete the add-on folder; Blender 4.5 or newer |
 | `BLENDER_RUN_FAILED` | error | everything else: the `.blend` would not open (the adapter's exit 1 "could not open"; the Issue names the `.blend`), the adapter refusing the `.blend` before starting Blender (no exit code: "course.blend1 is not a .blend file", "… not found"; the adapter's sentence is kept and the Issue names the `.blend`), a crash, a missing or damaged result file, a `job`/`blend`/`preview` stage | choose the `.blend` in Project details; open it in Blender or use its `.blend1`; build again |
 | `BLENDER_VERSION_UNSUPPORTED` | error when the run stopped, warning when it finished | Blender older than 4.5 or 6.0 and newer (`error.json` or the manifest's `blender_version`). On a stopped run it is the main error with the failure reported with it, except when the failure has a cause no version explains (`BLENDER_TOOL_MISSING`, `BLENDER_NO_MATERIAL`): then that stays the main error and the version comes with it | install Blender 5.2 LTS |
-| `BLENDER_ADDON_WARNING` | warning | each non-blank `WARNING` report of a finished export (`exports[].warnings`) and each run warning, except the KCL export's "N object(s) skipped - no KCL flag in name", which counts every mesh outside the exported collection too | check what it names if the result looks wrong |
+| `BLENDER_ADDON_WARNING` | warning | each non-blank `WARNING` report of a finished export (`exports[].warnings`) and each run warning, except the KCL export's "N object(s) skipped - no KCL flag in name", which counts every mesh outside the exported collection too (`BLENDER_KCL_UNFLAGGED` names the collection's own) | check what it names if the result looks wrong |
 
 Recorded real outputs for the tests are in `tests/fakes/recordings/blender/5.2.2/`
 (`error-*.json`, `manifest-*.json`, `blender-error-*.json`), made by
 `scripts/record_bridge_failures.py` from the broken fixtures of
-`scripts/fixtures/make_broken_blends.py` (built by `make_fixtures.py`). P6-T04b adds the
-checks the add-on does not make: meshes without a KCL flag in the collision collection,
-missing, unsaved and packed images, coordinates beyond ±131071 and Collada meshes without a
-material.
+`scripts/fixtures/make_broken_blends.py` (built by `make_fixtures.py`); each case checks the
+outcome it expects (stage, or the exact scene checks) before writing.
+
+### Scene checks (`core/bridge/scene_issues.py`, P6-T04b)
+
+A finished run's `exports[].checks` become Issues about that export's part, after its add-on
+warnings. Only a missing image is an error: it fails the step (`StepFailed` with the first
+error, the rest with it) before the new exports are swapped in, in every build profile, as
+the next step could not build from it. Everything else warns: test builds stop only on
+crashes, and none of these crash the game. Warnings come with the step's result. Five names
+are listed, the rest counted. The step's `impl_version` is 2, so results cached before the
+checks run again.
+
+The checks never fail a good export: when measuring them raises inside Blender, the
+traceback goes to the Blender log and the export's `checks.unchecked` holds the exception's
+sentence (`runner.guarded_checks`), which becomes the warning `BLENDER_CHECK_FAILED`.
+
+| Code | Severity | When | Why this severity | Next step given (in Blender) |
+|---|---|---|---|---|
+| `BLENDER_KCL_UNFLAGGED` | warning | `checks.unflagged` | the collision still exports; the mesh may be meant to be left out | add a KCL flag to the name (like `_F0000`), or move it out of the collision collection |
+| `BLENDER_TOO_BIG` | warning | `checks.far`, naming object, reach (rounded up) and Blender axis | items may misbehave past ±131071 (MKW_DOMAIN §4), but the game does not crash, and boundary planes often reach that far | move the objects closer to the centre, or scale the track down |
+| `BLENDER_NO_MATERIAL` | warning (the minimap's refusal stays an error, P6-T04a) | `checks.no_material` (Collada) | those faces export plain and untextured | select those faces in Edit Mode and assign a material with an image texture |
+| `BLENDER_IMAGE_MISSING` | error | `checks.images_missing` | the Collada file still references it (`<init_from>grass.png</init_from>`) though the add-on copies no texture, so building the course model (ABMatt) fails on the missing texture | Find Missing Files, or Image > Replace; save the `.blend` |
+| `BLENDER_IMAGE_UNSAVED` | warning | `checks.images_unsaved` | the export gets Blender's plain generated image (measured: `painted.png` written); paint is lost on reopening. Edited-but-unsaved file images are not checked (in a headless run they are practically never dirty) | Image > Save As next to the `.blend` |
+| `BLENDER_IMAGE_PACKED` | warning | `checks.images_packed` (only while a file of the same name is on disk) | it exports, but the add-on copies that file from disk, not the packed image, and it may be older | File > External Data > Unpack Resources, write to the current folder |
+| `BLENDER_CHECK_FAILED` | warning | `checks.unchecked` | the export itself finished; only the checks are missing | nothing in Blender; report it with the Blender log if it repeats |

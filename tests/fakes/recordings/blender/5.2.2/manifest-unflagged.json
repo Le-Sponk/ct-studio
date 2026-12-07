@@ -14,7 +14,7 @@
    "file": "course.kcl",
    "objects": 5,
    "triangles": 292,
-   "seconds": 0.0,
+   "seconds": 0.1,
    "skipped_objects": [
     "course_fence",
     "course_grass",
@@ -33,7 +33,18 @@
    "warnings": [
     "6 object(s) skipped - no KCL flag in name (e.g. 'road_F0000'). Exported 5 object(s), 292 triangles."
    ],
-   "texture_sha256": {}
+   "texture_sha256": {},
+   "checks": {
+    "unflagged": [
+     "rock"
+    ],
+    "far": [],
+    "no_material": [],
+    "images_missing": [],
+    "images_unsaved": [],
+    "images_packed": [],
+    "unchecked": null
+   }
   }
  ]
 }

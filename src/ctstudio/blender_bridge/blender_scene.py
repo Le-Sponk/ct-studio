@@ -16,7 +16,8 @@ from types import ModuleType
 from typing import Any, cast
 
 from ctstudio.blender_bridge.preview_mesh import PreviewData, from_gathered
-from ctstudio.blender_bridge.runner import Exported, Report
+from ctstudio.blender_bridge.runner import Exported, Report, guarded_checks
+from ctstudio.blender_bridge.scene_checks import scene_checks
 from ctstudio.core.bridge.inspection import CollectionInfo, InspectedScene
 from ctstudio.core.bridge.job import ExportKind, ExportRequest
 
@@ -93,7 +94,8 @@ class BlenderScene:
         function: Callable[..., dict[str, object]] = getattr(addon, function_name)
         values = getattr(addon, options_name)(**options)
         result = function(bpy.context, values, _collector(reports))
-        return Exported(result, tuple(reports))
+        checks = guarded_checks(lambda: scene_checks(addon, request, selected, result))
+        return Exported(result, tuple(reports), checks)
 
     def preview(self, course: ExportRequest | None) -> PreviewData:
         """Gathered with the add-on's Collada code, so it matches the course model."""

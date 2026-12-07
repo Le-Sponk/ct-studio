@@ -2520,11 +2520,13 @@
 
 ## Platform verification gaps (ADR-019)
 <!-- Fact · verified on · missing on · who closes it -->
-- **P6-T04a bridge failure recordings are Windows-only.** All 8 recordings in
-  `tests/fakes/recordings/blender/5.2.2/` (`error-*`, `manifest-*`, `blender-error-*`) were
+- **P6-T04a/b bridge recordings are Windows-only.** All 10 recordings in
+  `tests/fakes/recordings/blender/5.2.2/` (`error-*`, `manifest-*`, `blender-error-*`; P6-T04b
+  added `manifest-too-big` and `manifest-course-checks` and the scene checks of the others) were
   made on Windows; the Linux wording of a wkclt Blender cannot start ("[Errno 2] …: 'wkclt'")
   is hand-made in the unit tests; `test_bridge_issues_blender.py` (all 4 cases, incl. wkclt
-  left out of Blender's PATH) passed with real Blender on Ubuntu CI at `f94bd56`. Re-record on Linux with `uv run python scripts/record_bridge_failures.py` (or in
+  left out of Blender's PATH) passed with real Blender on Ubuntu CI at `f94bd56`; its 3 scene
+  check cases (P6-T04b, image paths on Linux included) await CI. Re-record on Linux with `uv run python scripts/record_bridge_failures.py` (or in
   P6-T06's compatibility job) and compare.
 - **P5-T03e32 native desktop appearance.** Local readable light/dark/native/150%-font log
   screenshots and full-cap native Qt behavior tested offscreen on Windows; actual visible Mint

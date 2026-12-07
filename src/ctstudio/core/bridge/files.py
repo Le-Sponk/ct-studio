@@ -197,6 +197,13 @@ class Fields:
             records.append(Fields(self.path, record, f"{self._where}{key}[{index}]."))
         return tuple(records)
 
+    def record(self, key: str) -> Fields:
+        """A nested JSON object; missing means empty (P6-T04b ``checks``)."""
+        given = _object(self._raw.get(key, {}))
+        if given is None:
+            raise self.bad(key, "must be a JSON object")
+        return Fields(self.path, given, f"{self._where}{key}.")
+
     def _list(self, key: str) -> list[object]:
         items = _array(self._raw.get(key, []))
         if items is None:

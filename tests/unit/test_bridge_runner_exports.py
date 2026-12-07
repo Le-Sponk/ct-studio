@@ -18,9 +18,10 @@ from bridge_scene_fake import (
     setup_job,
 )
 
-from ctstudio.blender_bridge.runner import Exported
+from ctstudio.blender_bridge.runner import Exported, guarded_checks
 from ctstudio.core.bridge.files import OptionValue
 from ctstudio.core.bridge.result import BridgeFailure
+from ctstudio.core.bridge.scene_checks import FarObject, SceneChecks
 
 
 def test_an_option_the_add_on_does_not_have_is_refused_before_exporting(
@@ -142,6 +143,38 @@ def test_an_extent_is_kept_only_when_it_is_three_finite_numbers(
     scene.results = {"course.kcl": Exported(ok_result(extent=extent, method=7))}
     result = manifest_of(job, run(job_path, scene)).exports[0]
     assert (result.extent, result.method) == (expected, None)
+
+
+def test_the_scenes_checks_of_each_export_reach_the_manifest(tmp_path: Path) -> None:
+    job_path, scene, job = setup_job(tmp_path, KCL, DAE)
+    found = SceneChecks(far=(FarObject("far_F0000", "x", 140000.0),), unflagged=("rock",))
+    scene.results = {"course.kcl": Exported(ok_result(), checks=found)}
+    kcl, dae = manifest_of(job, run(job_path, scene)).exports
+    assert (kcl.checks, dae.checks) == (found, SceneChecks())
+
+
+def test_checks_that_raise_leave_the_export_good_and_say_why(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    def measure() -> SceneChecks:
+        raise ReferenceError("StructRNA of type Mesh has been removed\nmore")
+
+    assert guarded_checks(measure) == SceneChecks(
+        unchecked="StructRNA of type Mesh has been removed"
+    )
+    assert "Traceback (most recent call last):" in capsys.readouterr().err
+
+
+def test_checks_that_raise_without_text_are_named_by_the_exception() -> None:
+    def measure() -> SceneChecks:
+        raise KeyError
+
+    assert guarded_checks(measure) == SceneChecks(unchecked="KeyError")
+
+
+def test_checks_that_succeed_are_returned_as_they_are() -> None:
+    found = SceneChecks(no_material=("a",))
+    assert guarded_checks(lambda: found) is found
 
 
 def test_texture_names_that_core_would_refuse_fail_the_export(tmp_path: Path) -> None:

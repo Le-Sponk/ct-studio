@@ -39,6 +39,15 @@
     "road_1.png": "fadcb50389809410682aff1b96bfd506929c921ed7aa4d5bf1a885ac7c02c4d8",
     "fence.png": "fadcb50389809410682aff1b96bfd506929c921ed7aa4d5bf1a885ac7c02c4d8",
     "water.png": "c956bf6fbab8983b2410239defebeda1f906e602a1002e4b8b71a77665785ec7"
+   },
+   "checks": {
+    "unflagged": [],
+    "far": [],
+    "no_material": [],
+    "images_missing": [],
+    "images_unsaved": [],
+    "images_packed": [],
+    "unchecked": null
    }
   }
  ]

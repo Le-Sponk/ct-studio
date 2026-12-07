@@ -1,0 +1,58 @@
+{
+ "schema": "ctstudio-bridge-manifest",
+ "version": 1,
+ "blender_version": "5.2.2 LTS",
+ "addon_version": "1.12.0",
+ "addon_commit": "ffa905f",
+ "seconds": 0.3,
+ "preview": null,
+ "warnings": [],
+ "images": [],
+ "exports": [
+  {
+   "kind": "dae",
+   "file": "course.dae",
+   "objects": 5,
+   "triangles": 292,
+   "seconds": 0.1,
+   "skipped_objects": [
+    "road_F0000",
+    "offroad_F0003",
+    "wall_F000C",
+    "boost_F0006",
+    "fall_F0010",
+    "vrcorn_sky"
+   ],
+   "textures": [
+    "road.png",
+    "painted.png",
+    "water.png"
+   ],
+   "extent": null,
+   "method": "builtin",
+   "warnings": [],
+   "texture_sha256": {
+    "road.png": "bcff91513ee32f328392455335d8b63dc2e3b952c9a40992a96ef658525e7771",
+    "painted.png": "1286fb2b35d5a81c739ea4db471a1f5b0685587b415c6663bfe97191732f17b7",
+    "water.png": "c956bf6fbab8983b2410239defebeda1f906e602a1002e4b8b71a77665785ec7"
+   },
+   "checks": {
+    "unflagged": [],
+    "far": [],
+    "no_material": [
+     "course_bare"
+    ],
+    "images_missing": [
+     "grass.png"
+    ],
+    "images_unsaved": [
+     "painted"
+    ],
+    "images_packed": [
+     "water.png"
+    ],
+    "unchecked": null
+   }
+  }
+ ]
+}

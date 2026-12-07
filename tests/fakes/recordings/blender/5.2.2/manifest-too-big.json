@@ -1,0 +1,53 @@
+{
+ "schema": "ctstudio-bridge-manifest",
+ "version": 1,
+ "blender_version": "5.2.2 LTS",
+ "addon_version": "1.12.0",
+ "addon_commit": "ffa905f",
+ "seconds": 0.2,
+ "preview": null,
+ "warnings": [],
+ "images": [],
+ "exports": [
+  {
+   "kind": "kcl",
+   "file": "course.kcl",
+   "objects": 6,
+   "triangles": 388,
+   "seconds": 0.1,
+   "skipped_objects": [
+    "course_fence",
+    "course_grass",
+    "course_road",
+    "course_water",
+    "vrcorn_sky"
+   ],
+   "textures": [],
+   "extent": [
+    177400.0,
+    48000.0,
+    5000.0
+   ],
+   "method": null,
+   "warnings": [
+    "5 object(s) skipped - no KCL flag in name (e.g. 'road_F0000'). Exported 6 object(s), 388 triangles."
+   ],
+   "texture_sha256": {},
+   "checks": {
+    "unflagged": [],
+    "far": [
+     {
+      "object": "far_F0000",
+      "axis": "x",
+      "reach": 153400.0
+     }
+    ],
+    "no_material": [],
+    "images_missing": [],
+    "images_unsaved": [],
+    "images_packed": [],
+    "unchecked": null
+   }
+  }
+ ]
+}

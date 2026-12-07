@@ -176,7 +176,8 @@ list within the selection), images the exported materials use that are missing, 
 (generated) or packed, KCL coordinates beyond ±131071 in game units per axis with the objects
 reaching them (`kclExportScale` applied), and Collada meshes without a material; core maps
 them to Issues (`BLENDER_KCL_UNFLAGGED`, `BLENDER_IMAGE_MISSING`/`_UNSAVED`/`_PACKED`,
-`BLENDER_TOO_BIG`, `BLENDER_NO_MATERIAL`).
+`BLENDER_TOO_BIG`, `BLENDER_NO_MATERIAL`); checks that raise inside Blender never fail a good
+export (`BLENDER_CHECK_FAILED`, a warning).
 **Acceptance:** unit tests over recordings from more broken fixtures; integration tests for
 the main cases.
 
