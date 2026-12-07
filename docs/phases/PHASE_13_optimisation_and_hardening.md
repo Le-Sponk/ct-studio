@@ -76,6 +76,9 @@ From the Deep Clean #1 consistency audit (docs/reviews/DEEP_CLEAN_1.md):
   evaluated vertices × `matrix_world` × `kclExportScale`, so wkclt's encode transforms
   (`kclEncode*` options), instanced geometry (VERTS/FACES instancing) and objects outside
   the view layer are not reflected; measure what wkclt encodes (or its own warning) instead.
+- `blender_bridge/scene_checks.py` (P6-T04b review, optional): the reach confirmation
+  loops over vertices in pure Python — use numpy (bundled with Blender) for meshes with
+  hundreds of thousands of vertices; loose vertices count although wkclt uses faces only.
 ### [ ] P13-T05 — Dependency & size audit
 Remove unused dependencies; check licences; package size budget; exclude unused Qt plugins/translations.
 ### [ ] P13-T06 — Robustness

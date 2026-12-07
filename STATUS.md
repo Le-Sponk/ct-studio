@@ -4,9 +4,9 @@
 > and to answer "Needs human" items. Keep entries short; link to files/commits for detail.
 
 **Current phase:** 5 — GUI dashboard (P5 gate passed, tag `phase-05-done`; HC1 pending)
-**Next task:** P5-HC1 — Human checkpoint 1 (owner); agent: P6-T04b
+**Next task:** P5-HC1 — Human checkpoint 1 (owner); agent: P6-T05
 **Name:** CT Studio · package/CLI `ctstudio` · project data `.ctstudio/` (ADR-015)
-**Last green commit:** `f94bd56` (Check and Integration, Windows + Ubuntu)
+**Last green commit:** `1f909ac` (Check and Integration, Windows + Ubuntu)
 
 ## In progress
 - P5-HC1 — Human checkpoint 1 (owner, on the Mint host): see "Needs human — BLOCKING".
@@ -20,6 +20,16 @@
   `wszst diff` lists every file as different without it).
 
 ## Done (newest first)
+- 2026-12-07 P6-T04b Scene checks as Issues (`1f909ac`; closes P6-T04): the Blender side
+  measures per export what the add-on does not report (unflagged collision meshes, reach
+  past +-131071 from evaluated vertices, faces without a material, missing / generated /
+  stale-packed images of used materials) into optional manifest `checks`; core maps them
+  to BLENDER_* Issues with a step in Blender. Only a missing image stops the build (the
+  ABMatt course-model build would fail); the rest warn. 4 more real-Blender recordings
+  (Windows). Review NEEDS_REVISION (too-big stopped test builds, unused slots, rotated
+  boxes), fixed; APPROVE. 45 core + 9 Blender-side mutants caught. Check: Windows
+  146314300061 (6336/15), Ubuntu 146314300514 (6337/14); Integration: Windows
+  146314300212 (158/21), Ubuntu 146314299918 (162/17).
 - 2026-12-07 P6-T04a Bridge failures and add-on warnings as Issues (`f94bd56`; P6-T04
   split, T04b = scene checks): `core/bridge/issues.py` maps the add-on's and bridge's
   reports to BLENDER_* Issues with plain next steps (tool missing, minimap without
@@ -2520,13 +2530,15 @@
 
 ## Platform verification gaps (ADR-019)
 <!-- Fact · verified on · missing on · who closes it -->
-- **P6-T04a/b bridge recordings are Windows-only.** All 10 recordings in
+- **P6-T04a/b bridge recordings are Windows-only.** All 12 recordings in
   `tests/fakes/recordings/blender/5.2.2/` (`error-*`, `manifest-*`, `blender-error-*`; P6-T04b
-  added `manifest-too-big` and `manifest-course-checks` and the scene checks of the others) were
+  added `manifest-too-big`, `manifest-course-checks`, `manifest-rotated-ring` and
+  `manifest-slots` and the scene checks of the others) were
   made on Windows; the Linux wording of a wkclt Blender cannot start ("[Errno 2] …: 'wkclt'")
   is hand-made in the unit tests; `test_bridge_issues_blender.py` (all 4 cases, incl. wkclt
-  left out of Blender's PATH) passed with real Blender on Ubuntu CI at `f94bd56`; its 3 scene
-  check cases (P6-T04b, image paths on Linux included) await CI. Re-record on Linux with `uv run python scripts/record_bridge_failures.py` (or in
+  left out of Blender's PATH) and its P6-T04b scene-check cases (image paths on Linux
+  included) passed with real Blender on Ubuntu CI at `1f909ac` (9 tests). Re-record on Linux
+  with `uv run python scripts/record_bridge_failures.py` (or in
   P6-T06's compatibility job) and compare.
 - **P5-T03e32 native desktop appearance.** Local readable light/dark/native/150%-font log
   screenshots and full-cap native Qt behavior tested offscreen on Windows; actual visible Mint

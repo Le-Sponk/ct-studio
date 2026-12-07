@@ -149,7 +149,7 @@ specific files from the manifest.
 **Acceptance:** cache test — re-saving the `.blend` without changes still re-exports (content differs;
 acceptable) but downstream nodes skip when exported files' hashes are unchanged.
 
-### [ ] P6-T04 — Error mapping
+### [x] P6-T04 — Error mapping
 Translate add-on/bridge output into Issues: objects without KCL flags; meshes without materials (the
 add-on already reports some); missing/unsaved/packed images; extents beyond ±131071; Blender version
 unsupported; add-on failed to register; tool not found inside Blender.
@@ -169,7 +169,7 @@ optional `file` and `blender_version`.
 fixtures (`scripts/fixtures/make_broken_blends.py`, `scripts/record_bridge_failures.py`);
 integration tests for the main cases in real Blender.
 
-#### [ ] P6-T04b — Scene checks as Issues
+#### [x] P6-T04b — Scene checks as Issues (commit 1f909ac)
 The Blender side measures, per export, what the add-on does not report, as optional manifest
 fields: meshes in the collision collection without a KCL flag (the KCL export's own skip
 list within the selection), images the exported materials use that are missing, unsaved
