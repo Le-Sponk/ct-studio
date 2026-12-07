@@ -19,6 +19,9 @@ False, so following the same plan again starts a whole new one). An outside fold
 missing (an unplugged drive) is not an error: status already reports the file missing; it is
 checked for every ``TICK_MS``, and its going away or coming back is reported as a change, after
 which it is watched again.
+
+The plan also names the project's ``.blend`` (P6-T05b): ``blend_saved(plan, paths)`` says
+whether reported changes include a save of that file (not its ``.blend1``/``.blend@``).
 """
 
 from __future__ import annotations
@@ -63,6 +66,7 @@ type Watch = Callable[..., Iterable[Iterable[tuple[object, str]]]]
 class WatchPlan:
     root: Path
     outside: Mapping[Path, Names]  # folder outside the project → the names that matter there
+    blend: Path | None = None  # the project's .blend (P6-T05b), wherever it is
 
 
 def watch_plan(root: Path, manifest: Manifest) -> WatchPlan:
@@ -75,7 +79,53 @@ def watch_plan(root: Path, manifest: Manifest) -> WatchPlan:
         folder, names = (path, None) if is_folder else (path.parent, frozenset({path.name}))
         known = outside.get(folder, frozenset())
         outside[folder] = None if known is None or names is None else known | names
-    return WatchPlan(root, outside)
+    blend = manifest.project.blend
+    named = Path(os.path.normpath(os.path.join(root, blend))) if blend else None
+    return WatchPlan(root, outside, named)
+
+
+class BlendMatch:
+    """Says whether reported changes include a save of ``plan``'s ``.blend`` (P6-T05b).
+
+    Made without disk work (on the UI thread, with the watcher); called on the watcher's
+    threads, where it resolves the ``.blend`` once, on first use, and a reported path only
+    when its name could be the ``.blend``'s (the same name, or a Windows short name with
+    ``~``): most changes cost no disk access. A path that cannot be looked at does not count,
+    nor a ``.blend`` that is not on disk (deleted, or renamed away to ``.blend1``).
+
+    It runs whether or not the project exports on save: the choice is in the manifest,
+    which can change without a new watcher, and the name check keeps it cheap.
+    """
+
+    def __init__(self, plan: WatchPlan) -> None:
+        self._blend = plan.blend
+        self._name = os.path.normcase(plan.blend.name) if plan.blend is not None else ""
+        self._wanted: frozenset[str] | None = None  # the .blend's variants, once looked up
+
+    def __call__(self, paths: Iterable[Path]) -> bool:
+        blend = self._blend
+        if blend is None:
+            return False
+        named = [path for path in paths if self._could_be(path)]
+        if not named:
+            return False
+        try:
+            if self._wanted is None:
+                self._wanted = _variants(blend)
+            wanted = self._wanted
+            found = any(_key(path) in wanted or _key(path.resolve()) in wanted for path in named)
+            return found and blend.is_file()
+        except (OSError, RuntimeError, ValueError):
+            return False
+
+    def _could_be(self, path: Path) -> bool:
+        name = os.path.normcase(path.name)
+        return name == self._name or "~" in name
+
+
+def blend_saved(plan: WatchPlan, paths: Iterable[Path]) -> bool:
+    """``BlendMatch(plan)(paths)``, for a single question (blocking: the watcher's thread)."""
+    return BlendMatch(plan)(paths)
 
 
 def _chosen_paths(manifest: Manifest) -> Iterator[tuple[str, bool]]:

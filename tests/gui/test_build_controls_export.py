@@ -111,3 +111,21 @@ def test_an_export_the_cache_skipped_is_up_to_date(controls: BuildControls) -> N
     controls.begin(False, export=True)
     controls.show_summary(summary("failed", ran=(), skipped=(STEP_ID,)))
     assert controls.last_result.text() == "Export failed in 0.50 s."
+
+
+def test_a_run_a_save_started_says_so_first(controls: BuildControls) -> None:
+    controls.begin(False, export=True, saved=True)
+    assert controls.activity.text() == "The .blend was saved. Planning the Blender export…"
+    controls.show_summary(summary(ran=(), skipped=(STEP_ID,)))
+    assert controls.last_result.text() == (
+        "The .blend was saved. Export is up to date (nothing changed in Blender)."
+    )
+    controls.begin(False, export=True, saved=True)
+    controls.show_error(RuntimeError("no Blender"))
+    assert controls.notice.text() == (
+        "The .blend was saved. Export failed: no Blender\nReview the problem and retry the export."
+    )
+    controls.begin(False, export=True)  # Export now: no cause
+    assert controls.activity.text() == "Planning the Blender export…"
+    controls.show_summary(summary(ran=(STEP_ID,)))
+    assert controls.last_result.text() == "Export succeeded in 0.50 s."

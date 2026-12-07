@@ -39,7 +39,7 @@ def root(tmp_path: Path) -> Path:
 
 def test_a_project_with_everything_inside_watches_only_its_folder(root: Path) -> None:
     plan = watch_plan(root, manifest("art/track.blend", kcl=("manual", "files/course.kcl")))
-    assert plan == WatchPlan(root, {})
+    assert plan == WatchPlan(root, {}, root / "art" / "track.blend")  # the .blend: P6-T05b
 
 
 def test_an_outside_blend_watches_its_folder_for_that_name(root: Path, tmp_path: Path) -> None:

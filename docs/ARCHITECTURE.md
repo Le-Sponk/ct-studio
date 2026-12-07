@@ -715,6 +715,22 @@ interrupts arrive as one `LaunchResult`; `edit_action`, `editor_action` (with `d
   `plan_build` turns into just the export step (until P7/P8 put it into the full build); the
   build bar then speaks of the export (`BuildControls.begin(export=True)`), and an export the
   cache skipped reads "Export is up to date (nothing changed in Blender).".
+- Export on save (`gui/export_on_save.py`, P6-T05b): `ExportOnSave` restarts a 2 s
+  single-shot timer on each `blend_saved` of the shown project when
+  `source_text.exports_on_save` (chosen in `[blender] export_on_save`, writable, a `.blend`,
+  a part made in Blender); then one export is queued and started by `Dashboard.sync` as soon as
+  no newer save's timer runs and `DashboardBuilds.ready()` (no build, check, edit or launch,
+  and the window is not closing), as `start(export=True, saved=True)` (the bar begins "The
+  .blend was saved."). More saves meanwhile add nothing; `bind` (another project shown) and
+  `closing(True)` (`MainWindow.closeEvent`, before the services stop; undone when closing is
+  refused) drop the timer and the queue. A page run that started (`run_started`) before any
+  newer save and whose `BuildStarted` steps (`run_planned`) include `blender_export` drops
+  them too: Export now today, builds once P7-T05 adds the step. The card's checkbox saves the
+  choice through `persist_snapshot` (`what="export settings"`) on a joined worker owning
+  `services.editing`, then publishes the manifest and binds the outside-edit offers and the
+  cards to it again, and checks statuses (as `DashboardAssign.completed`). The choice is not
+  in `settings_key`, so it makes nothing stale, and it is written only when on
+  (`OMIT_DEFAULT`), so an older CT Studio reads the file as before.
 - Blender collections (Project → Blender collections…, `gui/project_menu.py`, enabled like
   Project details): `views/mapping_dialog.py` is a `ProjectDetailsDialog` whose load is
   `MappingService.load` (inspecting the `.blend` in Blender) and whose save is
@@ -754,7 +770,7 @@ interrupts arrive as one `LaunchResult`; `edit_action`, `editor_action` (with `d
   line. Output stays literal. The view and `dashboard_follow.py` follow the end unless the
   reader scrolls back.
 - Issues panel (`views/issues_panel.py`): shows the report the status thread read; Enter or a
-  click emits `part_requested` and `Dashboard.focus_card` focuses that card. Help links must be
+  click emits `part_requested` and `views/card_focus.focus_card` focuses that card. Help links must be
   HTTPS `mkwiiki.org/wiki/` without credentials or nonstandard port, else the registry page.
 - Welcome (Ctrl+O; `recent_projects.py`: newest 10, missing entries kept until removed). New
   project wizard (Ctrl+N): name and folder, optional .blend, track, summary; `folder_name`
@@ -806,7 +822,13 @@ must be handled — watch directories, not individual inodes.
   folder silently stops reporting (hence the presence check); an edit reaches the dashboard
   in about 0.6–0.8 s.
 - `gui/watcher_bridge.py` `WatcherBridge` re-emits `changed(root)` / `failed(error)` on the UI
-  thread and drops news from a replaced or stopped watcher by generation. The same plan keeps
+  thread and drops news from a replaced or stopped watcher by generation. After `changed`,
+  `blend_saved(root)` (P6-T05b) says the changes include the plan's `.blend` itself
+  (`WatchPlan.blend`; one `watch.BlendMatch` per watcher, asked on the watcher's thread,
+  compares names first and resolves only a path named like the `.blend` (or a Windows short
+  name with `~`), the `.blend` itself once; it needs the file on disk, so a `.blend1`/`.blend@`
+  or a deleted `.blend` is no save). It runs with the option off too: the choice lives in the
+  manifest, which changes without a new watcher, and the name check keeps it cheap. The same plan keeps
   an `intact` watcher; a changed plan or a failed watcher starts a new one.
   `shutdown(timeout)` waits at least `STOP_GRACE_S` (0.6 s); no-wait close tests rely on it.
 - `AppServices` follows the plan on open/adopt and stops on close. `views/dashboard_watch.py`

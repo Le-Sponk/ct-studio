@@ -6,6 +6,9 @@ for that project; following the same plan again keeps the running watcher while 
 failed (even half of it) is replaced. ``changed`` carries
 the watched project's root, ``failed`` a ``ProjectError`` saying watching stopped; both
 arrive on the UI thread, and news from a watcher that was replaced or stopped is dropped.
+``blend_saved`` (P6-T05b) follows ``changed`` with the root when the changes include the
+project's ``.blend`` itself (``core.project.watch.BlendMatch``, one per watcher, asked on the
+watcher's thread).
 Watching never touches the disk on the UI thread: the watcher's threads do that.
 """
 
@@ -22,6 +25,7 @@ from ctstudio.core.project.manifest import Manifest
 from ctstudio.core.project.watch import (
     STEP_MS,
     TICK_MS,
+    BlendMatch,
     OnChange,
     OnError,
     ProjectWatcher,
@@ -55,12 +59,13 @@ type MakeWatcher = Callable[[WatchPlan, OnChange, OnError], Watcher]
 class _Relay(QObject):
     """Emitted from watcher threads; not a child of the bridge, so it outlives it."""
 
-    changed = Signal(int, object)  # generation, root
+    changed = Signal(int, object, bool)  # generation, root, the .blend was saved
     failed = Signal(int, object)  # generation, ProjectError
 
 
 class WatcherBridge(QObject):
     changed = Signal(object)  # the root of the project whose files changed
+    blend_saved = Signal(object)  # the root of the project whose .blend was saved (P6-T05b)
     failed = Signal(object)  # ProjectError: changes are no longer noticed
 
     def __init__(self, *, make: MakeWatcher | None = None, parent: QObject | None = None):
@@ -88,10 +93,11 @@ class WatcherBridge(QObject):
         self.stop()
         generation = self._generation
         relay = self._relay
+        saved = BlendMatch(plan)  # no disk work here; it looks things up on the watcher's thread
 
         def changed(paths: frozenset[Path]) -> None:
-            if paths:
-                relay.changed.emit(generation, plan.root)
+            if paths:  # (the save is worked out here, on the watcher's thread: disk work)
+                relay.changed.emit(generation, plan.root, saved(paths))
 
         def failed(error: ProjectError) -> None:
             relay.failed.emit(generation, error)
@@ -127,9 +133,11 @@ class WatcherBridge(QObject):
         self._stopping = [w for w in self._stopping if w.alive]
         return not self._stopping
 
-    def _changed(self, generation: int, root: object) -> None:
+    def _changed(self, generation: int, root: object, saved: bool) -> None:
         if generation == self._generation:
             self.changed.emit(root)
+            if saved:
+                self.blend_saved.emit(root)
 
     def _failed(self, generation: int, error: object) -> None:
         if generation == self._generation:

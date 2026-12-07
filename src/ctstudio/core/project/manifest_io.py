@@ -143,7 +143,8 @@ def _blender(t: Table) -> m.BlenderSettings:
         reviewed=c.flag("reviewed", False),
         extra=c.rest(),
     )
-    return m.BlenderSettings(collections, t.rest())
+    export_on_save = t.flag("export_on_save", False)
+    return m.BlenderSettings(collections, export_on_save, t.rest())
 
 
 def _components(t: Table) -> m.Components:
@@ -236,6 +237,9 @@ def _posteffect(t: Table) -> m.Posteffect:
 def as_data(obj: object) -> dict[str, object]:
     """A manifest dataclass as TOML data: ``None``/empty override tables left out, ``extra`` last.
 
+    A field marked ``m.OMIT_DEFAULT`` is left out while it has its default, so files without it
+    (older ones) are written back unchanged.
+
     Also the input of the status settings key (``components.status.settings_key``).
 
     tomli-w writes plain values before tables, so ``schema_version`` comes first in the file.
@@ -244,6 +248,8 @@ def as_data(obj: object) -> dict[str, object]:
     extra: Mapping[str, object] = {}
     for f in fields(cast("m.Manifest", obj)):
         value: object = getattr(obj, f.name)
+        if f.metadata.get("omit_default") and value == f.default:
+            continue
         if f.name == "extra":
             extra = cast("Mapping[str, object]", value)
         elif is_dataclass(value):

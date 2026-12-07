@@ -27,6 +27,12 @@ EXPORT_TIP = (
 NOT_CHECKED = "Last export not checked yet."
 NO_TIME = "the export time could not be read"
 MAPPING_TIP = "Choose which Blender collection is each part of the track."
+OPTION_TEXT = "Export when the .blend is saved"
+OPTION_TIP = (
+    "Each time you save the .blend file in Blender, export it into the project, 2 seconds "
+    "after the last save, without building the track. A save during a build or a check "
+    "waits for it to finish. Saved in this project's file."
+)
 
 type Action = tuple[bool, str]
 
@@ -86,6 +92,19 @@ def export_action(project: Project | None, mutable: bool) -> Action:
     if why is None and project is not None and not export_requests(project.manifest):
         why = NOTHING_MADE
     return (False, why) if why is not None else (True, EXPORT_TIP)
+
+
+def option_action(project: Project | None, mutable: bool) -> Action:
+    """Export when the .blend is saved: changeable whenever Export now could run."""
+    enabled, why = export_action(project, mutable)
+    return (True, OPTION_TIP) if enabled else (False, why)
+
+
+def exports_on_save(project: Project | None) -> bool:
+    """Whether a save of ``project``'s ``.blend`` exports it: chosen, and an export could
+    run on a writable project (other work running only delays it)."""
+    chosen = project is not None and project.manifest.blender.export_on_save
+    return chosen and export_action(project, True)[0]
 
 
 def mapping_action(project: Project | None, mutable: bool) -> Action:

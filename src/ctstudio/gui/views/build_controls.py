@@ -27,6 +27,7 @@ from ctstudio.gui.views.copy_details import CopyDetails, details_of
 
 EXPORTING = "Exporting from Blender…"
 UP_TO_DATE = "Export is up to date (nothing changed in Blender)."
+SAVED = "The .blend was saved. "
 _TEST = "Build a track to try in the game, with the test compression"
 _RELEASE = (
     "Build the track to share, with the release compression; an error in the final check stops it"
@@ -52,6 +53,7 @@ class BuildControls(QWidget):
         self._details: str | None = None  # the error's details, copied, never shown (P5-T10f)
         self._run = "Build"  # what the running/last run is called: "Export" for Export now
         self._exporting = False
+        self._cause = ""  # what started the run, said first ("The .blend was saved. ")
         layout = QVBoxLayout(self)
         layout.setAlignment(Qt.AlignmentFlag.AlignTop)
         buttons = QHBoxLayout()
@@ -92,9 +94,9 @@ class BuildControls(QWidget):
         label.hide()  # shown with its first text
         return label
 
-    def begin(self, release: bool, *, export: bool = False) -> None:
-        """Start presenting a run (``export``: just the Blender export); planning has no
-        known step count yet."""
+    def begin(self, release: bool, *, export: bool = False, saved: bool = False) -> None:
+        """Start presenting a run (``export``: just the Blender export; ``saved``: started by a
+        save of the .blend, P6-T05b); planning has no known step count yet."""
         self._cancel_requested = False
         self._present(self.last_result, "")
         self._error = ""  # (an old error's details are only offered with that error)
@@ -104,8 +106,10 @@ class BuildControls(QWidget):
         self.progress.setRange(0, 0)
         self._exporting = export
         self._run = "Export" if export else "Build"
+        self._cause = SAVED if saved else ""
         mode = "release" if release else "test"
-        self._show_activity("Planning the Blender export…" if export else f"Planning {mode} build…")
+        planning = "Planning the Blender export…" if export else f"Planning {mode} build…"
+        self._show_activity(self._cause + planning)
         self.set_state(enabled=self._enabled, running=True)
 
     def show_event(self, event: BuildEvent) -> None:
@@ -138,7 +142,7 @@ class BuildControls(QWidget):
 
     def show_summary(self, summary: BuildSummary) -> None:
         """Present the parent's joined result, never infer success from progress."""
-        text = self._result_text(summary)
+        text = self._cause + self._result_text(summary)
         log = (
             f"Full build log: {summary.log}"
             if summary.log is not None
@@ -169,7 +173,7 @@ class BuildControls(QWidget):
         kind = "failed" if isinstance(error, Exception) else "interrupted"
         own_step = isinstance(error, CTStudioError) and bool(error.hint)  # "Next: …" already
         step = "" if own_step else f"\nReview the problem and retry the {self._run.lower()}."
-        self._error = f"{self._run} {kind}: {reason}{step}"
+        self._error = f"{self._cause}{self._run} {kind}: {reason}{step}"
         self._details = details_of(error)
         self._present(self.activity, "")
         self._sync_notice()

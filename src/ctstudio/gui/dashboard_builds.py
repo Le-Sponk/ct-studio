@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, cast
 
-from PySide6.QtCore import QObject
+from PySide6.QtCore import QObject, Signal
 
 from ctstudio.core.build.blender_export import STEP_ID as EXPORT_STEP
 from ctstudio.core.build.events import (
@@ -42,6 +42,9 @@ class _Run:
 class DashboardBuilds(QObject):
     """No work or project ownership: just requests and matching run presentation."""
 
+    run_started = Signal()  # ``start`` began a run (P6-T05b)
+    run_planned = Signal(object)  # the steps of the page's run (a tuple), when it starts
+
     def __init__(self, page: Dashboard) -> None:
         super().__init__(page)
         self.page = page
@@ -50,6 +53,7 @@ class DashboardBuilds(QObject):
         self.controls = BuildControls(page)
         self.follow = DashboardFollower(self)
         self.can_start: Callable[[], bool] = lambda: True
+        self.closing = False  # the window is closing: ``ready`` says no (P6-T05b)
         self._run: _Run | None = None
         self._steps: set[str] = set()
         self._terminal: set[str] = set()
@@ -90,8 +94,14 @@ class DashboardBuilds(QObject):
             and run.project.manifest is run.manifest
         )
 
-    def start(self, release: bool = False, *, export: bool = False) -> None:
-        """A test or release build, or with ``export`` just the Blender export (P6-T05a)."""
+    def ready(self) -> bool:
+        """Whether ``start`` would start a run now (P6-T05b queues an export until then);
+        never while the window closes."""
+        return not self.closing and self._eligible() and self.can_start()
+
+    def start(self, release: bool = False, *, export: bool = False, saved: bool = False) -> None:
+        """A test or release build, or with ``export`` just the Blender export (P6-T05a);
+        ``saved``: a save of the .blend started it (P6-T05b), which the bar says."""
         project = self.page.bound_project
         if not self._eligible() or project is None or not self.can_start():
             return
@@ -99,7 +109,7 @@ class DashboardBuilds(QObject):
         self.log.clear()
         self.controls.clear()
         self._clear_cards()
-        self.controls.begin(release, export=export)
+        self.controls.begin(release, export=export, saved=saved)
         self.follow.start()
         try:
             services = self.page.services
@@ -110,7 +120,9 @@ class DashboardBuilds(QObject):
         except CTStudioError as exc:
             self._failed(exc)
         else:
-            if not started and not self.page.services.build.running and self._matches():
+            if started:
+                self.run_started.emit()
+            elif not self.page.services.build.running and self._matches():
                 self._failed(RuntimeError("The build did not start. Try again."))
         self.sync()
 
@@ -147,6 +159,7 @@ class DashboardBuilds(QObject):
     def _card_event(self, event: object) -> None:
         if isinstance(event, BuildStarted):
             self._steps = set(event.steps)
+            self.run_planned.emit(tuple(event.steps))
             return
         if not isinstance(event, (NodeStarted, NodeFinished, NodeSkipped, NodeFailed)):
             return

@@ -1,13 +1,16 @@
 """The live project overview (P5-T03b) with launch requests (P5-T03i) and issues (P5-T05b).
 
 The Blender source card (P6-T05a) is the grid's first cell: Export now runs just the Blender
-export through the build owner; Open in Blender and Review mapping… are requests.
+export through the build owner; Open in Blender and Review mapping… are requests. Saving the
+.blend exports it when the project says so (P6-T05b, ``gui/export_on_save.py``).
 
 Disk work belongs to StatusService and LaunchController; this view only emits requests and
 shows their results. Launch results have their own notice, so a status check never hides them.
 """
 
 from __future__ import annotations
+
+from functools import partial
 
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import (
@@ -16,7 +19,6 @@ from PySide6.QtWidgets import (
     QGridLayout,
     QLabel,
     QPushButton,
-    QScrollArea,
     QVBoxLayout,
     QWidget,
 )
@@ -30,11 +32,13 @@ from ctstudio.gui.dashboard_assign import DashboardAssign
 from ctstudio.gui.dashboard_builds import DashboardBuilds
 from ctstudio.gui.dashboard_editors import DashboardEditors
 from ctstudio.gui.dashboard_outside import DashboardOutside
+from ctstudio.gui.export_on_save import ExportOnSave
 from ctstudio.gui.launch_controller import LaunchResult
 from ctstudio.gui.launch_text import component_name
 from ctstudio.gui.launch_text import describe_launch as describe_launch
 from ctstudio.gui.services import AppServices
 from ctstudio.gui.status_service import StatusResult
+from ctstudio.gui.views.card_focus import focus_card
 from ctstudio.gui.views.component_card import ComponentCard
 from ctstudio.gui.views.copy_details import CopyDetails, details_of
 from ctstudio.gui.views.dashboard_watch import DashboardWatch
@@ -96,12 +100,13 @@ class Dashboard(QWidget):
         self.watch = DashboardWatch(services, self._shown, self._begin_check, self)
         self._layout.insertWidget(self._layout.indexOf(self.notice_details) + 1, self.watch.notice)
         self.issues = IssuesPanel(self)
-        self.issues.part_requested.connect(self.focus_card)
+        self.issues.part_requested.connect(partial(focus_card, self.cards))
         self._layout.addWidget(self.issues)
         self.builds = DashboardBuilds(self)
         self.source.export_requested.connect(lambda: self.builds.start(export=True))
         self._layout.addWidget(self.builds.log)
         self._layout.addWidget(self.builds.controls)
+        self.export_on_save = ExportOnSave(self)
         self.services.status.updated.connect(self._updated)
         self.services.status.failed.connect(self._failed)
         self.services.build.running_changed.connect(self.sync)
@@ -120,6 +125,7 @@ class Dashboard(QWidget):
         self.builds.clear()
         self.issues.clear()
         self.watch.clear()
+        self.export_on_save.bind()
         self._checking = False
         self._show_launch_text("")  # clears the text and its tooltip, and hides it
         info = project.manifest.project
@@ -276,20 +282,6 @@ class Dashboard(QWidget):
         self.notice.setVisible(bool(text))
         self.notice_details.offer(text, details)
 
-    def focus_card(self, part: str) -> None:
-        """Scroll to a part's card and put the focus on its first usable control (or on it)."""
-        card = self.cards.get(part)
-        if card is None:
-            return
-        area = self.parentWidget()
-        while area is not None and not isinstance(area, QScrollArea):
-            area = area.parentWidget()
-        if area is not None:
-            area.ensureWidgetVisible(card)
-        buttons = (card.mode_button, card.more_button)
-        usable = [button for button in buttons if button.isVisible() and button.isEnabled()]
-        (usable[0] if usable else card).setFocus(Qt.FocusReason.OtherFocusReason)
-
     def is_current(self) -> bool:
         return self._project is not None and self.services.project is self._project
 
@@ -322,6 +314,7 @@ class Dashboard(QWidget):
         for card in self.cards.values():
             card.set_actions_enabled(mutable)
             card.set_inspection_enabled(idle)
+        self.export_on_save.sync()  # a queued export starts once the page is free
 
     @property
     def mutable(self) -> bool:

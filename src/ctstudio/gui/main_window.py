@@ -265,8 +265,12 @@ class MainWindow(QMainWindow):
                 self._details.problem.setText("Work is still finishing. Wait, then close again.")
                 event.ignore()
                 return
+        # no export on save starts meanwhile, not even when closing the details frees the page
+        self.dashboard.export_on_save.closing(True)
+        if self._details is not None:
             self._details.reject()
         if not self.welcome.shutdown(_SHUTDOWN_WAIT) or not self.services.shutdown(_SHUTDOWN_WAIT):
+            self.dashboard.export_on_save.closing(False)
             self._still_stopping()
             event.ignore()
             return

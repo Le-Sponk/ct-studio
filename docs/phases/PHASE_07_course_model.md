@@ -62,6 +62,9 @@ Pipeline: exported DAE → `import_model` (model name `course`) → texture form
 materials, textures, BRRES size, facepoints (if known), warnings.
 **Acceptance:** fixture auto build end-to-end; cached when nothing changed; each sub-step logged with
 its exact command.
+Note (P6-T05b): once a build includes the `blender_export` step, a started build drops a waiting
+"export on save" by itself (`ExportOnSave._run_planned` looks at the run's steps); decide then
+whether a save should run a full build instead of the export alone (the option's wording too).
 
 ### [ ] P7-T06 — Power-user hooks and advanced Wiimm options
 `overrides/course_model.abmatt` (ABMatt command file) executed after rules when present;

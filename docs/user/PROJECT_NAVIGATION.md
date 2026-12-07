@@ -39,6 +39,17 @@ Blender)." when nothing changed since the last export);
 Review mapping… opens Project → Blender collections…. A button that is off says why when
 you hover it (no project, no Blender file, nothing made in Blender, read-only, or other
 work running).
+
+Tick **Export when the .blend is saved** on the same card to export each time you save the
+Blender file: 2 seconds after the last save (saving several times in a row exports once),
+CT Studio runs the same export as Export now, and the build bar starts with "The .blend was
+saved.". A save while a build, an export, a status check, Project details or an "Open in"
+runs waits for it and then exports once. Clicking Export now meanwhile exports your saves, so
+the waiting export is dropped; a save made after that click is exported again afterwards. Blender's backup copy (`.blend1`) and its temporary save file do not count.
+The choice is saved in this project's file (`[blender] export_on_save`), so each project has
+its own (it is written only when ticked); it is off in projects made before it existed, and it cannot be changed while other
+work runs or in a read-only project (a read-only project never exports on save). It exports
+only: it does not build the track, as building from the export comes later.
 The eight part cards show each part's mode, status icon and text, and a short explanation. Hover a
 card to read all its reasons; these are also available to screen readers. Statuses are checked
 in the background; a line above the buttons shows while checking and stays only when there

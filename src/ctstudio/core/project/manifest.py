@@ -89,9 +89,16 @@ class BlenderCollections:
     extra: Mapping[str, object] = field(default_factory=_extra)
 
 
+OMIT_DEFAULT = {"omit_default": True}  # left out of the file while it has its default
+
+
 @dataclass(frozen=True)
 class BlenderSettings:
+    """``export_on_save``: export again each time the ``.blend`` is saved (P6-T05b; off in
+    every project file older than the choice, and written only when on: ``OMIT_DEFAULT``)."""
+
     collections: BlenderCollections = field(default_factory=BlenderCollections)
+    export_on_save: bool = field(default=False, metadata=OMIT_DEFAULT)
     extra: Mapping[str, object] = field(default_factory=_extra)
 
 

@@ -110,8 +110,10 @@ def settings_key(manifest: Manifest, component: str) -> str:
     if "blender" in spec.tools_for(str(table["mode"])):
         used["blend"] = manifest.project.blend
         blender = manifest_io.as_data(manifest.blender)
-        # whether the mapping was reviewed does not change what is exported (P6-T02c1)
+        # whether the mapping was reviewed does not change what is exported (P6-T02c1), nor
+        # whether saving the .blend exports it (P6-T05b)
         cast("dict[str, object]", blender["collections"]).pop("reviewed", None)
+        blender.pop("export_on_save", None)
         used["blender"] = blender
     text = json.dumps(used, sort_keys=True, default=str)
     return hashlib.blake2b(text.encode("utf-8"), digest_size=32).hexdigest()

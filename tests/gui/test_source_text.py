@@ -16,9 +16,12 @@ from ctstudio.core.bridge.result import ExportManifest, ExportResult
 from ctstudio.core.build.blender_export import LastExport, export_time
 from ctstudio.core.project.project import Project
 from ctstudio.gui.source_text import (
+    OPTION_TIP,
     export_action,
+    exports_on_save,
     mapping_action,
     open_action,
+    option_action,
     summary_text,
     when_text,
 )
@@ -173,6 +176,50 @@ def test_a_read_only_project_names_why(project: Project) -> None:
         why = f"Not available: this project is read-only ({viewer.read_only_reason})."
         for action in (export_action, mapping_action, open_action):
             assert action(viewer, False) == (False, why)
+    finally:
+        viewer.close()
+        holder.close()
+
+
+def _choosing(project: Project, on: bool = True) -> Project:
+    blender = dataclasses.replace(project.manifest.blender, export_on_save=on)
+    project.manifest = dataclasses.replace(project.manifest, blender=blender)
+    return project
+
+
+def test_the_export_choice_can_change_where_export_now_could_run(project: Project) -> None:
+    assert OPTION_TIP == (
+        "Each time you save the .blend file in Blender, export it into the project, 2 seconds "
+        "after the last save, without building the track. A save during a build or a check "
+        "waits for it to finish. Saved in this project's file."
+    )
+    assert option_action(project, True) == (True, OPTION_TIP)
+    assert option_action(project, False) == (
+        False,
+        "Wait for the running build, check or request to finish.",
+    )
+    assert option_action(None, True) == (False, "Open a project first.")
+    assert option_action(_nothing_in_blender(project), True)[1].startswith("No part is made")
+
+
+def test_a_save_exports_only_when_chosen_and_an_export_could_run(project: Project) -> None:
+    assert not exports_on_save(None)
+    assert not exports_on_save(project)  # not chosen (the default)
+    assert exports_on_save(_choosing(project))
+    assert not exports_on_save(_nothing_in_blender(_choosing(project)))
+
+
+def test_a_save_without_a_blend_exports_nothing(project: Project) -> None:
+    assert not exports_on_save(_without_blend(_choosing(project)))
+
+
+def test_a_save_in_a_read_only_project_exports_nothing(project: Project) -> None:
+    project.close()
+    holder = Project.open(project.root)
+    viewer = Project.open(project.root)
+    try:
+        assert viewer.read_only
+        assert not exports_on_save(_choosing(viewer))
     finally:
         viewer.close()
         holder.close()

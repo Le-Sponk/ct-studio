@@ -5,6 +5,7 @@ from __future__ import annotations
 import os
 from collections.abc import Generator
 from contextlib import contextmanager
+from dataclasses import replace
 from pathlib import Path
 
 from assign_helpers import kcl_bytes, write
@@ -28,9 +29,14 @@ def all_tools(**_kwargs: object) -> frozenset[str]:
 
 @contextmanager
 def live_dashboard(
-    qtbot: QtBot, folder: Path
+    qtbot: QtBot, folder: Path, *, blend: bool = False
 ) -> Generator[tuple[Dashboard, Project, EditWork, QScrollArea], None, None]:
+    """``blend``: with a synthetic ``course.blend`` as the Blender source (P6-T05b)."""
     project = Project.create(folder / "Pistë 日本", "T")
+    if blend:
+        (project.root / "course.blend").write_bytes(b"BLENDER stand-in")
+        info = replace(project.manifest.project, blend="course.blend")
+        project.save(replace(project.manifest, project=info))
     stage = write(project.root / ".ctstudio/stage/course.kcl", kcl_bytes())
     entry = record(project.root, settings_key(project.manifest, "kcl"), [stage], [])
     save_state(project.root, ProjectState({"kcl": entry}))

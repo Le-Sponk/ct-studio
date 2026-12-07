@@ -204,6 +204,11 @@ Option "Rebuild when .blend is saved", kept per project: watch the `.blend` (ign
 and `.blend@`), debounce 2 s, never start while a build runs — queue one, nothing while the
 option is off.
 **Acceptance:** pytest-qt test simulating a save triggers exactly one build.
+As built: the card's choice is worded "Export when the .blend is saved" (`[blender]
+export_on_save`, written only when on; off in older files): until P7/P8 build from the export, a
+save runs the same export-only run as Export now, through the build owner. A run that starts
+before any newer save and whose steps include `blender_export` drops the waiting or queued
+save export (today Export now; builds join at P7-T05 without a change here, see the note there).
 
 ### [ ] P6-T06 — Cross-platform integration
 Integration tests on Linux and Windows CI using the fixture; Blender 5.2 LTS required, 4.5 LTS in a
