@@ -84,6 +84,11 @@ From the Deep Clean #1 consistency audit (docs/reviews/DEEP_CLEAN_1.md):
   does nothing while `services.can_start()` is false (e.g. a status check or another window
   holds the project), so a click has no effect and no message; fold `can_start()` into the
   buttons' eligibility (with the reason in the tooltip) or say why the click was ignored.
+- Dashboard part-card banner (found in the P6-T05a review): with a long project path the
+  outside-edit backup banner ("…backed up in <project>\\.ctstudio\\backups\\…") gets 51 px
+  (3 lines) of its 68 px maximum, so the text is cut; `test_dashboard_outside_visual`
+  fails when pytest's temp folder has a long path. Let the banner take its full height
+  (or elide the path) and make the test independent of the temp path length.
 ### [ ] P13-T05 — Dependency & size audit
 Remove unused dependencies; check licences; package size budget; exclude unused Qt plugins/translations.
 ### [ ] P13-T06 — Robustness

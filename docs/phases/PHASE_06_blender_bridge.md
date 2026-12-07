@@ -189,7 +189,7 @@ GUI: source card/header shows `.blend`, last export time and summary, "Open in B
 Split (2026-12-07, more than one reviewable change): T05a is the card and its actions, T05b
 the rebuild on save.
 
-#### [ ] P6-T05a — Blender source card and actions
+#### [x] P6-T05a — Blender source card and actions (commit 8965ab0)
 The dashboard's first card shows the `.blend`, when the last export finished, how long it took
 and each exported part's objects and triangles (read with the statuses,
 `blender_export.last_export`), with Open in Blender (moved from the header), Export now

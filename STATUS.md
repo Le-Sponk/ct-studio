@@ -4,9 +4,9 @@
 > and to answer "Needs human" items. Keep entries short; link to files/commits for detail.
 
 **Current phase:** 5 — GUI dashboard (P5 gate passed, tag `phase-05-done`; HC1 pending)
-**Next task:** P5-HC1 — Human checkpoint 1 (owner); agent: P6-T05
+**Next task:** P5-HC1 — Human checkpoint 1 (owner); agent: P6-T05b
 **Name:** CT Studio · package/CLI `ctstudio` · project data `.ctstudio/` (ADR-015)
-**Last green commit:** `1f909ac` (Check and Integration, Windows + Ubuntu)
+**Last green commit:** `8965ab0` (Check and Integration, Windows + Ubuntu)
 
 ## In progress
 - P5-HC1 — Human checkpoint 1 (owner, on the Mint host): see "Needs human — BLOCKING".
@@ -20,6 +20,14 @@
   `wszst diff` lists every file as different without it).
 
 ## Done (newest first)
+- 2026-12-07 P6-T05a Blender source card and actions (`8965ab0`; P6-T05 split, T05b =
+  rebuild when the .blend is saved): first dashboard cell shows the .blend, last export
+  time and summary (read from the export manifest on the status thread), with Open in
+  Blender (moved from the header), Export now (export step only, through the build
+  owner) and Review mapping…; disabled buttons say why. Review NEEDS_REVISION (a
+  disabled Open in Blender gave no reason, damaged-manifest text), fixed; APPROVE. 56
+  mutants caught. Check: Windows 146544099408 (6387/15), Ubuntu 146544099879 (6388/14);
+  Integration: Windows 146544097917 (158/21), Ubuntu 146544098525 (162/17).
 - 2026-12-07 P6-T04b Scene checks as Issues (`1f909ac`; closes P6-T04): the Blender side
   measures per export what the add-on does not report (unflagged collision meshes, reach
   past +-131071 from evaluated vertices, faces without a material, missing / generated /
