@@ -26,13 +26,17 @@ Blender run fails the step with the Issue ``core/bridge/issues.py`` makes of it 
 timeout passes through); a finished one reports the add-on's warnings and the scene checks
 (``scene_issues.py``), and fails on the first of those that is an error (a missing
 image), keeping the last good export.
+
+``last_export(root)`` reads the export that last finished back (P6-T05a: the dashboard's
+source card): what its manifest says, and when the manifest was written.
 """
 
 from __future__ import annotations
 
 import shutil
 from collections.abc import Mapping
-from dataclasses import replace
+from dataclasses import dataclass, replace
+from datetime import UTC, datetime
 from pathlib import Path
 
 from ctstudio.core.bridge.addon import ADDON_COMMIT, addon_dir
@@ -60,7 +64,7 @@ EXPORT_FILES: Mapping[str, str] = {
     "skybox": "vrcorn_model.dae",
     "minimap": "map_model.brres",  # ABMatt adds the minimap bones only for a "map" file name
 }
-_PART_OF = {file: part for part, file in EXPORT_FILES.items()}
+PART_OF: Mapping[str, str] = {file: part for part, file in EXPORT_FILES.items()}  # file → part
 _STAGING = ".exports-"
 _TOOLS = {"kcl": "wkclt", "minimap": "abmatt"}  # what the add-on starts for each export kind
 _BLENDER_HINT = (
@@ -84,6 +88,36 @@ def export_files(root: Path, part: str) -> tuple[Path, ...]:
     done = next((r for r in last.exports if r.file == main.name), None) if last else None
     textures = () if done is None else done.textures
     return (main, *dict.fromkeys(main.parent / t for t in textures if t != main.name))
+
+
+@dataclass(frozen=True)
+class LastExport:
+    """The export that last finished: when its manifest was written (UTC; None when the
+    file's time is beyond what a date can hold), and the manifest."""
+
+    finished: datetime | None
+    manifest: ExportManifest
+
+
+def export_time(modified: float) -> datetime | None:
+    """``modified`` (seconds since 1970, as a file's time) in UTC; None when out of range."""
+    try:
+        return datetime.fromtimestamp(modified, UTC)
+    except (OverflowError, OSError, ValueError):  # e.g. year 10000, or before 1970 on Windows
+        return None
+
+
+def last_export(root: Path) -> LastExport | None:
+    """The last finished export of the project at ``root``; None before the first one.
+
+    Blocking (disk). ``BridgeFileError`` when its manifest cannot be read, ``OSError`` when
+    the exports folder cannot be looked at."""
+    path = root / EXPORTS_DIR / MANIFEST_NAME
+    try:
+        modified = path.stat().st_mtime
+    except FileNotFoundError:
+        return None
+    return LastExport(export_time(modified), read_manifest(path))
 
 
 def export_requests(manifest: Manifest) -> tuple[ExportRequest, ...]:
@@ -191,7 +225,7 @@ def _source(root: Path, text: str | None) -> Path:
 def _check_collections(requests: tuple[ExportRequest, ...]) -> None:
     for request in requests:
         if request.collection is None:
-            part = _PART_OF[request.file]
+            part = PART_OF[request.file]
             name = COMPONENT_BY_ID[part].name.lower()
             raise StepFailed(
                 Issue(
@@ -228,7 +262,7 @@ def _export(ctx: BuildContext, job: Job, helpers: tuple[str, ...]) -> tuple[Issu
         raise _write_failed(exc) from exc
     try:
         made = _run(ctx, replace(job, out_dir=staged), blender.path, folders)
-        found = run_issues(made, parts=_PART_OF, source=STEP_ID)
+        found = run_issues(made, parts=PART_OF, source=STEP_ID)
         _check_textures(made, found)
         _check_scene(found)
         try:
@@ -249,7 +283,7 @@ def _run(ctx: BuildContext, job: Job, blender: Path, folders: tuple[Path, ...]) 
     try:
         return run_job(job, executable=blender, tool_dirs=folders, cancel=ctx.cancel, log_path=log)
     except (BridgeRunError, BlenderError) as exc:
-        issue, also = failure_issues(exc, parts=_PART_OF, source=STEP_ID, blend=job.blend)
+        issue, also = failure_issues(exc, parts=PART_OF, source=STEP_ID, blend=job.blend)
         raise StepFailed(issue, also=also, details=exc.details or exc.user_message) from exc
 
 

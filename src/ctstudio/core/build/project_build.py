@@ -5,7 +5,9 @@ build's steps (a stage step per part in manual mode, then assemble and validate)
 every tool those steps use the way doctor does: a path set in CT Studio wins and is never
 silently replaced, then PATH, the usual folders and a checkout's ``.tools/``. A missing or
 unusable tool stops the build before anything runs, naming it. ``only`` keeps one part's
-steps (the other parts need not be buildable) and does not pack the track.
+steps (the other parts need not be buildable) and does not pack the track; ``only`` set to
+``blender_export`` plans just the Blender export (P6-T05a "Export now": until the parts that
+read the export are built from it, P7/P8, it is the one way to run it).
 ``build_project`` runs a plan; ``force`` forgets what was built before, for the steps in the
 plan only, and ``jobs`` (the user's machine setting, P5-T08c) caps the steps run at once.
 """
@@ -18,6 +20,8 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from ctstudio.core.build.assemble import assemble_step
+from ctstudio.core.build.blender_export import STEP_ID as EXPORT_STEP
+from ctstudio.core.build.blender_export import blender_export_step
 from ctstudio.core.build.cache import BuildCache
 from ctstudio.core.build.events import BuildEvent, BuildSummary
 from ctstudio.core.build.graph import BuildGraph, MakePart, from_manifest
@@ -74,6 +78,8 @@ def plan_build(
     )
     if only is None:
         graph = from_manifest(root, manifest, manual_parts(root, manifest), finish)
+    elif only == EXPORT_STEP:
+        graph = _export_graph(root, manifest)
     else:  # just that part: the others need not be buildable (an auto course model, say)
         part = _part(only)
         graph = from_manifest(root, manifest, _just(part, manual_parts(root, manifest)))
@@ -101,6 +107,18 @@ def build_project(
     return run_build(
         plan.graph, cache, plan.request, on_event, cancel=cancel, jobs=jobs, keep_logs=keep_logs
     )
+
+
+def _export_graph(root: Path, manifest: Manifest) -> BuildGraph:
+    """Just the Blender export; BuildGraphError when no part is made in Blender."""
+    step = blender_export_step(root, manifest)
+    if step is None:
+        raise BuildGraphError(
+            "No part of this track is made in Blender, so there is nothing to export.",
+            hint="Set the course model or the collision to auto mode (Change mode… on its "
+            "card), then export again.",
+        )
+    return BuildGraph(root, [step])
 
 
 def _just(part: str, make: MakePart) -> MakePart:

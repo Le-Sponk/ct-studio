@@ -2058,6 +2058,10 @@
   Xvfb, no Python 3.12 yet. [ENVIRONMENT.md](docs/dev/ENVIRONMENT.md) — commit b69cc17
 
 ## Plan changes
+- 2026-12-07 P6-T05 split into T05a (Blender source card: last export, Open in Blender, Export
+  now, Review mapping…) and T05b (rebuild when the .blend is saved: watching, debounce, one
+  queued build, a per-project option): more than one reviewable change (224 → 225 planned
+  tasks).
 - 2026-12-07 P6-T04 split into T04a (bridge failures and add-on warnings as Issues) and T04b
   (scene checks: unflagged meshes, images, coordinates beyond ±131071, Collada meshes without
   a material; new Blender-side measurements and manifest fields): more than one reviewable

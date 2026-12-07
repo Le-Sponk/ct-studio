@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING, cast
 
 from PySide6.QtCore import QObject
 
+from ctstudio.core.build.blender_export import STEP_ID as EXPORT_STEP
 from ctstudio.core.build.events import (
     BuildEvent,
     BuildStarted,
@@ -69,10 +70,10 @@ class DashboardBuilds(QObject):
         )
 
     def _eligible(self) -> bool:
-        project = self.page._project
+        project = self.page.bound_project
         return (
             self.page.services is self._services
-            and self.page._idle()
+            and self.page.is_idle()
             and project is not None
             and not project.read_only
             and not self.page.services.status.busy
@@ -83,24 +84,29 @@ class DashboardBuilds(QObject):
         return (
             run is not None
             and self.page.services is self._services
-            and self.page._current()
-            and self.page._project is run.project
+            and self.page.is_current()
+            and self.page.bound_project is run.project
             and run.project.root == run.root
             and run.project.manifest is run.manifest
         )
 
-    def start(self, release: bool = False) -> None:
-        project = self.page._project
+    def start(self, release: bool = False, *, export: bool = False) -> None:
+        """A test or release build, or with ``export`` just the Blender export (P6-T05a)."""
+        project = self.page.bound_project
         if not self._eligible() or project is None or not self.can_start():
             return
         self._run = _Run(project, project.root, project.manifest)
         self.log.clear()
         self.controls.clear()
         self._clear_cards()
-        self.controls.begin(release)
+        self.controls.begin(release, export=export)
         self.follow.start()
         try:
-            started = self.page.services.start_build(release=release)
+            services = self.page.services
+            if export:
+                started = services.start_build(release=release, only=EXPORT_STEP)
+            else:
+                started = services.start_build(release=release)
         except CTStudioError as exc:
             self._failed(exc)
         else:

@@ -1,5 +1,8 @@
 """The live project overview (P5-T03b) with launch requests (P5-T03i) and issues (P5-T05b).
 
+The Blender source card (P6-T05a) is the grid's first cell: Export now runs just the Blender
+export through the build owner; Open in Blender and Review mapping… are requests.
+
 Disk work belongs to StatusService and LaunchController; this view only emits requests and
 shows their results. Launch results have their own notice, so a status check never hides them.
 """
@@ -28,7 +31,7 @@ from ctstudio.gui.dashboard_builds import DashboardBuilds
 from ctstudio.gui.dashboard_editors import DashboardEditors
 from ctstudio.gui.dashboard_outside import DashboardOutside
 from ctstudio.gui.launch_controller import LaunchResult
-from ctstudio.gui.launch_text import blender_tip, component_name
+from ctstudio.gui.launch_text import component_name
 from ctstudio.gui.launch_text import describe_launch as describe_launch
 from ctstudio.gui.services import AppServices
 from ctstudio.gui.status_service import StatusResult
@@ -39,6 +42,7 @@ from ctstudio.gui.views.header_buttons import HeaderButtons
 from ctstudio.gui.views.issues_panel import IssuesPanel
 from ctstudio.gui.views.path_label import PathLabel
 from ctstudio.gui.views.plain import busy_bar, plain_label
+from ctstudio.gui.views.source_card import SourceCard
 
 
 def _explain(widget: QWidget, text: str) -> None:
@@ -61,6 +65,7 @@ class Dashboard(QWidget):
     edit_requested = Signal()
     mode_requested = Signal(str, str)
     blender_requested = Signal()
+    mapping_requested = Signal()  # Review mapping… (P6-T05a): Project → Blender collections…
     reveal_requested = Signal(str)
     tools_requested = Signal(str)  # a tool id to set up in Settings → Tools (P5-T07e2)
 
@@ -84,10 +89,8 @@ class Dashboard(QWidget):
         form = QFormLayout()
         self.folder_label = _path("dashboardFolder", self)
         self.slot_label = _label("dashboardSlot", self)
-        self.source_label = _path("dashboardSource", self)
         form.addRow("Project folder", self.folder_label)
         form.addRow("Replaces", self.slot_label)
-        form.addRow("Blender source", self.source_label)
         self._layout.addLayout(form)
         self._make_cards()
         self.watch = DashboardWatch(services, self._shown, self._begin_check, self)
@@ -96,6 +99,7 @@ class Dashboard(QWidget):
         self.issues.part_requested.connect(self.focus_card)
         self._layout.addWidget(self.issues)
         self.builds = DashboardBuilds(self)
+        self.source.export_requested.connect(lambda: self.builds.start(export=True))
         self._layout.addWidget(self.builds.log)
         self._layout.addWidget(self.builds.controls)
         self.services.status.updated.connect(self._updated)
@@ -128,8 +132,7 @@ class Dashboard(QWidget):
         except UnknownSlot:  # a hand-edited manifest: the file name is all there is
             self.slot_label.setText(f"{info.slot}.szs")
             _explain(self.slot_label, "")
-        source = project.root / info.blend if info.blend else None
-        self.source_label.set_path(str(source or "No Blender file chosen"), is_path=bool(source))
+        self.source.bind(project)
         self.access_label.setText(  # only a read-only project needs an access line (P5-T10d)
             f"Read-only — {project.read_only_reason}. You can inspect and copy paths."
             if project.read_only
@@ -180,18 +183,20 @@ class Dashboard(QWidget):
         self.edit_button.setObjectName("editProjectDetails")
         self.edit_button.setToolTip("Change the track to replace and the Blender source file.")
         self.edit_button.clicked.connect(self.edit_requested)
-        self.open_blender = QPushButton("Open in Blender", self)
-        self.open_blender.setObjectName("openInBlender")
-        self.open_blender.clicked.connect(self.blender_requested)
         # One row when it fits, else two; labels are never squeezed (P5-T10d).
-        buttons = [self.refresh_button, self.copy_project, self.edit_button, self.open_blender]
+        buttons = [self.refresh_button, self.copy_project, self.edit_button]
         self.header_buttons = HeaderButtons(buttons, self)
         return self.header_buttons
 
     def _make_grid(self) -> None:
         grid = QGridLayout()
+        self.source = SourceCard(self)
+        self.source_label, self.open_blender = self.source.path_label, self.source.open_button
+        self.source.open_requested.connect(self.blender_requested)
+        self.source.mapping_requested.connect(self.mapping_requested)
+        grid.addWidget(self.source, 0, 0)
         self.cards: dict[str, ComponentCard] = {}
-        for index, spec in enumerate(COMPONENTS):
+        for index, spec in enumerate(COMPONENTS, start=1):
             card = ComponentCard(spec, self)
             card.mode_requested.connect(self.mode_requested)
             card.reveal_requested.connect(self.reveal_requested)
@@ -213,7 +218,7 @@ class Dashboard(QWidget):
         self.watch.follow()  # the manifest may name other outside files now; retries too
         if (
             project is None
-            or not self._current()
+            or not self.is_current()
             or self._checking
             or self.services.build.running
             or self.services.editing
@@ -243,12 +248,13 @@ class Dashboard(QWidget):
     def _updated(self, payload: object) -> None:
         if (
             not isinstance(payload, StatusResult)
-            or not self._current()
+            or not self.is_current()
             or self._project is None
             or payload.root != self._project.root
         ):
             return
         self._checked()
+        self.source.show_export(payload.export, payload.export_problem)
         for name, card in self.cards.items():
             card.show_status(payload.statuses.get(name))
         title = self._project.manifest.project.name
@@ -259,7 +265,7 @@ class Dashboard(QWidget):
         self._say(problem or message, payload.settings_details if problem else None)
 
     def _failed(self, error: object) -> None:
-        if not self._current():
+        if not self.is_current():
             return
         self._checked()
         failure = f"Could not check component statuses. {error} Try Refresh."
@@ -284,15 +290,20 @@ class Dashboard(QWidget):
         usable = [button for button in buttons if button.isVisible() and button.isEnabled()]
         (usable[0] if usable else card).setFocus(Qt.FocusReason.OtherFocusReason)
 
-    def _current(self) -> bool:
+    def is_current(self) -> bool:
         return self._project is not None and self.services.project is self._project
 
     def _shown(self) -> Project | None:
-        return self._project if self._current() else None
+        return self._project if self.is_current() else None
 
     @property
     def shown_project(self) -> Project | None:
         return self._shown()
+
+    @property
+    def bound_project(self) -> Project | None:
+        """The project bound to the page, whether or not it is still the current one."""
+        return self._project
 
     def sync(self, _running: bool = False) -> None:
         self.builds.sync()
@@ -301,15 +312,13 @@ class Dashboard(QWidget):
             "Build running — showing last checked statuses." if building else ""
         )
         self.work_label.setVisible(building)
-        self.launch_progress.setVisible(self.services.launch.busy and self._current())
-        idle = self._idle()
+        self.launch_progress.setVisible(self.services.launch.busy and self.is_current())
+        idle = self.is_idle()
         self.refresh_button.setEnabled(idle)
-        self.copy_project.setEnabled(self._current())
+        self.copy_project.setEnabled(self.is_current())
         mutable = self.mutable
         self.edit_button.setEnabled(mutable)
-        has_source = self._project is not None and bool(self._project.manifest.project.blend)
-        self.open_blender.setEnabled(mutable and has_source)
-        _explain(self.open_blender, blender_tip(self._project, has_source))
+        self.source.sync(self._project, mutable)
         for card in self.cards.values():
             card.set_actions_enabled(mutable)
             card.set_inspection_enabled(idle)
@@ -318,7 +327,7 @@ class Dashboard(QWidget):
     def mutable(self) -> bool:
         """Current explicit editable ownership, independent of ancestor enablement."""
         return (
-            self._idle()
+            self.is_idle()
             and not self.services.status.busy
             and self._project is not None
             and not self._project.read_only
@@ -327,14 +336,14 @@ class Dashboard(QWidget):
     @property
     def inspectable(self) -> bool:
         """Read-only work (editor choices) may start: idle, statuses known."""
-        return self._idle() and not self.services.status.busy
+        return self.is_idle() and not self.services.status.busy
 
-    def _idle(self) -> bool:
+    def is_idle(self) -> bool:
         """Explicit app state only: current project and no check, build, edit or launch."""
         services = self.services
         busy = services.build.running or services.launch.busy or services.editing
         busy = busy or self.outside_edits.pending
-        return self._current() and not self._checking and not busy
+        return self.is_current() and not self._checking and not busy
 
     def show_launching(self, component_id: str | None) -> None:
         """The request was accepted; nothing has opened yet."""
@@ -358,7 +367,7 @@ class Dashboard(QWidget):
         if (
             isinstance(payload, LaunchResult)
             and project is not None
-            and self._current()
+            and self.is_current()
             and payload.project is project
             and payload.root == project.root
         ):
@@ -378,9 +387,9 @@ class Dashboard(QWidget):
         self.launch_notice.setVisible(bool(text))
 
     def _after_build(self, _result: object) -> None:
-        if self._current():
+        if self.is_current():
             self._begin_check()  # AppServices has already requested the post-build refresh
 
     def _copy_project(self) -> None:
-        if self._current() and self._project is not None:
+        if self.is_current() and self._project is not None:
             QApplication.clipboard().setText(str(self._project.root))

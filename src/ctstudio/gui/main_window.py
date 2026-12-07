@@ -291,6 +291,7 @@ class MainWindow(QMainWindow):
         self.dashboard.edit_requested.connect(self._edit_project)
         self.dashboard.mode_requested.connect(self._edit_component)
         self.dashboard.blender_requested.connect(self._open_blender)
+        self.dashboard.mapping_requested.connect(self._edit_mapping)
         self.dashboard.reveal_requested.connect(self._launch)
         self.dashboard.tools_requested.connect(self._show_tools)
         return self.dashboard_page

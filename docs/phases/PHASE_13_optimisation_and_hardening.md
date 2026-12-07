@@ -79,6 +79,11 @@ From the Deep Clean #1 consistency audit (docs/reviews/DEEP_CLEAN_1.md):
 - `blender_bridge/scene_checks.py` (P6-T04b review, optional): the reach confirmation
   loops over vertices in pure Python — use numpy (bundled with Blender) for meshes with
   hundreds of thousands of vertices; loose vertices count although wkclt uses faces only.
+- Dashboard build entry points (P6-T05a review, pre-existing pattern): Export now and the
+  build buttons are enabled from the dashboard's state, but `DashboardBuilds.start` silently
+  does nothing while `services.can_start()` is false (e.g. a status check or another window
+  holds the project), so a click has no effect and no message; fold `can_start()` into the
+  buttons' eligibility (with the reason in the tooltip) or say why the click was ignored.
 ### [ ] P13-T05 — Dependency & size audit
 Remove unused dependencies; check licences; package size budget; exclude unused Qt plugins/translations.
 ### [ ] P13-T06 — Robustness

@@ -704,6 +704,17 @@ interrupts arrive as one `LaunchResult`; `edit_action`, `editor_action` (with `d
   dashboard (Ctrl+D) keep the lock. Cards (`component_card.py`) show shared status words and
   full reasons in tooltips; path copying is lexical; `path_label.py` shortens paths in the
   middle; `plain.py` labels never render HTML.
+- Blender source card (`views/source_card.py`, P6-T05a): the grid's first cell shows the
+  `.blend` and the last export (`blender_export.last_export`, read on the status thread with
+  the statuses: when the manifest was written, Blender's time, each part's objects and
+  triangles; "Last export not checked yet." until a status result; an unreadable manifest is
+  said with the card's own next step, "Export now writes it again."; a file time no date can
+  hold reads "the export time could not be read"), with Open in Blender, Export now and Review
+  mapping… (signals; `gui/source_text.py` gives each tooltip, or why it is off). Export now is
+  `DashboardBuilds.start(export=True)`: `start_build(only="blender_export")`, which
+  `plan_build` turns into just the export step (until P7/P8 put it into the full build); the
+  build bar then speaks of the export (`BuildControls.begin(export=True)`), and an export the
+  cache skipped reads "Export is up to date (nothing changed in Blender).".
 - Blender collections (Project → Blender collections…, `gui/project_menu.py`, enabled like
   Project details): `views/mapping_dialog.py` is a `ProjectDetailsDialog` whose load is
   `MappingService.load` (inspecting the `.blend` in Blender) and whose save is

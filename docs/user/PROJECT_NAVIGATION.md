@@ -24,11 +24,22 @@ heading; close it in the other copy before reopening if you need to change it.
 
 ## Project overview
 
-Creating or opening a project shows its dashboard: name, project folder, the original track
-file it replaces and the Blender source (or that none is chosen yet); a read-only project
-also says why it is
+Creating or opening a project shows its dashboard: name, project folder and the original track
+file it replaces; a read-only project also says why it is
 read-only (a writable project needs no line for it).
-The eight cards show each part's mode, status icon and text, and a short explanation. Hover a
+The first card, Blender source, shows the Blender file (or that none is chosen yet), when the
+last export finished and how long Blender took, and each exported part's objects and
+triangles ("Not exported yet." before the first export; "Last export not checked yet." until
+the status check has read it). If the export record cannot be read, the card says so: Export
+now writes it again. Its buttons: Open in Blender starts Blender with the file; Export now
+exports every part made in Blender from the saved `.blend` file into the project
+(`.ctstudio/exports/`) without building the track — changes not yet saved in Blender are not
+included — shown in the build bar like a build ("Export is up to date (nothing changed in
+Blender)." when nothing changed since the last export);
+Review mapping… opens Project → Blender collections…. A button that is off says why when
+you hover it (no project, no Blender file, nothing made in Blender, read-only, or other
+work running).
+The eight part cards show each part's mode, status icon and text, and a short explanation. Hover a
 card to read all its reasons; these are also available to screen readers. Statuses are checked
 in the background; a line above the buttons shows while checking and stays only when there
 is something to say, such as a part that could not be checked. Refresh statuses checks again
@@ -54,7 +65,7 @@ info copies the project manifest path. Copying remains available in read-only pr
 
 View → Recent projects (Ctrl+H) returns to the welcome list without closing the current project.
 View → Project dashboard (Ctrl+D) returns to it. Tab reaches the available mode, copy and More controls; the
-dashboard scrolls to focused controls in a small window. The four project actions sit on one
+dashboard scrolls to focused controls in a small window. The three project actions sit on one
 row when the window is wide enough and move to two rows when it is not (a narrow window or
 larger desktop fonts), so their labels are never cut. Component mode text
 and its Change mode button also use separate rows to keep complete labels within each card.

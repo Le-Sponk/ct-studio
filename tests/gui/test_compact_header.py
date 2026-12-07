@@ -29,6 +29,7 @@ from ctstudio.gui.views.header_buttons import HeaderButtons
 pytestmark = [pytest.mark.gui]
 
 LABELS = ["Refresh statuses", "Copy project folder", "Project details…", "Open in Blender"]
+# The dashboard header has three: Open in Blender moved to the Blender source card (P6-T05a).
 
 
 def _app() -> QApplication:
@@ -38,7 +39,7 @@ def _app() -> QApplication:
 
 
 def _header(page: Dashboard) -> list[QPushButton]:
-    return [page.refresh_button, page.copy_project, page.edit_button, page.open_blender]
+    return [page.refresh_button, page.copy_project, page.edit_button]
 
 
 def _rows(buttons: list[QPushButton], ancestor: QWidget) -> int:
@@ -88,7 +89,8 @@ def test_the_header_buttons_take_two_rows_only_when_one_does_not_fit(
         view.resize(800, 600)
         assert settled(qtbot, lambda: _whole_and_inside(buttons, page)), "a button was cut"
         strip = page.header_buttons
-        needed = sum(button.sizeHint().width() for button in buttons) + 3 * _gap(buttons, page)
+        gaps = (len(buttons) - 1) * _gap(buttons, page)
+        needed = sum(button.sizeHint().width() for button in buttons) + gaps
         assert _rows(buttons, page) == (2 if needed > strip.width() else 1)
         shot(view, "p5-t10d-header-800x600-enlarged.png")
         view.resize(1280, 720)

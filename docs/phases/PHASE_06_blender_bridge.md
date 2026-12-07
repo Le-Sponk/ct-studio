@@ -186,6 +186,24 @@ GUI: source card/header shows `.blend`, last export time and summary, "Open in B
 "Review mapping". Option "Rebuild when .blend is saved" (watch `.blend`, ignore `.blend1`, debounce
 2 s, don't start while a build runs — queue one).
 **Acceptance:** pytest-qt test simulating a save triggers exactly one build.
+Split (2026-12-07, more than one reviewable change): T05a is the card and its actions, T05b
+the rebuild on save.
+
+#### [ ] P6-T05a — Blender source card and actions
+The dashboard's first card shows the `.blend`, when the last export finished, how long it took
+and each exported part's objects and triangles (read with the statuses,
+`blender_export.last_export`), with Open in Blender (moved from the header), Export now
+(`plan_build(..., only="blender_export")`: just the Blender export, through the dashboard's
+build owner) and Review mapping… (Project → Blender collections…); each says why it is off.
+**Acceptance:** pytest-qt tests: the card is the grid's first cell; a status result's export
+is shown (or why it could not be read); Export now plans only `blender_export`; Review
+mapping… opens the dialog; light/dark pictures.
+
+#### [ ] P6-T05b — Rebuild when the .blend is saved
+Option "Rebuild when .blend is saved", kept per project: watch the `.blend` (ignore `.blend1`
+and `.blend@`), debounce 2 s, never start while a build runs — queue one, nothing while the
+option is off.
+**Acceptance:** pytest-qt test simulating a save triggers exactly one build.
 
 ### [ ] P6-T06 — Cross-platform integration
 Integration tests on Linux and Windows CI using the fixture; Blender 5.2 LTS required, 4.5 LTS in a

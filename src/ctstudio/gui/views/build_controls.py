@@ -12,6 +12,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from ctstudio.core.build.blender_export import STEP_ID as EXPORT_STEP
 from ctstudio.core.build.events import (
     BuildEvent,
     BuildStarted,
@@ -24,6 +25,8 @@ from ctstudio.core.build.events import (
 from ctstudio.core.errors import CTStudioError
 from ctstudio.gui.views.copy_details import CopyDetails, details_of
 
+EXPORTING = "Exporting from Blender…"
+UP_TO_DATE = "Export is up to date (nothing changed in Blender)."
 _TEST = "Build a track to try in the game, with the test compression"
 _RELEASE = (
     "Build the track to share, with the release compression; an error in the final check stops it"
@@ -47,6 +50,8 @@ class BuildControls(QWidget):
         self._warning = ""
         self._error = ""
         self._details: str | None = None  # the error's details, copied, never shown (P5-T10f)
+        self._run = "Build"  # what the running/last run is called: "Export" for Export now
+        self._exporting = False
         layout = QVBoxLayout(self)
         layout.setAlignment(Qt.AlignmentFlag.AlignTop)
         buttons = QHBoxLayout()
@@ -87,8 +92,9 @@ class BuildControls(QWidget):
         label.hide()  # shown with its first text
         return label
 
-    def begin(self, release: bool) -> None:
-        """Start presenting a run; planning has no known step count yet."""
+    def begin(self, release: bool, *, export: bool = False) -> None:
+        """Start presenting a run (``export``: just the Blender export); planning has no
+        known step count yet."""
         self._cancel_requested = False
         self._present(self.last_result, "")
         self._error = ""  # (an old error's details are only offered with that error)
@@ -96,8 +102,10 @@ class BuildControls(QWidget):
         self._steps.clear()
         self._completed.clear()
         self.progress.setRange(0, 0)
+        self._exporting = export
+        self._run = "Export" if export else "Build"
         mode = "release" if release else "test"
-        self._show_activity(f"Planning {mode} build…")
+        self._show_activity("Planning the Blender export…" if export else f"Planning {mode} build…")
         self.set_state(enabled=self._enabled, running=True)
 
     def show_event(self, event: BuildEvent) -> None:
@@ -108,33 +116,29 @@ class BuildControls(QWidget):
             self.progress.setRange(0, max(1, len(self._steps)))
             self.progress.setFormat(f"%v/{len(self._steps)} steps")
             self.progress.setValue(0)
-            self._show_activity("Building…")
+            self._show_activity(EXPORTING if self._exporting else "Building…")
         elif isinstance(event, NodeStarted) and event.node_id in self._steps:
-            self._show_activity(f"Building step: {event.node_id}")
+            running = f"Building step: {event.node_id}"
+            self._show_activity(EXPORTING if self._exporting else running)
         elif isinstance(event, (NodeFinished, NodeSkipped, NodeFailed)):
-            if event.node_id not in self._steps or event.node_id in self._completed:
-                return
-            self._completed.add(event.node_id)
-            self.progress.setValue(len(self._completed))
-            self._show_activity(f"Processed step: {event.node_id}; waiting for build result…")
-            if isinstance(event, NodeFailed) and not event.cancelled:
-                hint = (
-                    f"\nNext: {event.hint}" if event.hint else "\nReview the build log and retry."
-                )
-                self._error = f"Step {event.node_id} failed: {event.message}{hint}"
-                self._details = event.details  # the tool's output: Copy details only
-                self._sync_notice()
+            self._step_done(event)
+
+    def _step_done(self, event: NodeFinished | NodeSkipped | NodeFailed) -> None:
+        if event.node_id not in self._steps or event.node_id in self._completed:
+            return
+        self._completed.add(event.node_id)
+        self.progress.setValue(len(self._completed))
+        run = self._run.lower()
+        self._show_activity(f"Processed step: {event.node_id}; waiting for {run} result…")
+        if isinstance(event, NodeFailed) and not event.cancelled:
+            hint = f"\nNext: {event.hint}" if event.hint else "\nReview the build log and retry."
+            self._error = f"Step {event.node_id} failed: {event.message}{hint}"
+            self._details = event.details  # the tool's output: Copy details only
+            self._sync_notice()
 
     def show_summary(self, summary: BuildSummary) -> None:
         """Present the parent's joined result, never infer success from progress."""
-        text = f"Build {summary.outcome} in {summary.duration:.2f} s."
-        errors = sum(1 for issue in summary.issues if issue.severity == "error")
-        if summary.outcome == "succeeded" and errors:  # made, but the game may not load it
-            found = f"{errors} error{'s' if errors != 1 else ''}"
-            text = (
-                f"Build finished in {summary.duration:.2f} s, but the check found {found}: "
-                "the track may not load in the game yet. See Issues."
-            )
+        text = self._result_text(summary)
         log = (
             f"Full build log: {summary.log}"
             if summary.log is not None
@@ -143,13 +147,29 @@ class BuildControls(QWidget):
         self._present(self.last_result, text, f"{text}\n{log}")
         self._present(self.activity, "")
 
+    def _result_text(self, summary: BuildSummary) -> str:
+        took = f"{summary.duration:.2f} s"
+        succeeded = summary.outcome == "succeeded"
+        if self._exporting and succeeded and EXPORT_STEP in summary.skipped:
+            return UP_TO_DATE  # the cache found the .blend and its images unchanged
+        errors = sum(1 for issue in summary.issues if issue.severity == "error")
+        if not (succeeded and errors):
+            return f"{self._run} {summary.outcome} in {took}."
+        found = f"{errors} error{'s' if errors != 1 else ''}"  # made, but may not load
+        if self._exporting:
+            return f"Export finished in {took}, but found {found} in the .blend. See Issues."
+        return (
+            f"Build finished in {took}, but the check found {found}: "
+            "the track may not load in the game yet. See Issues."
+        )
+
     def show_error(self, error: BaseException) -> None:
         """Retain typed actionable messages; explain unexpected failures and interrupts."""
         reason = str(error) or type(error).__name__
         kind = "failed" if isinstance(error, Exception) else "interrupted"
         own_step = isinstance(error, CTStudioError) and bool(error.hint)  # "Next: …" already
-        step = "" if own_step else "\nReview the problem and retry the build."
-        self._error = f"Build {kind}: {reason}{step}"
+        step = "" if own_step else f"\nReview the problem and retry the {self._run.lower()}."
+        self._error = f"{self._run} {kind}: {reason}{step}"
         self._details = details_of(error)
         self._present(self.activity, "")
         self._sync_notice()

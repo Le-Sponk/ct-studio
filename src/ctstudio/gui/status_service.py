@@ -4,8 +4,9 @@
 runs on its own named thread (``ctstudio-status``): the user's settings, which tools are
 there (discovery only) and ``components.status.evaluate``. Asking again while one runs gives
 exactly one more run, of the newest project, after it. The same run reads the last check's
-issue report (``.ctstudio/issues.json``, P5-T05b), so it is fresh on open, on Refresh and
-after every build. ``updated`` carries a ``StatusResult``
+issue report (``.ctstudio/issues.json``, P5-T05b) and the last Blender export
+(``blender_export.last_export``, P6-T05a), so they are fresh on open, on Refresh, after every
+build and after outside changes. ``updated`` carries a ``StatusResult``
 and ``failed`` the exception; both arrive on the UI thread. ``clear`` drops what was asked
 and what is running (a closed project); ``shutdown`` also waits for the thread.
 """
@@ -20,6 +21,7 @@ from typing import cast
 
 from PySide6.QtCore import QObject, QTimer, Signal
 
+from ctstudio.core.build.blender_export import LastExport, last_export
 from ctstudio.core.components import status
 from ctstudio.core.components.status import ComponentStatus, ProjectLike
 from ctstudio.core.errors import CTStudioError
@@ -37,6 +39,8 @@ DELAY_MS = 300  # file changes come in bursts (a save writes several files)
 Evaluate = Callable[[ProjectLike, Collection[str]], Mapping[str, ComponentStatus]]
 FindTools = Callable[..., Collection[str]]
 LoadIssues = Callable[[Path], IssueReport | None]
+LoadExport = Callable[[Path], LastExport | None]
+REEXPORT = "Export now writes it again."
 
 
 @dataclass(frozen=True)
@@ -47,6 +51,8 @@ class StatusResult:
     issues: IssueReport | None = None  # the last check's findings; None: none saved yet
     issues_problem: str | None = None  # the saved findings could not be read
     settings_details: str | None = None  # why the settings file failed: Copy details (P5-T10f)
+    export: LastExport | None = None  # the last finished Blender export; None: none yet
+    export_problem: str | None = None  # the last export could not be read
 
 
 @dataclass(frozen=True)
@@ -67,12 +73,14 @@ class StatusService(QObject):
         evaluate: Evaluate = status.evaluate,
         find_tools: FindTools = available_tools,
         load_issues: LoadIssues = load_report,
+        load_export: LoadExport = last_export,
         settings_path: Path | None = None,
         delay_ms: int = DELAY_MS,
         parent: QObject | None = None,
     ) -> None:
         super().__init__(parent)
         self._evaluate, self._find_tools, self._load_issues = evaluate, find_tools, load_issues
+        self._load_export = load_export
         self._settings_path = settings_path
         self._timer = QTimer(self)
         self._timer.setSingleShot(True)
@@ -125,7 +133,13 @@ class StatusService(QObject):
         project = self._project
         if project is None:  # for the type checker: a run is only ever asked after a request
             return
-        work = _Work(self._generation, self._evaluate, self._find_tools, self._load_issues)
+        work = _Work(
+            self._generation,
+            self._evaluate,
+            self._find_tools,
+            self._load_issues,
+            self._load_export,
+        )
         snapshot, settings_path = _Snapshot(project.root, project.manifest), self._settings_path
         self._worker.start(lambda: work.run(snapshot, settings_path))
 
@@ -157,6 +171,7 @@ class _Work:
     evaluate: Evaluate
     find_tools: FindTools
     load_issues: LoadIssues
+    load_export: LoadExport = last_export
 
     def run(self, project: _Snapshot, settings_path: Path | None) -> tuple[int, object]:
         payload: StatusResult | Exception
@@ -169,8 +184,16 @@ class _Work:
             tools = self.find_tools(configured=configured)
             statuses = dict(self.evaluate(project, tools))
             issues, issues_problem = self._issues(project.root)
+            export, export_problem = self._export(project.root)
             payload = StatusResult(
-                project.root, statuses, problem, issues, issues_problem, problem_details
+                project.root,
+                statuses,
+                problem,
+                issues,
+                issues_problem,
+                problem_details,
+                export,
+                export_problem,
             )
         except Exception as exc:  # any failure must reach the window, not end with the thread
             _LOG.exception("Working out the part statuses failed")
@@ -187,3 +210,25 @@ class _Work:
             _LOG.exception("Reading the saved check results failed")
             reason = str(exc).rstrip(".") or type(exc).__name__
             return None, f"The saved check results could not be read: {reason}."
+
+    def _export(self, root: Path) -> tuple[LastExport | None, str | None]:
+        """The last export, or why it could not be read and what fixes it (the card's own
+        next step, not the generic one); never hides the statuses."""
+        try:
+            return self.load_export(root), None
+        except CTStudioError as exc:
+            said = exc.user_message.rstrip(".")
+        except Exception as exc:
+            _LOG.exception("Reading the last Blender export failed")
+            said = f"The last export could not be read: {_reason(exc)}"
+        return None, f"{said}. {REEXPORT}"
+
+
+def _reason(exc: Exception) -> str:
+    """``exc`` in a few plain words: an OSError's own text, never its errno and path."""
+    if isinstance(exc, OSError):
+        if exc.strerror:
+            return exc.strerror
+        if exc.errno is not None:
+            return "a system error"
+    return str(exc).rstrip(".") or type(exc).__name__
