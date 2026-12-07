@@ -1,4 +1,5 @@
-"""P6-T02c1: the mapping service inspects a project's ``.blend`` in real Blender 5.2.
+"""P6-T02c1: the mapping service inspects a project's ``.blend`` in the chosen Blender
+(``tool_paths.BLENDER_SERIES``).
 
 A project whose source is a copy of the fixture track: loading inspects it with the bundled
 add-on and suggests the fixture's three collections; saving another choice writes
@@ -28,7 +29,10 @@ FIXTURE = Path(__file__).resolve().parents[2] / "tests/fixtures/generated/fixtur
 pytestmark = [
     pytest.mark.integration,
     pytest.mark.timeout(600),
-    pytest.mark.skipif(not tool_paths.BLENDER.is_file(), reason="local Blender 5.2 not installed"),
+    pytest.mark.skipif(
+        not tool_paths.BLENDER.is_file(),
+        reason=f"local Blender {tool_paths.BLENDER_SERIES} not installed",
+    ),
     pytest.mark.skipif(
         not (addon_dir() / "__init__.py").is_file(), reason="add-on not checked out"
     ),
@@ -46,7 +50,7 @@ def test_the_service_inspects_and_saves_a_real_project(tmp_path: Path) -> None:
         service = MappingService(settings_path=user)
         loaded = service.load(project)
         assert loaded.inspection.addon_commit == ADDON_COMMIT
-        assert loaded.inspection.blender_version.startswith("5.2")
+        assert loaded.inspection.blender_version.startswith(tool_paths.BLENDER_SERIES)
         assert (loaded.inspection.scene.meshes, loaded.inspection.scene.flagged) == (10, 5)
         assert dict(loaded.suggestion.collections) == {
             "kcl": "KCL",

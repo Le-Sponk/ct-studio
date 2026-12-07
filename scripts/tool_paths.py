@@ -9,7 +9,10 @@ from __future__ import annotations
 
 import os
 import shutil
+from collections.abc import Mapping
 from pathlib import Path
+
+from tool_catalogue import ALL_TOOLS
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 TOOLS_DIR = REPO_ROOT / ".tools"
@@ -35,7 +38,33 @@ WSZST = exe(WIIMMS_BIN / "wszst")
 WKCLT = exe(WIIMMS_BIN / "wkclt")
 WKMPT = exe(WIIMMS_BIN / "wkmpt")
 WIMGT = exe(WIIMMS_BIN / "wimgt")
-BLENDER = exe(TOOLS_DIR / "blender" / "blender")
+
+
+def blender_tool(environ: Mapping[str, str]) -> str:
+    """The catalogue name of the Blender the tests use: ``CTSTUDIO_BLENDER_TOOL`` (the weekly
+    compatibility job sets ``blender-4.5``, P6-T06), else the required ``blender``."""
+    return environ.get("CTSTUDIO_BLENDER_TOOL", "").strip() or "blender"
+
+
+def series(version: str) -> str:
+    """``major.minor`` of a version: what Blender reports as its series (``5.2.2`` -> ``5.2``)."""
+    return ".".join(version.split(".")[:2])
+
+
+BLENDER_TOOL = blender_tool(os.environ)
+BLENDER = exe(TOOLS_DIR / BLENDER_TOOL / "blender")
+# What the chosen Blender reports (``bpy.app.version_string`` starts with it); UNKNOWN_SERIES
+# when the choice is no catalogue Blender (scripts/ci_blender.py says so), which no version
+# starts with, so a version assertion cannot pass by comparing with "".
+UNKNOWN_SERIES = "?"
+
+
+def series_of(tool: str) -> str:
+    """The series of catalogue tool ``tool``, else ``UNKNOWN_SERIES``."""
+    return series(ALL_TOOLS[tool].version) if tool in ALL_TOOLS else UNKNOWN_SERIES
+
+
+BLENDER_SERIES = series_of(BLENDER_TOOL)
 ABMATT_BIN = TOOLS_DIR / "abmatt" / "bin"
 ABMATT = exe(ABMATT_BIN / "abmatt")
 

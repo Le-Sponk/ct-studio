@@ -1,4 +1,5 @@
-"""P6-T04: the ``blender_export`` step's Issues for broken projects, in real Blender 5.2.
+"""P6-T04: the ``blender_export`` step's Issues for broken projects, in the chosen Blender
+(``tool_paths.BLENDER_SERIES``).
 
 Each case is one export of a project copied from a generated fixture (the broken variants
 come from ``scripts/fixtures/make_broken_blends.py``): Wiimm's tools left out of the build's
@@ -12,6 +13,7 @@ course model images (missing, generated, packed) and a mesh without a material.
 from __future__ import annotations
 
 import os
+import re
 import shutil
 import sys
 from dataclasses import replace
@@ -34,7 +36,7 @@ REPO = Path(__file__).resolve().parents[2]
 FIXTURES = REPO / "tests" / "fixtures" / "generated"
 ADDON = addon_dir(REPO)  # the checkout's, also when ctstudio is imported from a mutant's copy
 TOOLS = {
-    "blender": ToolLocation(tool_paths.BLENDER, "5.2", "dev", "direct"),
+    "blender": ToolLocation(tool_paths.BLENDER, tool_paths.BLENDER_SERIES, "dev", "direct"),
     "wkclt": ToolLocation(tool_paths.WKCLT, "2.42a", "dev", "direct"),
     "abmatt": ToolLocation(tool_paths.ABMATT, "1.3.2", "dev", "direct"),
 }
@@ -42,7 +44,10 @@ TOOLS = {
 pytestmark = [
     pytest.mark.integration,
     pytest.mark.timeout(900),
-    pytest.mark.skipif(not tool_paths.BLENDER.is_file(), reason="local Blender 5.2 not installed"),
+    pytest.mark.skipif(
+        not tool_paths.BLENDER.is_file(),
+        reason=f"local Blender {tool_paths.BLENDER_SERIES} not installed",
+    ),
     pytest.mark.skipif(not tool_paths.WKCLT.is_file(), reason="Wiimm's tools not installed"),
     pytest.mark.skipif(not tool_paths.ABMATT.is_file(), reason="ABMatt not installed"),
     pytest.mark.skipif(not (ADDON / "__init__.py").is_file(), reason="add-on not checked out"),
@@ -94,6 +99,10 @@ def _main(outcome: NodeResult | Exception) -> Issue:
     return outcome.issue
 
 
+# Linux names the program it could not start, in the system's language (P6-T04).
+LINUX_NOT_STARTED = r"\[Errno 2\][^\n]*: '(?:[^'\n]*/)?wkclt'"
+
+
 def _holds_wkclt(folder: str) -> bool:
     return any((Path(folder) / name).is_file() for name in ("wkclt", "wkclt.exe"))
 
@@ -109,6 +118,11 @@ def test_wiimms_tools_left_out_of_blenders_path_are_named(
     assert _issues(outcome) == [("error", "BLENDER_TOOL_MISSING", "kcl")]
     assert (
         _main(outcome).message == "Blender could not start wkclt, which the collision export needs."
+    )
+    # The system's own words reached core (P6-T06: Ubuntu CI proves the Linux form maps).
+    assert isinstance(outcome, StepFailed)
+    assert re.search(
+        LINUX_NOT_STARTED if os.name != "nt" else r"\[WinError 2\]", outcome.details or ""
     )
 
 

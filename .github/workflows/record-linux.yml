@@ -71,3 +71,70 @@ jobs:
           name: linux-recordings
           path: tests/fakes/recordings/**/linux-*.json
           if-no-files-found: error
+
+  # P6-T06: the bridge failure recordings (tests/fakes/recordings/blender/<version>/) were
+  # made on Windows. This records them again with Linux Blender (scripts/record_bridge_failures.py,
+  # which stops when a case does not fail the way it should) and uploads them with their
+  # difference to the committed files. A person compares; nothing is committed here.
+  bridge:
+    name: Record bridge failures (ubuntu-latest)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      QT_QPA_PLATFORM: offscreen
+    steps:
+      - name: Check out code and add-on
+        uses: actions/checkout@v4
+        with:
+          submodules: true
+          persist-credentials: false
+      - name: Install Blender runtime libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libegl1 libgl1 libopengl0 libfontconfig1 libxi6 libxxf86vm1 libxfixes3 \
+            libxrender1 libsm6 libxkbcommon0 libx11-6
+      - name: Install uv with lockfile cache
+        uses: astral-sh/setup-uv@v7
+        with:
+          version: '0.12.19'
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+      - name: Install pinned Python
+        run: uv python install 3.12
+      - name: Sync locked dependencies
+        run: uv sync --locked
+      - name: Restore tool downloads
+        uses: actions/cache@v4
+        with:
+          path: .tools/_downloads
+          key: tools-${{ runner.os }}-${{ hashFiles('scripts/tool_catalogue.py') }}
+      - name: Bootstrap Wiimms, Blender and ABMatt
+        run: uv run python scripts/bootstrap_tools.py
+      - name: Generate fixtures
+        run: uv run python scripts/fixtures/make_fixtures.py
+      - name: Check the required Blender is ready
+        run: uv run python scripts/ci_blender.py check
+      - name: Record the bridge failures
+        run: uv run python scripts/record_bridge_failures.py
+      - name: Show the difference to the committed recordings
+        if: always()
+        run: |
+          mkdir -p tests/artifacts
+          git diff --stat -- tests/fakes/recordings/blender
+          git diff -- tests/fakes/recordings/blender > tests/artifacts/bridge-linux.diff
+      # A run that stopped early uploads what it wrote under another name, so a partial set
+      # is never taken for the recording.
+      - name: Upload Linux bridge recordings
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: >-
+            ${{ job.status == 'success' && 'linux-bridge-recordings'
+            || 'linux-bridge-recordings-incomplete' }}
+          path: |
+            tests/artifacts/bridge-linux.diff
+            tests/fakes/recordings/blender/*/error-*.json
+            tests/fakes/recordings/blender/*/manifest-*.json
+            tests/fakes/recordings/blender/*/blender-error-*.json
+          if-no-files-found: error

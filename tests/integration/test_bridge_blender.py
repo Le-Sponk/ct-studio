@@ -1,4 +1,5 @@
-"""The bridge inside real Blender 5.2 on the fixture track (P6-T01b2).
+"""The bridge inside the chosen Blender (``tool_paths.BLENDER_SERIES``) on the fixture track
+(P6-T01b2).
 
 Each job is one headless Blender run through core's adapter (``run_script``), the way T01c
 will launch it: the project folder and its exports folder have non-ASCII names, and the add-on
@@ -39,7 +40,10 @@ COURSE_MESHES = ["course_road", "course_grass", "course_fence", "course_water"]
 pytestmark = [
     pytest.mark.integration,
     pytest.mark.timeout(600),
-    pytest.mark.skipif(not tool_paths.BLENDER.is_file(), reason="local Blender 5.2 not installed"),
+    pytest.mark.skipif(
+        not tool_paths.BLENDER.is_file(),
+        reason=f"local Blender {tool_paths.BLENDER_SERIES} not installed",
+    ),
     pytest.mark.skipif(not (ADDON / "__init__.py").is_file(), reason="add-on not checked out"),
     pytest.mark.skipif(
         not (FIXTURES / "fixture_track_good.blend").is_file(), reason="fixtures not generated"
@@ -136,7 +140,7 @@ def full(tmp_path_factory: pytest.TempPathFactory) -> Run:
 
 def test_a_full_job_writes_every_file_and_a_manifest(full: Run) -> None:
     manifest = _manifest(full)
-    assert manifest.blender_version.startswith("5.2")
+    assert manifest.blender_version.startswith(tool_paths.BLENDER_SERIES)
     assert (manifest.addon_version, manifest.addon_commit) == ("1.12.0", "ffa905f")
     assert [result.file for result in manifest.exports] == [
         "course.kcl",
@@ -198,7 +202,9 @@ def test_an_export_that_finds_nothing_stops_the_job_with_the_add_ons_reason(
         ExportRequest("minimap", "map.brres"),
     )
     failure = _failure(run)
-    assert str(failure.blender_version).startswith("5.2"), "core judges the version (P6-T04)"
+    assert str(failure.blender_version).startswith(tool_paths.BLENDER_SERIES), (
+        "core judges the version (P6-T04)"
+    )
     assert replace(failure, blender_version=None) == BridgeFailure(
         "export",
         "The KCL export failed: No mesh objects matched.",

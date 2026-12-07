@@ -2558,9 +2558,12 @@
   made on Windows; the Linux wording of a wkclt Blender cannot start ("[Errno 2] …: 'wkclt'")
   is hand-made in the unit tests; `test_bridge_issues_blender.py` (all 4 cases, incl. wkclt
   left out of Blender's PATH) and its P6-T04b scene-check cases (image paths on Linux
-  included) passed with real Blender on Ubuntu CI at `1f909ac` (9 tests). Re-record on Linux
-  with `uv run python scripts/record_bridge_failures.py` (or in
-  P6-T06's compatibility job) and compare.
+  included) passed with real Blender on Ubuntu CI at `1f909ac` (9 tests). P6-T06 adds the
+  means to close it: `record-linux.yml` job `bridge` (runs on pushes that change the
+  workflow, or dispatch) re-records them with Linux Blender 5.2.2 and uploads the
+  `linux-bridge-recordings` artifact with `bridge-linux.diff`; the wkclt test now asserts
+  the Linux `[Errno 2]` wording on Ubuntu Integration. Still open until someone reviews that
+  artifact and decides which Linux files to commit (the agent, after the P6-T06 push).
 - **P5-T03e32 native desktop appearance.** Local readable light/dark/native/150%-font log
   screenshots and full-cap native Qt behavior tested offscreen on Windows; actual visible Mint
   desktop, native theme and OS-DPI rendering remain unverified. Ubuntu runtime CI is required

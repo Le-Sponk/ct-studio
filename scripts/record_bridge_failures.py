@@ -28,7 +28,7 @@ import os
 import shutil
 import sys
 import tempfile
-from collections.abc import Callable, Iterator, Mapping
+from collections.abc import Callable, Generator, Mapping
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -38,6 +38,7 @@ REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO / "scripts"))
 sys.path.insert(0, str(REPO / "src"))
 import tool_paths as tp
+from tool_catalogue import REQUIRED_BLENDER
 
 from ctstudio.core.bridge.addon import ADDON_COMMIT
 from ctstudio.core.bridge.job import ExportRequest, Job
@@ -46,7 +47,7 @@ from ctstudio.core.tools.blender import BlenderError
 
 FIXTURES = REPO / "tests" / "fixtures" / "generated"
 ADDON = REPO / "vendor" / "blender-mkw-utilities"
-RECORDED = "5.2.2"  # the pinned Blender (.tools/installed.json)
+RECORDED = REQUIRED_BLENDER.version  # the folder the recordings go to
 OUT = REPO / "tests" / "fakes" / "recordings" / "blender" / RECORDED
 KCL = ExportRequest("kcl", "course.kcl", "KCL", {"kclExportUnBeanCorner": "LOWER"})
 COURSE = ExportRequest("dae", "course.dae", "Course")
@@ -133,12 +134,18 @@ CASES = (
         checks={"no_material": ["course_patch"]},
     ),
 )
-CHECK_LISTS = ("unflagged", "far", "no_material", "images_missing", "images_unsaved")
-CHECK_LISTS += ("images_packed",)
+CHECK_LISTS = (
+    "unflagged",
+    "far",
+    "no_material",
+    "images_missing",
+    "images_unsaved",
+    "images_packed",
+)
 
 
 @contextmanager
-def _path_without_tools(hide: bool) -> Iterator[None]:
+def _path_without_tools(hide: bool) -> Generator[None]:
     """PATH without the folders holding a HIDDEN tool (Blender inherits it) while ``hide``."""
     saved = os.environ.get("PATH", "")
     if hide:
@@ -199,9 +206,10 @@ def _normalise(value: object, project: Path) -> object:
                 value = value.replace(form, name).replace(form[len(path.drive) :], name)
         return value
     if isinstance(value, list):
-        return [_normalise(item, project) for item in value]
+        return [_normalise(item, project) for item in cast("list[object]", value)]
     if isinstance(value, dict):
-        return {key: _normalise(item, project) for key, item in value.items()}
+        entries = cast("dict[str, object]", value)
+        return {key: _normalise(item, project) for key, item in entries.items()}
     if isinstance(value, float):
         return round(value, 1)
     return value
@@ -232,7 +240,21 @@ def _run(case: Case, root: Path) -> tuple[str, dict[str, object]]:
     return f"manifest-{case.name}", {**document, "images": []}
 
 
+def wrong_blender() -> str | None:
+    """Why this run would write another Blender's output under ``blender/<RECORDED>/``."""
+    if tp.BLENDER_TOOL == REQUIRED_BLENDER.name:
+        return None
+    return (
+        f"CTSTUDIO_BLENDER_TOOL chooses '{tp.BLENDER_TOOL}', but the recordings are for the "
+        f"required Blender {RECORDED} ('{REQUIRED_BLENDER.name}'): unset it and run again."
+    )
+
+
 def main() -> int:
+    wrong = wrong_blender()
+    if wrong is not None:
+        print(wrong, file=sys.stderr)
+        return 1
     if not (FIXTURES / "fixture_broken_unflagged.blend").is_file():
         print("Run scripts/fixtures/make_fixtures.py first.", file=sys.stderr)
         return 1

@@ -1,4 +1,5 @@
-"""P6-T01c: a bridge job launched from core (``run_job``) in real Blender 5.2, end to end.
+"""P6-T01c: a bridge job launched from core (``run_job``) in the chosen Blender
+(``tool_paths.BLENDER_SERIES``), end to end.
 
 The project folder has a non-ASCII name; Wiimm's tools and ABMatt are found the way the app
 finds them (``bridge_tool_dirs``), not passed in.
@@ -25,7 +26,10 @@ FIXTURES = REPO / "tests" / "fixtures" / "generated"
 pytestmark = [
     pytest.mark.integration,
     pytest.mark.timeout(600),
-    pytest.mark.skipif(not tool_paths.BLENDER.is_file(), reason="local Blender 5.2 not installed"),
+    pytest.mark.skipif(
+        not tool_paths.BLENDER.is_file(),
+        reason=f"local Blender {tool_paths.BLENDER_SERIES} not installed",
+    ),
     pytest.mark.skipif(not (ADDON / "__init__.py").is_file(), reason="add-on not checked out"),
     pytest.mark.skipif(
         not (FIXTURES / "fixture_track_good.blend").is_file(), reason="fixtures not generated"
@@ -54,7 +58,10 @@ def test_a_job_runs_end_to_end_and_returns_its_manifest(tmp_path: Path) -> None:
         ("kcl", "course.kcl", 5),
         ("obj", "collision.obj", 5),
     ]
-    assert manifest.blender_version.startswith("5.2") and manifest.addon_commit == "ffa905f"
+    assert (
+        manifest.blender_version.startswith(tool_paths.BLENDER_SERIES)
+        and manifest.addon_commit == "ffa905f"
+    )
     assert all(e.triangles > 0 for e in manifest.exports)
     assert (job.out_dir / "course.kcl").stat().st_size > 0
     assert (job.out_dir / "collision.obj").stat().st_size > 0

@@ -1,0 +1,88 @@
+name: Blender compatibility
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '41 4 * * 1' # Mondays, UTC
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/blender-compat.yml
+      - scripts/tool_catalogue.py
+      - scripts/ci_blender.py
+      - scripts/tool_paths.py
+      - tests/integration/expected_skips_blender_compat.toml
+
+permissions:
+  contents: read
+
+# P6-T06: the Blender bridge integration tests with the compatibility Blender (the oldest LTS
+# core supports; scripts/tool_catalogue.py COMPAT_BLENDER) on both OSes. Not a required check:
+# the required Blender (REQUIRED_BLENDER) runs in Integration. Any skip turns the job red.
+jobs:
+  compat:
+    name: Blender compatibility (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    env:
+      QT_QPA_PLATFORM: offscreen
+    steps:
+      - name: Check out code and add-on
+        uses: actions/checkout@v4
+        with:
+          submodules: true
+          persist-credentials: false
+      - name: Install Blender runtime libraries (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libegl1 libgl1 libopengl0 libfontconfig1 libxi6 libxxf86vm1 libxfixes3 \
+            libxrender1 libsm6 libxkbcommon0 libx11-6
+      - name: Install uv with lockfile cache
+        uses: astral-sh/setup-uv@v7
+        with:
+          version: '0.12.19'
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+      - name: Install pinned Python
+        run: uv python install 3.12
+      - name: Sync locked dependencies
+        run: uv sync --locked
+      - name: Choose the compatibility Blender
+        run: uv run python scripts/ci_blender.py compat
+      - name: Restore tool downloads
+        uses: actions/cache@v4
+        with:
+          path: .tools/_downloads
+          key: tools-compat-${{ runner.os }}-${{ hashFiles('scripts/tool_catalogue.py') }}
+      - name: Bootstrap Wiimms, ABMatt and the compatibility Blender
+        run: >-
+          uv run python scripts/bootstrap_tools.py --only wiimms-szs-tools --only abmatt
+          --only ${{ env.CTSTUDIO_BLENDER_TOOL }}
+      - name: Generate fixtures with that Blender
+        run: uv run python scripts/fixtures/make_fixtures.py
+      - name: Check the compatibility Blender is ready
+        run: uv run python scripts/ci_blender.py check --compat
+      - name: Run the Blender bridge integration tests
+        shell: bash
+        run: >-
+          uv run pytest -p no:cacheprovider -m integration tests/integration/test_*_blender.py -rs
+          --junitxml=tests/artifacts/blender-compat.xml
+      - name: Report every skip (none is expected)
+        if: always()
+        run: >-
+          uv run python scripts/ci_network.py tests/artifacts/blender-compat.xml
+          --expected tests/integration/expected_skips_blender_compat.toml
+          --os ${{ runner.os == 'Windows' && 'windows' || 'linux' }}
+      - name: Upload the JUnit report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: blender-compat-${{ matrix.os }}
+          path: tests/artifacts/blender-compat.xml
+          if-no-files-found: warn

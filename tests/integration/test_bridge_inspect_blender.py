@@ -1,4 +1,5 @@
-"""P6-T02a: an inspection job in real Blender 5.2 on the fixture track, launched from core.
+"""P6-T02a: an inspection job in the chosen Blender (``tool_paths.BLENDER_SERIES``) on the
+fixture track, launched from core.
 
 The fixture as generated, and a working copy the way users leave one: a hidden mesh, meshes
 with selection disabled (on the object, on a collection), meshes without a KCL flag in the
@@ -31,7 +32,10 @@ COURSE = ("course_road", "course_grass", "course_fence", "course_water")
 pytestmark = [
     pytest.mark.integration,
     pytest.mark.timeout(600),
-    pytest.mark.skipif(not tool_paths.BLENDER.is_file(), reason="local Blender 5.2 not installed"),
+    pytest.mark.skipif(
+        not tool_paths.BLENDER.is_file(),
+        reason=f"local Blender {tool_paths.BLENDER_SERIES} not installed",
+    ),
     pytest.mark.skipif(not (ADDON / "__init__.py").is_file(), reason="add-on not checked out"),
     pytest.mark.skipif(
         not (FIXTURES / "fixture_track_good.blend").is_file(), reason="fixtures not generated"
@@ -91,7 +95,10 @@ def _inspect(root: Path, prepare: str | None = None) -> Inspection:
 
 def test_the_fixture_is_inspected_in_well_under_five_seconds(tmp_path: Path) -> None:
     found = _inspect(tmp_path)
-    assert found.blender_version.startswith("5.2") and found.addon_commit == "ffa905f"
+    assert (
+        found.blender_version.startswith(tool_paths.BLENDER_SERIES)
+        and found.addon_commit == "ffa905f"
+    )
     assert found.seconds < 5
     assert (found.scene.meshes, found.scene.flagged) == (10, 5)
     assert found.scene.collections == (

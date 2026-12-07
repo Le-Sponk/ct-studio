@@ -1159,6 +1159,7 @@ by `uv run python scripts/bootstrap_tools.py` (idempotent; second run ≈0.35 s,
 |---|---|---|---|---|
 | Wiimms SZS Tools | 2.42a (r8989) | `szs-v2.42a-r8989-cygwin64.zip` | `ac54b828…c9e892` | banner `… v2.42a r8989 cygwin64 …`; `.exe` in `bin/`, bundled Cygwin DLLs; pinned 2026-11-30 with an Internet Archive copy as fallback |
 | Blender | 5.2.2 LTS | `blender-5.2.2-windows-x64.zip` | `3849d17a…79b535` | publisher checksum matched |
+| Blender (compat) | 4.5.14 LTS | `blender-4.5.14-windows-x64.zip` | `b9533d23…c8b9` | publisher checksum (`blender-4.5.14.sha256`) matched on download 2026-12-08; optional, `--only blender-4.5` (P6-T06) |
 | ABMatt | 1.3.2 | `abmatt_windows-10_x64-1.3.2.zip` | `7b4f74dc…54e2` | NSIS `install.exe` inside; expanded with 7-Zip, never run |
 | 7-Zip (dev-only helper) | 26.03 | `7zr.exe` + `7z2603-x64.exe` (github.com/ip7z/7zip) | GitHub asset digests | fetched only when a download names an NSIS installer |
 | RiiStudio (`rszst` + GUI) | Alpha 5.11.5 | `RiiStudio_Windows.zip` | `79f4f761…8a38` | optional, `--only riistudio` |

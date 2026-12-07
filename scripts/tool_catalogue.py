@@ -116,7 +116,7 @@ BLENDER = Tool(
     },
     executables=("blender",),
     verify=(("blender", "--version"), "Blender 5.2"),
-    notes="5.2 LTS. Use --blender 4.5 for the compatibility run (P0-T02 acceptance).",
+    notes="5.2 LTS, required on CI (REQUIRED_BLENDER); 4.5 runs weekly (COMPAT_BLENDER).",
 )
 
 BLENDER_LTS_4_5 = Tool(
@@ -131,10 +131,16 @@ BLENDER_LTS_4_5 = Tool(
             sha256="9ba871ff2ecd36526b77432745980b7e6664ecd0c7ca11c48849073dcfe06da3",
             strip_prefix="blender-4.5.14-linux-x64",
         ),
+        "windows-x86_64": Download(
+            url="https://download.blender.org/release/Blender4.5/blender-4.5.14-windows-x64.zip",
+            archive="blender-4.5.14-windows-x64.zip",
+            sha256="b9533d2397ac1984db4466fb23a7a4649391cca93f6e84209f9bcc60d071c8b9",
+            strip_prefix="blender-4.5.14-windows-x64",
+        ),
     },
     executables=("blender",),
     verify=(("blender", "--version"), "Blender 4.5"),
-    notes="Optional compatibility target; only installed with --only blender-4.5.",
+    notes="Weekly compatibility target (P6-T06); only installed with --only blender-4.5.",
 )
 
 BLENDER_LTS_4_2 = Tool(
@@ -259,13 +265,21 @@ WINDOWS_ONLY: dict[str, dict[str, str]] = {
     },
 }
 
+# P6-T06: the Blender the Integration jobs require, and the one the weekly compatibility job
+# runs (the oldest LTS core accepts: ``core.bridge.issues.OLDEST_BLENDER``; a unit test keeps
+# the two in step). Workflows name neither version: scripts/ci_blender.py reads them here.
+REQUIRED_BLENDER = BLENDER
+COMPAT_BLENDER = BLENDER_LTS_4_5
+
 TOOLS: tuple[Tool, ...] = (WIIMMS, BLENDER, ABMATT)
 OPTIONAL_TOOLS: tuple[Tool, ...] = (BLENDER_LTS_4_5, BLENDER_LTS_4_2, RIISTUDIO)
 ALL_TOOLS: dict[str, Tool] = {t.name: t for t in TOOLS + OPTIONAL_TOOLS}
 
 __all__ = [
     "ALL_TOOLS",
+    "COMPAT_BLENDER",
     "OPTIONAL_TOOLS",
+    "REQUIRED_BLENDER",
     "RIISTUDIO",
     "SEVEN_ZIP",
     "SEVEN_ZIP_REDUCED",

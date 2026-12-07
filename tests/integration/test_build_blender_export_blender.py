@@ -1,4 +1,5 @@
-"""P6-T03: the ``blender_export`` step in real Blender 5.2 on the fixture track.
+"""P6-T03: the ``blender_export`` step in the chosen Blender (``tool_paths.BLENDER_SERIES``)
+on the fixture track.
 
 A project whose source is a copy of the fixture ``.blend`` (with its textures) is exported by
 the build runner; two downstream steps read the exported KCL and course model (with its
@@ -38,7 +39,10 @@ STEPS = ("blender_export", "stage:kcl", "stage:course_model")
 pytestmark = [
     pytest.mark.integration,
     pytest.mark.timeout(900),
-    pytest.mark.skipif(not tool_paths.BLENDER.is_file(), reason="local Blender 5.2 not installed"),
+    pytest.mark.skipif(
+        not tool_paths.BLENDER.is_file(),
+        reason=f"local Blender {tool_paths.BLENDER_SERIES} not installed",
+    ),
     pytest.mark.skipif(not tool_paths.WKCLT.is_file(), reason="Wiimm's tools not installed"),
     pytest.mark.skipif(
         not (addon_dir() / "__init__.py").is_file(), reason="add-on not checked out"
@@ -67,10 +71,12 @@ def _build(root: Path, manifest: Manifest) -> BuildSummary:
     assert export is not None
     graph = BuildGraph(root, [export, _copy_step(root, "kcl"), _copy_step(root, "course_model")])
     tools = {
-        "blender": ToolLocation(tool_paths.BLENDER, "5.2", "dev", "direct"),
+        "blender": ToolLocation(tool_paths.BLENDER, tool_paths.BLENDER_SERIES, "dev", "direct"),
         "wkclt": ToolLocation(tool_paths.WKCLT, "2.42a", "dev", "direct"),
     }
-    request = BuildRequest(manifest, "test", tools, {"blender": "5.2", "wkclt": "2.42a"})
+    request = BuildRequest(
+        manifest, "test", tools, {"blender": tool_paths.BLENDER_SERIES, "wkclt": "2.42a"}
+    )
     summary = run_build(
         graph, BuildCache.load(root), request, lambda _e: None, cancel=CancelToken()
     )

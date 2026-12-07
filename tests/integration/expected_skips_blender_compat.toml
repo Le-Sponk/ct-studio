@@ -1,0 +1,4 @@
+# Skips the weekly Blender compatibility job allows (P6-T06, .github/workflows/blender-compat.yml).
+#
+# Same format as expected_skips.toml. Empty on purpose: every Blender bridge integration test
+# must run with the compatibility Blender on both OSes; a skip turns the job red.

@@ -9,6 +9,7 @@ on:
     paths:
       - .github/workflows/integration.yml
       - scripts/ci_network.py
+      - scripts/ci_blender.py
       - scripts/bootstrap_tools.py
       - scripts/tool_catalogue.py
       - tests/integration/expected_skips.toml
@@ -91,6 +92,10 @@ jobs:
         run: uv run python scripts/fixtures/make_fixtures.py
       - name: Generate S2 Blender outputs
         run: uv run python spikes/s2_blender.py
+      # P6-T06: the Blender tests skip without the required Blender (scripts/tool_catalogue.py
+      # REQUIRED_BLENDER), the add-on or the fixtures; here that is a red step naming it.
+      - name: Check the required Blender is ready
+        run: uv run python scripts/ci_blender.py check
       - name: Run integration and network tests
         run: >-
           uv run pytest -m "(integration or network) and not slow and not realdata" tests -rs

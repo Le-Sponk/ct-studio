@@ -210,7 +210,30 @@ or commit them.
   failure, no passes, or a listed skip that stopped happening is red, so the list cannot
   rot. Every skip reason goes to the log, the job summary and annotations. It uploads JUnit
   XML. `slow` tests (the hour-long rszst source build, Dolphin, benchmarks) stay manual.
-- `compat.yml` (weekly): Blender 4.5 LTS compatibility run of bridge tests.
+  Before the tests, `scripts/ci_blender.py check` (P6-T06) stops the job with one
+  `::error::` line per problem when the Blender tests would skip or test another Blender:
+  the Blender chosen by `CTSTUDIO_BLENDER_TOOL` (unset: `blender`) must be the catalogue's
+  `REQUIRED_BLENDER` (5.2 LTS), installed and reporting that version, with the add-on
+  checked out and the fixtures generated. A Blender that prints no version is reported with
+  its exit code and first error line. Workflows name no Blender version (a unit test checks).
+- `blender-compat.yml` (weekly, Mondays 04:41 UTC; manual; and pushes that change it, the
+  catalogue, `ci_blender.py`, `tool_paths.py` or its skip list; P6-T06):
+  both OSes run the Blender bridge integration tests (`tests/integration/test_*_blender.py`)
+  with the catalogue's `COMPAT_BLENDER` (4.5 LTS, the oldest Blender core accepts:
+  `core.bridge.issues.OLDEST_BLENDER`, kept in step by `tests/unit/test_ci_blender.py`).
+  `ci_blender.py compat` sets `CTSTUDIO_BLENDER_TOOL` for the later steps, which install only
+  Wiimm's tools, ABMatt and that Blender, generate the fixtures with it and check it
+  (`check --compat`); `tool_paths.BLENDER` and `BLENDER_SERIES` follow the choice. No skip
+  is allowed (`tests/integration/expected_skips_blender_compat.toml` is empty). Not a
+  required check: a red run there means "4.5 users are affected", not "main is broken".
+- `record-linux.yml` job `bridge` (manual, and pushes that change it; P6-T06): records the
+  bridge failure recordings again with Linux Blender 5.2.2
+  (`scripts/record_bridge_failures.py`, in place on the runner) and uploads them with
+  `bridge-linux.diff` (their difference to the committed, Windows-made files) as the
+  `linux-bridge-recordings` artifact (`linux-bridge-recordings-incomplete` when the job
+  failed, so a partial set is never taken for the recording). It never pushes; a person
+  compares. The recorder refuses to run with any Blender but `REQUIRED_BLENDER`, whose
+  version names the recordings folder.
 - `release.yml` (tags): packaging + packaged smoke tests (P12).
 Windows CI is how Windows is validated continuously — the human only does Windows spot checks at HC2
 and HC4.
