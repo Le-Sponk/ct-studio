@@ -122,7 +122,8 @@ def test_an_abmatt_conversion_reads_as_abmatt_itself_reads_it(dae: Path, tmp_pat
     # ABMatt shares vertices differently per platform (392 on Windows, 332 on Linux with
     # 1.3.2), so only the bounds any triangle list obeys are pinned here.
     assert 3 <= mdl0.facepoints <= 3 * mdl0.triangles
-    sizes = [(t.name, t.width, t.height, t.format, t.mipmaps) for t in info.textures]
+    # ABMatt 1.3.2 orders the textures differently on Linux; the reader keeps the file's order.
+    sizes = sorted((t.name, t.width, t.height, t.format, t.mipmaps) for t in info.textures)
     assert sizes == [
         ("fence", 32, 64, "CMPR", 2),
         ("grass", 64, 64, "CMPR", 3),
