@@ -3,10 +3,11 @@
 > The agent updates this file at the end of every session. The human reads it to see progress
 > and to answer "Needs human" items. Keep entries short; link to files/commits for detail.
 
-**Current phase:** 5 — GUI dashboard (P5 gate passed, tag `phase-05-done`; HC1 pending)
-**Next task:** P5-HC1 — Human checkpoint 1 (owner); agent: P6-T07
+**Current phase:** 6 — Blender bridge (P6 gate passed, tag `phase-06-done`; HC1 pending;
+P6-T07 awaits the owner's decision)
+**Next task:** P5-HC1 — Human checkpoint 1 (owner); agent: P7-T01
 **Name:** CT Studio · package/CLI `ctstudio` · project data `.ctstudio/` (ADR-015)
-**Last green commit:** `f424258` (Check, Integration, Blender compatibility and Record, Windows + Ubuntu)
+**Last green commit:** `def955b` (Check, Integration and Blender compatibility, Windows + Ubuntu)
 
 ## In progress
 - P5-HC1 — Human checkpoint 1 (owner, on the Mint host): see "Needs human — BLOCKING".
@@ -20,6 +21,14 @@
   `wszst diff` lists every file as different without it).
 
 ## Done (newest first)
+- 2026-12-13 P6-GATE Phase 6 review passed (`def955b`; report `docs/reviews/PHASE_06_REVIEW.md`,
+  tag `phase-06-done`). Fresh reviewer: 1 Must (unreviewed collection names, wrong hint, the
+  promised review prompt missing), 6 Should, all fixed: `BLENDER_COLLECTION_MISSING`, the
+  review opens after a .blend is chosen, Copy details, clearer notes, object-stage errors,
+  docs and import contract, Integration paths followed recursively. Rechecks: NEEDS_REVISION
+  (review opening while the window closed), fixed; APPROVE. 46 mutants caught. CI: Check
+  Windows 151051593095 / Ubuntu 151051593358 (6,538/15 each); Integration 151051592952
+  (160/21) / 151051593243 (164/17); Blender compatibility 151051593029 / 151051593363 (32/0).
 - 2026-12-08 P6-T06 Cross-platform integration (`f424258`): Blender versions in one place
   (tool_catalogue REQUIRED_BLENDER 5.2.2, COMPAT_BLENDER 4.5.14), `ci_blender.py check`
   stops a job with a clear reason before the tests, weekly `blender-compat.yml` on both OSes

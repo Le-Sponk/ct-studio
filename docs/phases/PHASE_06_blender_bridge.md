@@ -225,7 +225,7 @@ lighter design B "ask CT Studio to export", recommendation B) and the STATUS "Ne
 non-blocking" item added; implementation awaits the owner's decision, so the task stays open.
 Approving splits it into parts (see the proposal's decision table); rejecting closes it.
 
-### [ ] P6-GATE — Phase review
+### [x] P6-GATE — Phase review (commit def955b)
 Review revision (docs/reviews/PHASE_06_BRIEF.md): T02's promise is kept by `gui/mapping_prompt.py`.
 Choosing a `.blend` (new-project wizard, Project details) while the mapping was never reviewed
 opens Project → Blender collections… once the window is free; exports with the default names

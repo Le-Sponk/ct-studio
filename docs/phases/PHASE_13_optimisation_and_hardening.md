@@ -159,6 +159,11 @@ bar; Save in Project → Blender collections… while Blender is asked, `p6-t02c
 give disabled text and indicators enough contrast in the dark palette. The Blender source card
 has no primary action: make the button most users want next (Export now, or Review mapping…
 while the mapping was never reviewed) the default-looking one.
+Closing flags left set when a stop raises (P6-GATE recheck): `MainWindow.closeEvent` sets
+`export_on_save.closing(True)` and `mapping_prompt.closing(True)` and undoes them only when
+the welcome or services stop returns False; if a stop raises instead, both stay set and the
+window stays open with saves no longer exported. Wrap the stops, clear both flags, re-raise.
+
 ### [ ] P13-T07 — Security review
 Subprocess argument handling, manifest path traversal, hook script execution consent, download
 verification, no secrets in logs/diagnostics.
