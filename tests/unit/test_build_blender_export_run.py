@@ -160,9 +160,12 @@ def test_a_missing_add_on_is_named(tmp_path: Path, fake: ExportingBlender) -> No
     node = _step(root, manifest)
     shutil.rmtree(tmp_path / "addon")
     issue = _failed(node, root, manifest).issue
-    assert issue.code == "EXPORT_NO_ADDON"
+    assert (issue.code, issue.file) == ("EXPORT_NO_ADDON", tmp_path / "addon")
     assert issue.message == "The Blender add-on that comes with CT Studio is missing."
-    assert issue.hint is not None and "git submodule update --init" in issue.hint
+    assert issue.hint == (
+        "Installed copies of CT Studio do not bundle it yet; use a source checkout and run "
+        "`git submodule update --init`."
+    )  # the mapping review's words too (core/bridge/addon.require_addon)
     assert fake.calls == []
 
 
@@ -275,7 +278,8 @@ def test_a_part_without_a_collection_is_not_exported(
     )
     assert issue.message == f"The {name} is made in Blender but has no collection chosen."
     assert issue.hint == (
-        "Choose its collection in Project → Blender collections, or set the part to manual mode."
+        "Choose its collection in Project → Blender collections… (Review mapping… on the "
+        "Blender source card), or set the part to manual mode."
     )
     assert fake.calls == []
 

@@ -20,7 +20,13 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 
-from ctstudio.core.bridge.files import ERROR_NAME, INSPECTION_NAME, MANIFEST_NAME, BridgeFileError
+from ctstudio.core.bridge.files import (
+    BRIDGE_FAILED,
+    ERROR_NAME,
+    INSPECTION_NAME,
+    MANIFEST_NAME,
+    BridgeFileError,
+)
 from ctstudio.core.bridge.inspection import Inspection, read_inspection
 from ctstudio.core.bridge.job import Job, write_job
 from ctstudio.core.bridge.result import (
@@ -37,7 +43,6 @@ from ctstudio.core.tools.process import CancelToken, LineCallback
 from ctstudio.core.tools.registry import TOOL_BY_ID
 
 RUN_JOB = Path(__file__).resolve().parents[2] / "blender_bridge" / "run_job.py"
-BRIDGE_FAILED = 3  # run_job.py wrote error.json (blender_bridge/runner.py)
 PATH_TOOLS = ("wszst", "abmatt")  # the add-on starts these, and their neighbours, by name
 _RESULT_HINT = "Try again. If it happens again, use Copy details and report it."
 # What the user can do depends on where the run stopped; job, blend and preview problems are

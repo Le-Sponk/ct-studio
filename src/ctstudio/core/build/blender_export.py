@@ -39,9 +39,9 @@ from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from pathlib import Path
 
-from ctstudio.core.bridge.addon import ADDON_COMMIT, addon_dir
+from ctstudio.core.bridge.addon import ADDON_COMMIT, AddonMissing, addon_dir, require_addon
 from ctstudio.core.bridge.files import BRIDGE_VERSION, MANIFEST_NAME, BridgeFileError
-from ctstudio.core.bridge.issues import failure_issues, run_issues
+from ctstudio.core.bridge.issues import CHOOSE_COLLECTIONS, failure_issues, run_issues
 from ctstudio.core.bridge.job import ExportRequest, Job
 from ctstudio.core.bridge.result import ExportManifest, ExportResult, read_manifest
 from ctstudio.core.bridge.run import BridgeRunError, run_job
@@ -157,11 +157,13 @@ def blender_export_step(
     tools = ("blender", *dict.fromkeys(_TOOLS[r.kind] for r in requests if r.kind in _TOOLS))
     folder = addon if addon is not None else addon_dir()
 
+    reviewed = manifest.blender.collections.reviewed  # else the names are the defaults
+
     def run(ctx: BuildContext) -> NodeResult:
         source = _source(root, text)
         _check_collections(requests)
         job = Job(source, out, folder, ADDON_COMMIT, requests, preview)
-        return NodeResult(_export(ctx, job, tools[1:]))
+        return NodeResult(_export(ctx, job, tools[1:], reviewed))
 
     params = {
         "exports": [_request_params(request) for request in requests],
@@ -233,25 +235,23 @@ def _check_collections(requests: tuple[ExportRequest, ...]) -> None:
                     part,
                     "EXPORT_NO_COLLECTION",
                     f"The {name} is made in Blender but has no collection chosen.",
-                    "Choose its collection in Project → Blender collections, or set the part "
-                    "to manual mode.",
+                    f"Choose its collection in {CHOOSE_COLLECTIONS}, or set the part to manual "
+                    "mode.",
                     STEP_ID,
                 )
             )
 
 
-def _export(ctx: BuildContext, job: Job, helpers: tuple[str, ...]) -> tuple[Issue, ...]:
+def _export(
+    ctx: BuildContext, job: Job, helpers: tuple[str, ...], reviewed: bool
+) -> tuple[Issue, ...]:
     """Run ``job`` (its ``out_dir`` is the exports folder) into a new folder, then swap it in.
 
-    Returns the run's warnings."""
-    if not (job.addon_dir / "__init__.py").is_file():
-        raise _failed(
-            "EXPORT_NO_ADDON",
-            "The Blender add-on that comes with CT Studio is missing.",
-            "Installed copies of CT Studio do not bundle it yet; use a source checkout and run "
-            "`git submodule update --init`.",
-            job.addon_dir,
-        )
+    Returns the run's warnings; ``reviewed``: whether the collection names were chosen."""
+    try:
+        require_addon(job.addon_dir)
+    except AddonMissing as exc:
+        raise _failed("EXPORT_NO_ADDON", exc.user_message, exc.hint or "", job.addon_dir) from exc
     blender = ctx.tools.get("blender")
     if blender is None:
         raise ToolNotFound("Blender", hint=_BLENDER_HINT)
@@ -261,7 +261,7 @@ def _export(ctx: BuildContext, job: Job, helpers: tuple[str, ...]) -> tuple[Issu
     except OSError as exc:
         raise _write_failed(exc) from exc
     try:
-        made = _run(ctx, replace(job, out_dir=staged), blender.path, folders)
+        made = _run(ctx, replace(job, out_dir=staged), blender.path, folders, reviewed)
         found = run_issues(made, parts=PART_OF, source=STEP_ID)
         _check_textures(made, found)
         _check_scene(found)
@@ -276,14 +276,18 @@ def _export(ctx: BuildContext, job: Job, helpers: tuple[str, ...]) -> tuple[Issu
     return found
 
 
-def _run(ctx: BuildContext, job: Job, blender: Path, folders: tuple[Path, ...]) -> ExportManifest:
+def _run(
+    ctx: BuildContext, job: Job, blender: Path, folders: tuple[Path, ...], reviewed: bool
+) -> ExportManifest:
     """The manifest of ``job`` run in Blender; StepFailed with its Issue when Blender failed."""
     log = ctx.root / LOG_FILE
     log.parent.mkdir(parents=True, exist_ok=True)
     try:
         return run_job(job, executable=blender, tool_dirs=folders, cancel=ctx.cancel, log_path=log)
     except (BridgeRunError, BlenderError) as exc:
-        issue, also = failure_issues(exc, parts=PART_OF, source=STEP_ID, blend=job.blend)
+        issue, also = failure_issues(
+            exc, parts=PART_OF, source=STEP_ID, blend=job.blend, reviewed=reviewed
+        )
         raise StepFailed(issue, also=also, details=exc.details or exc.user_message) from exc
 
 

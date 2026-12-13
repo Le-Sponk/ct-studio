@@ -69,6 +69,8 @@ def test_the_compatibility_job_is_weekly_and_separate() -> None:
             "scripts/ci_blender.py",
             "scripts/tool_paths.py",
             COMPAT_SKIPS,
+            "src/ctstudio/blender_bridge/**",  # P6-GATE: the code that runs inside Blender
+            "src/ctstudio/core/bridge/**",
         ],
     }
     assert workflow["permissions"] == {"contents": "read"}

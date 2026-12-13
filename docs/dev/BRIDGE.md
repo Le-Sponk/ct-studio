@@ -186,7 +186,10 @@ The Blender side (`blender_scene.py`):
   checks it on Linux CI).
 
 Exit code 0 with the manifest (or `inspection.json`); 3 with `error.json`; 2 when the script
-was not given exactly one path to a file named `job.json` (nothing written). Any other exit
+was not given exactly one path to a file named `job.json` (nothing written). Both codes are
+`core/bridge/files.py`'s `BRIDGE_FAILED` and `USAGE`, which the runner and `run.py` share, as
+they share `job.KIND_LABELS`, the export names in the bridge's sentences ("The KCL export
+failed: …"). Any other exit
 (Blender could not open the `.blend`, the script crashed before writing) leaves no result
 file, which is why writing a job deletes every result file first.
 
@@ -284,7 +287,9 @@ project's `.blend` with the configured Blender into `.ctstudio/inspect/`, sugges
 with the user's `collection_synonyms`, and saves the chosen collections into
 `[blender.collections]` through `persist_snapshot` (empty name: none). The bundled add-on is
 `core/bridge/addon.py`: `addon_dir()` (the `vendor/blender-mkw-utilities` submodule in a
-checkout) and `ADDON_COMMIT`, the submodule pin copied into every job (a unit test checks it).
+checkout) and `ADDON_COMMIT`, the submodule pin copied into every job (a unit test checks it);
+`require_addon(folder)` refuses a folder without the add-on with one sentence for both the
+review and the export step ("The Blender add-on that comes with CT Studio is missing.").
 
 The review dialog (`gui/views/mapping_dialog.py`, P6-T02c2; Project → Blender collections…)
 runs both on its joined worker, one at a time. It preselects the saved mapping, else the
@@ -292,7 +297,18 @@ suggestion, and shows `mapping.review(scene, chosen)` for the current choice: th
 as `suggest` about each chosen collection and their overlaps, plus `MAPPING_GONE` (a saved
 name the `.blend` no longer has), `MAPPING_EMPTY` (a collection without meshes) and a note per
 part without a collection. Cancel or closing while Blender inspects cancels the run's
-`CancelToken`; the dialog closes after the worker has joined.
+`CancelToken`; the dialog closes after the worker has joined. When the inspection fails, a
+"Copy details" button (`views/copy_details.py`) copies the problem with Blender's output and,
+when Blender ran, the path of `.ctstudio/inspect/blender.log` (`inspection_log(root)`).
+
+Until the mapping is reviewed (saved once in this dialog), exports use the default collection
+names and are not refused. After the user chooses a `.blend` (the new-project wizard, or
+Project details saving another one) and the project needs a review (`mapping_prompt.
+needs_review`: writable, a `.blend`, a part made in Blender, never reviewed), the window opens
+this dialog by itself as soon as it may (`gui/mapping_prompt.py`: after the project's first
+status check; dropped when another project or `.blend` is shown). Opening a project does not:
+a project made with `ctstudio new --blend` is asked only when the export names a missing
+collection (`BLENDER_COLLECTION_MISSING`, below).
 
 ## Launching a job from core (`core/bridge/run.py`)
 
@@ -338,8 +354,8 @@ the exports, in dashboard order, with the collections from `[blender.collections
 An empty `course` or `kcl` collection name means "not chosen" (as everywhere in the
 manifest): the request is planned with collection null and the run fails with
 `EXPORT_NO_COLLECTION` ("The course model is made in Blender but has no collection
-chosen.", hint: choose it in Project → Blender collections or set the part to manual
-mode) instead of exporting the whole scene.
+chosen.", hint: choose it in Project → Blender collections… (Review mapping… on the Blender
+source card), or set the part to manual mode) instead of exporting the whole scene.
 
 The preview mesh is asked for when the course model is exported. **A step that uses a
 part's export must declare every file of `export_files(root, part)` as inputs**: the main
@@ -386,9 +402,10 @@ that still fails puts the old folder back (`EXPORT_WRITE_FAILED`). Blender's out
 build log gets one line per export ("Exported course.kcl: 5 objects, 292 triangles."). A
 failed Blender run fails the step with a `BLENDER_*` Issue and a finished one reports the
 add-on's warnings (next section); a cancel or timeout passes through as itself.
-`plan_build` does not use the step yet: it joins the build with the parts
-that read its files (P7-T05 course model, P8-T02 collision, P8-T03/P7-T09 minimap and
-skybox), each giving the same step through `from_manifest`.
+`plan_build` uses the step only when asked for it alone (`only="blender_export"`: Export now
+and export on save); it joins the full build with the parts that read its files (P7-T05
+course model, P8-T02 collision, P8-T03/P7-T09 minimap and skybox), each giving the same step
+through `from_manifest`.
 
 Known gaps (P13-T04): files of linked libraries (`bpy.data.libraries`) and the frames of
 UDIM or image-sequence textures are not in the cache key (only the path
@@ -397,7 +414,7 @@ export again; build with `--force` (or change the `.blend`) after editing them.
 
 ## Problems as Issues (`core/bridge/issues.py`, P6-T04)
 
-`failure_issues(error, parts=, source=, blend=)` turns a run that stopped (`BridgeRunError`,
+`failure_issues(error, parts=, source=, blend=, reviewed=)` turns a run that stopped (`BridgeRunError`,
 or the adapter's `BlenderError` when Blender left no result file) into the step's main Issue
 and the others reported with it; `run_issues(manifest, parts=, source=)` gives a finished
 run's warnings. `parts` maps an export's file to its track part (the Issue's component, so
@@ -412,10 +429,11 @@ the exports folder not swapped in) still reports them. Hints in a build say "bui
 |---|---|---|---|
 | `BLENDER_TOOL_MISSING` | error | a KCL export failed with "[WinError 2] …" naming no file (Windows names none when it cannot start a program; a "[WinError 2] …: 'C:\…\course.kcl1733.obj'" about a missing temporary or input file is `BLENDER_EXPORT_FAILED`) or "[Errno 2] <text in the system's language>: '…/wkclt'" (Linux), or a minimap export with "ABMatt was not found" (`error.json` text; the add-on starts `wkclt`/`abmatt` by name) | the add-on looks for a program named `wkclt`/`abmatt` in the folder set on the Tools page; check it is there (`plan_build` already stops when the tool is not set at all) |
 | `BLENDER_NO_MATERIAL` | error | the minimap export refused meshes without a material (the add-on's report "… Missing on: a, b", names shown; "..." after five) | give each a material |
-| `BLENDER_EXPORT_FAILED` | error | any other export failure, in the bridge's own sentence ("The KCL export failed: the .blend has no collection named 'Collision'.") | fix what it names |
+| `BLENDER_COLLECTION_MISSING` | error | an export stopped on the runner's "the .blend has no collection named 'X'" or "the collection 'X' has no visible meshes" (`blender_scene._select`; recording `error-collection-missing.json`): "The collision export needs the collection 'Collision', which the .blend does not have." / "The collection 'X' of the course model has no mesh an export can use: …"; when the mapping was never reviewed (`reviewed=False`, from `[blender.collections] reviewed`) it adds "CT Studio used the default collection names because the mapping was never reviewed." | choose the right collection in Project → Blender collections… (Review mapping… on the Blender source card), then build again (`issues.CHOOSE_COLLECTIONS`, pinned against the window's texts by `tests/gui/test_mapping_prompt.py`) |
+| `BLENDER_EXPORT_FAILED` | error | any other export failure, in the bridge's own sentence ("The KCL export failed: wkclt reported an error.") | fix what it names |
 | `BLENDER_ADDON_FAILED` | error | `stage` `addon`: the add-on could not be loaded | complete the add-on folder; Blender 4.5 or newer |
 | `BLENDER_RUN_FAILED` | error | everything else: the `.blend` would not open (the adapter's exit 1 "could not open"; the Issue names the `.blend`), the adapter refusing the `.blend` before starting Blender (no exit code: "course.blend1 is not a .blend file", "… not found"; the adapter's sentence is kept and the Issue names the `.blend`), a crash, a missing or damaged result file, a `job`/`blend`/`preview` stage | choose the `.blend` in Project details; open it in Blender or use its `.blend1`; build again |
-| `BLENDER_VERSION_UNSUPPORTED` | error when the run stopped, warning when it finished | Blender older than 4.5 or 6.0 and newer (`error.json` or the manifest's `blender_version`). On a stopped run it is the main error with the failure reported with it, except when the failure has a cause no version explains (`BLENDER_TOOL_MISSING`, `BLENDER_NO_MATERIAL`): then that stays the main error and the version comes with it | install Blender 5.2 LTS |
+| `BLENDER_VERSION_UNSUPPORTED` | error when the run stopped, warning when it finished | Blender older than 4.5 or 6.0 and newer (`error.json` or the manifest's `blender_version`). On a stopped run it is the main error with the failure reported with it, except when the failure has a cause no version explains (`BLENDER_TOOL_MISSING`, `BLENDER_NO_MATERIAL`, `BLENDER_COLLECTION_MISSING`): then that stays the main error and the version comes with it | install Blender 5.2 LTS |
 | `BLENDER_ADDON_WARNING` | warning | each non-blank `WARNING` report of a finished export (`exports[].warnings`) and each run warning, except the KCL export's "N object(s) skipped - no KCL flag in name", which counts every mesh outside the exported collection too (`BLENDER_KCL_UNFLAGGED` names the collection's own) | check what it names if the result looks wrong |
 
 Recorded real outputs for the tests are in `tests/fakes/recordings/blender/5.2.2/`
@@ -464,7 +482,9 @@ tool, so no version matches by accident).
   into a red step that names it, instead of skipped Blender tests.
 - Blender compatibility (`blender-compat.yml`, weekly, both OSes): the six
   `tests/integration/test_*_blender.py` files with 4.5 LTS, on fixtures generated by that
-  Blender; no skip allowed. Measured locally on Windows with 4.5.14: 30 passed.
+  Blender; no skip allowed. Measured locally on Windows with 4.5.14: 30 passed
+  before P6-GATE added `test_a_collection_the_blend_lacks_says_where_to_choose_one` (2 cases),
+  so 32 are expected.
 - Linux recordings (`record-linux.yml`, job `bridge`): `record_bridge_failures.py` with Linux
   Blender 5.2.2; the artifact `linux-bridge-recordings` holds the files and their difference
   to the committed Windows-made ones (`bridge-linux.diff`) for a person to compare (named

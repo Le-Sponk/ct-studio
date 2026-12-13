@@ -13,8 +13,9 @@ from dataclasses import replace
 from pathlib import Path
 
 import pytest
-from bridge_issue_recordings import BLEND, RECORDED, SOURCE, issues_of, recorded, stopped
+from bridge_issue_recordings import BLEND, PARTS, RECORDED, SOURCE, issues_of, recorded, stopped
 
+from ctstudio.core.bridge.issues import failure_issues
 from ctstudio.core.bridge.result import BridgeFailure, Stage
 from ctstudio.core.bridge.run import BridgeRunError
 from ctstudio.core.tools.blender import BlenderError
@@ -146,15 +147,65 @@ def test_meshes_without_a_material_are_named_as_far_as_the_add_on_names_them(
     assert issue.message == start + end + named
 
 
-def test_any_other_export_failure_keeps_the_bridges_own_sentence() -> None:
+_COLLECTION_HINT = (
+    "Choose the right collection in Project → Blender collections… (Review mapping… on the "
+    "Blender source card), then build again."
+)
+_DEFAULTS = " CT Studio used the default collection names because the mapping was never reviewed."
+_NEEDS = "The collision export needs the collection 'Collision', which the .blend does not have."
+
+
+def test_a_missing_collection_says_where_to_choose_one() -> None:
+    """P6-GATE M1: the cure is choosing a collection in CT Studio, not editing the .blend."""
     failure = recorded("collection-missing")
+    assert (
+        failure.message == "The KCL export failed: the .blend has no collection named 'Collision'."
+    )
+    assert only(stopped(failure)) == Issue(
+        "error", "kcl", "BLENDER_COLLECTION_MISSING", _NEEDS, _COLLECTION_HINT, SOURCE
+    )
+
+
+def test_an_unreviewed_mapping_says_the_names_were_the_defaults() -> None:
+    error = stopped(recorded("collection-missing"))
+    try:
+        issue, also = failure_issues(error, parts=PARTS, source=SOURCE, blend=BLEND, reviewed=False)
+    except Exception as exc:  # a crash of the mapping is a failed assertion
+        raise AssertionError(f"the mapping raised {exc!r}") from exc
+    assert (issue.code, issue.message, issue.hint, also) == (
+        "BLENDER_COLLECTION_MISSING",
+        _NEEDS + _DEFAULTS,
+        _COLLECTION_HINT,
+        (),
+    )
+
+
+def test_a_collection_without_visible_meshes_says_where_to_choose_another() -> None:
+    message = "The Collada export failed: the collection 'Course' has no visible meshes."
+    failure = replace(recorded("collection-missing"), message=message, file="course.dae")
     assert only(stopped(failure)) == Issue(
         "error",
-        "kcl",
-        "BLENDER_EXPORT_FAILED",
-        "The KCL export failed: the .blend has no collection named 'Collision'.",
-        _EXPORT_HINT,
+        "course_model",
+        "BLENDER_COLLECTION_MISSING",
+        "The collection 'Course' of the course model has no mesh an export can use: hidden "
+        "meshes and meshes only in excluded collections do not count.",
+        _COLLECTION_HINT,
         SOURCE,
+    )
+
+
+def test_a_collection_name_with_an_apostrophe_is_named_whole() -> None:
+    message = """The KCL export failed: the .blend has no collection named "Bob's road"."""
+    issue = only(stopped(replace(recorded("collection-missing"), message=message)))
+    assert issue.code == "BLENDER_COLLECTION_MISSING"
+    assert issue.message.startswith("The collision export needs the collection 'Bob's road',")
+
+
+def test_any_other_export_failure_keeps_the_bridges_own_sentence() -> None:
+    message = "The KCL export failed: wkclt reported an error about 'Collision'."
+    failure = replace(recorded("collection-missing"), message=message)
+    assert only(stopped(failure)) == Issue(
+        "error", "kcl", "BLENDER_EXPORT_FAILED", message, _EXPORT_HINT, SOURCE
     )
 
 

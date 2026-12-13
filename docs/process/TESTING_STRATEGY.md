@@ -196,7 +196,9 @@ or commit them.
   only. Generated GUI screenshots stay local and are not uploaded. Linux installs Qt runtime
   libraries plus DejaVu fonts.
 - `integration.yml` (nightly UTC, manual, and pushes that change the workflow, reporter,
-  bootstrap catalogue or skip list; P2-T08a): both OSes bootstrap the real tools with
+  bootstrap catalogue, skip list or code the real-tool tests import — every module an
+  integration test file imports is in the push paths, `tests/unit/test_ci_workflows.py`
+  checks it (P6-GATE); P2-T08a): both OSes bootstrap the real tools with
   `scripts/bootstrap_tools.py` (downloads cached by the catalogue's hash; Windows also the
   RiiStudio release), generate fixtures and S2 outputs, install Wine on Linux
   (`CTSTUDIO_RSZST_WINE=1` runs the Wine rszst route), then run
@@ -217,7 +219,8 @@ or commit them.
   checked out and the fixtures generated. A Blender that prints no version is reported with
   its exit code and first error line. Workflows name no Blender version (a unit test checks).
 - `blender-compat.yml` (weekly, Mondays 04:41 UTC; manual; and pushes that change it, the
-  catalogue, `ci_blender.py`, `tool_paths.py` or its skip list; P6-T06):
+  catalogue, `ci_blender.py`, `tool_paths.py`, its skip list, `blender_bridge/` or
+  `core/bridge/`; P6-T06, P6-GATE):
   both OSes run the Blender bridge integration tests (`tests/integration/test_*_blender.py`)
   with the catalogue's `COMPAT_BLENDER` (4.5 LTS, the oldest Blender core accepts:
   `core.bridge.issues.OLDEST_BLENDER`, kept in step by `tests/unit/test_ci_blender.py`).

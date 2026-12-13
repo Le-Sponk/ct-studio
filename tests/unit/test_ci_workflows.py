@@ -2,12 +2,16 @@
 
 from __future__ import annotations
 
+import ast
+from fnmatch import fnmatchcase
+from functools import cache
 from pathlib import Path
 from typing import Any
 
 import yaml  # Dev dependency via xenon, present in the locked environment.
 
-WORKFLOWS = Path(__file__).resolve().parents[2] / ".github" / "workflows"
+REPO = Path(__file__).resolve().parents[2]
+WORKFLOWS = REPO / ".github" / "workflows"
 
 
 def _workflow(name: str) -> dict[str, Any]:
@@ -139,3 +143,75 @@ def test_linux_recording_job_records_and_uploads_only_linux_recordings() -> None
     assert len(uploads) == 1
     assert uploads[0]["with"]["path"] == "tests/fakes/recordings/**/linux-*.json"
     assert uploads[0]["with"]["if-no-files-found"] == "error"
+
+
+@cache
+def _imported(source: Path) -> frozenset[str]:
+    """The modules a file imports by name (``from a.b import c``: ``a.b`` and ``a.b.c``)."""
+    found: set[str] = set()
+    for node in ast.walk(ast.parse(source.read_text(encoding="utf-8"))):
+        if isinstance(node, ast.Import):
+            found |= {alias.name for alias in node.names}
+        elif isinstance(node, ast.ImportFrom):
+            assert node.module and not node.level, f"{source}: relative imports are not followed"
+            found |= {node.module, *(f"{node.module}.{a.name}" for a in node.names)}
+    return frozenset(found)
+
+
+@cache
+def _source_file(module: str) -> str | None:
+    """The repository file of a CT Studio module, a script or an integration helper, if any."""
+    parts = module.split(".")
+    for candidate in (
+        REPO / "src" / Path(*parts).with_suffix(".py"),
+        REPO / "src" / Path(*parts) / "__init__.py",
+        REPO / "scripts" / f"{module}.py",
+        REPO / "tests" / "integration" / f"{module}.py",  # beside the tests, on their path
+    ):
+        if candidate.is_file():
+            return candidate.relative_to(REPO).as_posix()
+    return None
+
+
+def _files_run(module: str) -> set[str]:
+    """``module``'s file and each enclosing package's ``__init__.py``, which runs first."""
+    parts = module.split(".")
+    files = {_source_file(".".join(parts[:end])) for end in range(1, len(parts) + 1)}
+    return {file for file in files if file is not None}
+
+
+def _reached(test: Path) -> set[str]:
+    """Every repository file that importing ``test`` runs: its imports, and theirs in turn."""
+    reached: set[str] = set()
+    todo = [test]
+    while todo:
+        for module in _imported(todo.pop()):
+            for file in _files_run(module) - reached:
+                reached.add(file)
+                todo.append(REPO / file)
+    return reached
+
+
+def test_a_change_to_what_an_integration_test_imports_runs_them() -> None:
+    """P6-GATE S5: each module a real-tool test imports, directly or through other modules, is
+    in the push paths (``**`` and ``*`` match across folders as GitHub's globs do for these
+    patterns)."""
+    watched = _workflow("integration.yml")["on"]["push"]["paths"]
+    unwatched: dict[str, list[str]] = {}
+    for test in sorted((REPO / "tests" / "integration").glob("*.py")):
+        for file in sorted(_reached(test)):
+            if not any(fnmatchcase(file, glob) for glob in watched):
+                unwatched.setdefault(file, []).append(test.name)
+    assert unwatched == {}
+    assert "src/ctstudio/gui/mapping_service.py" in watched  # the mapping review's service
+
+
+def test_imports_are_followed_through_modules_and_packages() -> None:
+    """P6-GATE O3: the mapping service's own imports, and the packages a module sits in."""
+    reached = _reached(REPO / "tests" / "integration" / "test_mapping_service_blender.py")
+    assert {
+        "src/ctstudio/gui/mapping_service.py",  # imported by the test
+        "src/ctstudio/gui/project_details.py",  # imported by the mapping service
+        "src/ctstudio/core/__init__.py",  # the package of every core module
+        "src/ctstudio/__init__.py",
+    } <= reached

@@ -153,6 +153,12 @@ has no test for a first line with trailing spaces (`"bad.  \nmore"` must give "b
 traceback whose exception message itself runs onto unindented lines it picks the message's last
 line, not the exception line (rare; the full text is in `details`). Add the case and prefer the
 last line that looks like `Name(Error|Exception|Warning): ...`.
+Also (P6-GATE review, dark theme): a checkbox's outline (the source card's "Export when the
+.blend is saved") is hard to see, and disabled buttons look enabled (Cancel build on the build
+bar; Save in Project → Blender collections… while Blender is asked, `p6-t02c2-mapping-busy-dark`);
+give disabled text and indicators enough contrast in the dark palette. The Blender source card
+has no primary action: make the button most users want next (Export now, or Review mapping…
+while the mapping was never reviewed) the default-looking one.
 ### [ ] P13-T07 — Security review
 Subprocess argument handling, manifest path traversal, hook script execution consent, download
 verification, no secrets in logs/diagnostics.

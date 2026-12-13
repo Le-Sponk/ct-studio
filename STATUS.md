@@ -2086,6 +2086,9 @@
   Xvfb, no Python 3.12 yet. [ENVIRONMENT.md](docs/dev/ENVIRONMENT.md) — commit b69cc17
 
 ## Plan changes
+- 2026-12-08 P6-T07 (stretch, needs the owner's approval) stays open after its proposal
+  (`docs/dev/ADDON_LIVE_LINK.md`); P6-GATE goes ahead without it. Approving splits it into
+  parts after the gate; rejecting closes it as not done.
 - 2026-12-07 P6-T05 split into T05a (Blender source card: last export, Open in Blender, Export
   now, Review mapping…) and T05b (rebuild when the .blend is saved: watching, debounce, one
   queued build, a per-project option): more than one reviewable change (224 → 225 planned

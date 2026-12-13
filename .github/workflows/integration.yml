@@ -23,6 +23,15 @@ on:
       - src/ctstudio/core/validation/**
       - src/ctstudio/core/errors.py
       - src/ctstudio/core/fsutil.py
+      - src/ctstudio/core/platform.py
+      - src/ctstudio/core/__init__.py
+      - src/ctstudio/__init__.py
+      - src/ctstudio/core/project/**
+      - src/ctstudio/core/components/**
+      - src/ctstudio/core/formats/**
+      - src/ctstudio/gui/mapping_service.py # the mapping review's Blender run (P6-GATE)
+      - src/ctstudio/gui/project_details.py # the mapping service loads and saves through it
+      - src/ctstudio/gui/__init__.py
       - src/ctstudio/cli/**
       - tests/integration/**
       - tests/fakes/**

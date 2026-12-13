@@ -122,6 +122,7 @@ def test_an_unsupported_blender_that_failed_is_named_first(version: str, said: s
         ("tool-missing-kcl", "BLENDER_TOOL_MISSING"),
         ("tool-missing-abmatt", "BLENDER_TOOL_MISSING"),
         ("no-material", "BLENDER_NO_MATERIAL"),
+        ("collection-missing", "BLENDER_COLLECTION_MISSING"),  # P6-GATE M1
     ],
 )
 def test_a_failure_no_blender_version_explains_stays_first_on_an_unsupported_one(
@@ -134,7 +135,11 @@ def test_a_failure_no_blender_version_explains_stays_first_on_an_unsupported_one
 
 
 def test_an_export_failure_on_an_unsupported_blender_names_the_version_first() -> None:
-    failure = replace(recorded("collection-missing"), blender_version="6.0.0")
+    failure = replace(
+        recorded("collection-missing"),
+        message="The KCL export failed: wkclt reported an error.",
+        blender_version="6.0.0",
+    )
     found = issues_of(stopped(failure))
     assert [i.code for i in found] == ["BLENDER_EXPORT_FAILED", "BLENDER_VERSION_UNSUPPORTED"]
 

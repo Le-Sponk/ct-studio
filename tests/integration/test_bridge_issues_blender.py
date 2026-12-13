@@ -7,7 +7,8 @@ tools, a minimap mesh without a material, an add-on folder missing a module, and
 different images with one file name (a warning of a finished export). On Linux CI the first
 case also checks the Linux wording of a tool Blender could not start. The scene checks
 (P6-T04b): a collision mesh without a KCL flag, collision beyond the coordinate limit, and
-course model images (missing, generated, packed) and a mesh without a material.
+course model images (missing, generated, packed) and a mesh without a material. A collection
+the ``.blend`` does not have (P6-GATE M1).
 """
 
 from __future__ import annotations
@@ -189,4 +190,23 @@ def test_course_model_images_and_materials_are_checked(tmp_path: Path) -> None:
     ]
     assert _main(outcome).message.startswith(
         "The course model uses 1 image Blender cannot find on disk: grass.png."
+    )
+
+
+@pytest.mark.parametrize("reviewed", [False, True])
+def test_a_collection_the_blend_lacks_says_where_to_choose_one(
+    tmp_path: Path, reviewed: bool
+) -> None:
+    """P6-GATE M1: the next step is choosing a collection in CT Studio."""
+    manifest = _manifest()
+    names = replace(manifest.blender.collections, kcl="Nope", reviewed=reviewed)
+    manifest = replace(manifest, blender=replace(manifest.blender, collections=names))
+    outcome = _export(tmp_path, "fixture_track_good.blend", manifest)
+    assert _issues(outcome) == [("error", "BLENDER_COLLECTION_MISSING", "kcl")]
+    defaults = (
+        " CT Studio used the default collection names because the mapping was never reviewed."
+    )
+    assert _main(outcome).message == (
+        "The collision export needs the collection 'Nope', which the .blend does not have."
+        + ("" if reviewed else defaults)
     )

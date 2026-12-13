@@ -19,6 +19,7 @@ from PySide6.QtWidgets import (
 from ctstudio.core.components.registry import COMPONENT_BY_ID
 from ctstudio.core.errors import CTStudioError
 from ctstudio.core.project.project import Project
+from ctstudio.gui.mapping_prompt import MappingPrompt
 from ctstudio.gui.project_menu import MakeMapping, mapping_dialog, project_menu
 from ctstudio.gui.recent_projects import RecentProjects
 from ctstudio.gui.services import AppServices
@@ -128,6 +129,8 @@ class MainWindow(QMainWindow):
         self.open_project_action.triggered.connect(self._browse)
         file_menu.addAction(self.open_project_action)
         self.mapping_action = project_menu(self.menuBar(), self, self._can_edit, self._edit_mapping)
+        self.mapping_prompt = MappingPrompt(self.services, self._can_edit, self._edit_mapping, self)
+        self.welcome.busy_changed.connect(self.mapping_prompt.sync)
         self.welcome.busy_changed.connect(self._navigation)
         self.services.build.running_changed.connect(self._navigation)
         self.services.launch.busy_changed.connect(self._navigation)
@@ -215,6 +218,7 @@ class MainWindow(QMainWindow):
         if wizard.project is not None:
             self._opened(wizard.project)
             self.welcome.remember(wizard.project.root)
+            self.mapping_prompt.chosen(wizard.project)  # its .blend, chosen in the wizard
 
     def _open_from_disk(self, root: Path) -> Project:
         current = self.services.project
@@ -265,12 +269,15 @@ class MainWindow(QMainWindow):
                 self._details.problem.setText("Work is still finishing. Wait, then close again.")
                 event.ignore()
                 return
-        # no export on save starts meanwhile, not even when closing the details frees the page
+        # no export on save or collection review starts meanwhile, not even when closing the
+        # details frees the page or the stopped build or launch frees the window
         self.dashboard.export_on_save.closing(True)
+        self.mapping_prompt.closing(True)
         if self._details is not None:
             self._details.reject()
         if not self.welcome.shutdown(_SHUTDOWN_WAIT) or not self.services.shutdown(_SHUTDOWN_WAIT):
             self.dashboard.export_on_save.closing(False)
+            self.mapping_prompt.closing(False)
             self._still_stopping()
             event.ignore()
             return
@@ -351,6 +358,7 @@ class MainWindow(QMainWindow):
 
     def _open_editor(self, dialog: ProjectDetailsDialog) -> None:
         self._details = dialog
+        self.mapping_prompt.editing()
         dialog.finished.connect(self._details_finished)
         dialog.finished.connect(dialog.deleteLater)
         self._navigation()
@@ -363,6 +371,7 @@ class MainWindow(QMainWindow):
             self._republish()
         self._navigation()
         self.dashboard.sync()
+        self.mapping_prompt.edited(dialog is not None and dialog.saved)
 
     def _republish(self) -> None:
         """The open project's manifest was saved (Project details, Settings → Build)."""

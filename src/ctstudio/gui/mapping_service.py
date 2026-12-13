@@ -19,7 +19,7 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 
-from ctstudio.core.bridge.addon import ADDON_COMMIT, addon_dir
+from ctstudio.core.bridge.addon import ADDON_COMMIT, addon_dir, require_addon
 from ctstudio.core.bridge.inspection import Inspection
 from ctstudio.core.bridge.job import Job
 from ctstudio.core.bridge.mapping import DEFAULT_SYNONYMS, SuggestedMapping, Synonyms, suggest
@@ -52,6 +52,11 @@ class MappingSnapshot:
     synonyms: Synonyms = field(default_factory=lambda: DEFAULT_SYNONYMS)  # for the notes
 
 
+def inspection_log(root: Path) -> Path:
+    """Where Blender's output of the last inspection of the project at ``root`` is."""
+    return root.joinpath(*INSPECT_FOLDER, LOG_NAME)
+
+
 def _run(job: Job, executable: Path | None, cancel: CancelToken | None) -> Inspection:
     return run_inspection(
         job, executable=executable, cancel=cancel, log_path=job.out_dir / LOG_NAME
@@ -82,13 +87,7 @@ class MappingService:
         details = ProjectDetailsService().load(project)
         blend = _blend(details)
         user = settings.load(self._settings_path)
-        if not (self._addon / "__init__.py").is_file():
-            raise ProjectError(
-                "The Blender add-on that comes with CT Studio is missing.",
-                hint="Installed copies of CT Studio do not bundle it yet; use a source checkout "
-                "and run `git submodule update --init`.",
-                details=str(self._addon),
-            )
+        require_addon(self._addon)
         out = project.root.joinpath(*INSPECT_FOLDER)
         try:
             out.mkdir(parents=True, exist_ok=True)

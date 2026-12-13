@@ -1,4 +1,6 @@
-"""Entry script: ``blender -b <blend> --factory-startup --python run_job.py -- <out>/job.json``.
+"""Entry script: ``blender -b <blend> --factory-startup --python-exit-code 113 --python
+run_job.py -- <out>/job.json`` (as ``core/tools/blender.py`` starts it: 113 when this script
+raises before ``main`` returns, e.g. an import error).
 
 Puts CT Studio's source folder first on ``sys.path`` (Blender's Python has its own packages,
 not CT Studio's) and runs the job; see docs/dev/BRIDGE.md.

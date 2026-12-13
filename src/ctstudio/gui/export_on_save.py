@@ -28,7 +28,7 @@ from typing import TYPE_CHECKING
 from PySide6.QtCore import QObject, QTimer
 
 from ctstudio.core.build.blender_export import STEP_ID as EXPORT_STEP
-from ctstudio.core.errors import ProjectError
+from ctstudio.core.errors import CTStudioError, ProjectError
 from ctstudio.core.project.project import Project
 from ctstudio.gui.joined_worker import JoinedWorker
 from ctstudio.gui.project_details import DetailsSnapshot, ProjectDetailsService, persist_snapshot
@@ -156,8 +156,7 @@ class ExportOnSave(QObject):
         if isinstance(payload, DetailsSnapshot) and choice is not None:
             self._publish(choice[0], payload)
         else:
-            reason = str(payload) if isinstance(payload, Exception) else "No project is open."
-            note = f"Could not save the choice: {reason}"
+            note = _failure_note(payload)
         self.page.source.show_choice(note)
         self.page.sync()
 
@@ -169,3 +168,15 @@ class ExportOnSave(QObject):
         for card in page.cards.values():
             card.bind(project)
         page.recheck()  # shows the outside edits found again
+
+
+def _failure_note(payload: object) -> str:
+    """Why the choice was not saved, each part once: a refusal says it in its own words."""
+    if isinstance(payload, CTStudioError):
+        hint = f"\nNext: {payload.hint}" if payload.hint else ""
+        return f"{payload.user_message}{hint}"
+    if isinstance(payload, Exception):
+        return (
+            f"Could not save the {WHAT}: {str(payload) or type(payload).__name__}\nNext: Try again."
+        )
+    return f"No project is open; the {WHAT} were not saved."

@@ -261,3 +261,56 @@ def test_a_linked_copy_is_replaced_not_written_through(root: Path, tmp_path: Pat
     assert run(root).outcome == "succeeded"
     assert outside.read_bytes() == b"not ours"
     assert (stage(root) / "pocha.brres").read_bytes() == b"from the user's track"
+
+
+def _failure(root: Path) -> NodeFailed:
+    recorder = Recorder()
+    assert run(root, recorder).outcome == "failed"
+    [failed] = [e for e in recorder.events if isinstance(e, NodeFailed)]
+    return failed
+
+
+def test_a_recorded_name_that_is_now_a_folder_is_one_clear_error(root: Path) -> None:
+    """P6-GATE S3: removing what a previous run placed fails as an Issue, not a crash."""
+    folder = own(root, "pocha.brres")
+    run(root)
+    (folder / "pocha.brres").unlink()
+    (stage(root) / "pocha.brres").unlink()
+    (stage(root) / "pocha.brres").mkdir()  # someone made a folder of that name
+    (stage(root) / "pocha.brres" / "mine.txt").write_bytes(b"keep me")
+    failed = _failure(root)
+    assert len(failed.issues) == 1, failed.message  # not an unexpected crash
+    issue = failed.issues[0]
+    assert (issue.code, issue.component, issue.file) == (
+        "OBJECTS_COPY_FAILED",
+        "objects",
+        stage(root) / "pocha.brres",
+    )
+    assert failed.message.startswith(
+        "Could not remove pocha.brres from .ctstudio/stage/, which an earlier build put there: "
+    )
+    assert issue.hint == (
+        "Close programs using it, or move it out of .ctstudio/stage/ yourself, then build again."
+    )
+    assert (stage(root) / "pocha.brres" / "mine.txt").read_bytes() == b"keep me"
+
+
+def test_an_emptied_folder_that_cannot_go_is_one_clear_error(
+    root: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    folder = own(root, "effect/pocha/rk_pocha.breff")
+    run(root)
+    (folder / "effect" / "pocha" / "rk_pocha.breff").unlink()
+
+    def busy(self: Path) -> None:
+        raise PermissionError(13, "Permission denied", str(self))
+
+    monkeypatch.setattr(object_files.Path, "rmdir", busy)
+    failed = _failure(root)
+    assert len(failed.issues) == 1, failed.message
+    assert failed.issues[0].code == "OBJECTS_COPY_FAILED"
+    assert failed.issues[0].file == stage(root) / "effect" / "pocha"
+    assert failed.message == (
+        "Could not remove effect/pocha from .ctstudio/stage/, which an earlier build put there: "
+        "Permission denied."
+    )

@@ -17,7 +17,7 @@ from export_on_save_helpers import board, made_project
 from pytestqt.qtbot import QtBot
 from waits import settled
 
-from ctstudio.core.errors import ProjectError
+from ctstudio.core.errors import CTStudioError, ProjectError
 from ctstudio.core.project.project import Project
 from ctstudio.gui.export_on_save import WORKER_NAME, ExportOptionService
 from ctstudio.gui.project_details import DetailsSnapshot
@@ -85,16 +85,20 @@ def test_turning_it_off_drops_a_waiting_save(qtbot: QtBot, tmp_path: Path) -> No
 
 def test_a_failed_save_puts_the_box_back_and_says_why(qtbot: QtBot, tmp_path: Path) -> None:
     with board(qtbot, tmp_path, on=False) as made:
-        error = ProjectError("The project file changed after loading it.", hint="Reopen it.")
+        error = ProjectError(
+            "Could not save the export settings.",
+            hint="Check the project folder's permissions and free disk space, then try again.",
+            details="[Errno 28] No space left on device",
+        )
         made.page.export_on_save.service = Recording(error)
         box = made.page.source.option
         box.click()
         assert settled(qtbot, lambda: not made.services.editing)
         assert not box.isChecked()
         note = made.page.source.option_note
-        assert note.text() == (
-            "Could not save the choice: The project file changed after loading it.\n"
-            "Next: Reopen it."
+        assert note.text() == (  # P6-GATE S2: the refusal's own words, said once
+            "Could not save the export settings.\n"
+            "Next: Check the project folder's permissions and free disk space, then try again."
         )
         assert not note.isHidden() and note.toolTip() == note.text()
         assert made.project.manifest.blender.export_on_save is False
@@ -209,3 +213,33 @@ def test_after_the_choice_is_saved_statuses_are_checked_again(qtbot: QtBot, tmp_
         made.page.source.option.click()
         assert settled(qtbot, lambda: not made.services.editing and not made.page.busy)
         assert made.statuses.calls == before + 1
+
+
+@pytest.mark.parametrize(
+    ("error", "said"),
+    [
+        (
+            CTStudioError(
+                "The project is read-only or closed; its export settings were not saved."
+            ),
+            "The project is read-only or closed; its export settings were not saved.",
+        ),
+        (
+            RuntimeError("disk on fire"),
+            "Could not save the export settings: disk on fire\nNext: Try again.",
+        ),
+        (
+            RuntimeError(),
+            "Could not save the export settings: RuntimeError\nNext: Try again.",
+        ),
+    ],
+)
+def test_the_failure_note_says_each_part_once(
+    qtbot: QtBot, tmp_path: Path, error: Exception, said: str
+) -> None:
+    """P6-GATE S2: no hint, no "Next:" line; an unexpected error still names the settings."""
+    with board(qtbot, tmp_path, on=False) as made:
+        made.page.export_on_save.service = Recording(error)
+        made.page.source.option.click()
+        assert settled(qtbot, lambda: not made.services.editing)
+        assert made.page.source.option_note.text() == said

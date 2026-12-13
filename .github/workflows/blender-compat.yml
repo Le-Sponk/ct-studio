@@ -12,6 +12,8 @@ on:
       - scripts/ci_blender.py
       - scripts/tool_paths.py
       - tests/integration/expected_skips_blender_compat.toml
+      - src/ctstudio/blender_bridge/** # what runs inside the compatibility Blender
+      - src/ctstudio/core/bridge/**
 
 permissions:
   contents: read

@@ -65,6 +65,10 @@ its exact command.
 Note (P6-T05b): once a build includes the `blender_export` step, a started build drops a waiting
 "export on save" by itself (`ExportOnSave._run_planned` looks at the run's steps); decide then
 whether a save should run a full build instead of the export alone (the option's wording too).
+Note (P6-GATE review): any started run, an export on save too, clears the last build's log and
+the cards' build results (`DashboardBuilds.start`: `log.clear()`, `controls.clear()`,
+`_clear_cards()`), so a save after a failed build hides that failure. Decide here whether an
+export alone keeps the last full build's log and card results (or shows them again after).
 
 ### [ ] P7-T06 — Power-user hooks and advanced Wiimm options
 `overrides/course_model.abmatt` (ABMatt command file) executed after rules when present;

@@ -181,12 +181,7 @@ class BlenderScene:
         found = bpy.data.collections.get(collection)
         if found is None:
             raise LookupError(f"the .blend has no collection named {collection!r}")
-        bpy.ops.object.select_all(action="DESELECT")
-        in_view_layer = bpy.context.view_layer.objects
-        for obj in _meshes(found.all_objects):
-            if in_view_layer.get(obj.name) is not None:
-                obj.select_set(True)
-        selected = _meshes(bpy.context.selected_objects)
+        selected = _select_meshes(_meshes(found.all_objects))
         if not selected:
             raise LookupError(f"the collection {collection!r} has no visible meshes")
         return selected
@@ -195,14 +190,19 @@ class BlenderScene:
 def _selectable(meshes: list[Any]) -> set[str]:
     """The names of ``meshes`` an export can select, found as :meth:`BlenderScene._select`
     finds them (hidden, selection disabled or only in excluded collections: left out)."""
+    chosen = {obj.name for obj in _select_meshes(meshes)}
+    bpy.ops.object.select_all(action="DESELECT")
+    return chosen
+
+
+def _select_meshes(meshes: list[Any]) -> list[Any]:
+    """Select only those of ``meshes`` Blender lets be selected; returns the selected meshes."""
     bpy.ops.object.select_all(action="DESELECT")
     in_view_layer = bpy.context.view_layer.objects
     for obj in meshes:
         if in_view_layer.get(obj.name) is not None:
             obj.select_set(True)
-    chosen = {obj.name for obj in _meshes(bpy.context.selected_objects)}
-    bpy.ops.object.select_all(action="DESELECT")
-    return chosen
+    return _meshes(bpy.context.selected_objects)
 
 
 def _collections(root: Any) -> list[tuple[Any, str | None]]:

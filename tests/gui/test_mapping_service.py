@@ -170,11 +170,16 @@ def test_a_missing_addon_is_explained(
     project: Project, user_settings: Path, tmp_path: Path
 ) -> None:
     blender = FakeBlender()
+    (tmp_path / "x").mkdir()  # a folder without the add-on in it (an empty submodule)
     mapping = MappingService(inspect=blender, settings_path=user_settings, addon=tmp_path / "x")
     found = refusal(lambda: mapping.load(project))
     assert isinstance(found, ProjectError)
     assert found.user_message == "The Blender add-on that comes with CT Studio is missing."
-    assert found.hint is not None and "git submodule update --init" in found.hint
+    assert found.hint == (
+        "Installed copies of CT Studio do not bundle it yet; use a source checkout and run "
+        "`git submodule update --init`."
+    )
+    assert found.details == str(tmp_path / "x")
     assert blender.calls == []
 
 

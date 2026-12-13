@@ -11,6 +11,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QComboBox,
     QDialog,
@@ -22,13 +23,15 @@ from PySide6.QtWidgets import (
 
 from ctstudio.core.bridge.mapping import review
 from ctstudio.core.bridge.mapping_names import LABELS, PARTS, Part
+from ctstudio.core.bridge.run import BridgeRunError
 from ctstudio.core.errors import CTStudioError
 from ctstudio.core.project.project import Project
 from ctstudio.core.tools.process import CancelToken
 from ctstudio.gui import mapping_text as text
-from ctstudio.gui.mapping_service import MappingService, MappingSnapshot
+from ctstudio.gui.mapping_service import MappingService, MappingSnapshot, inspection_log
 from ctstudio.gui.project_details import DetailsSnapshot
 from ctstudio.gui.services import AppServices
+from ctstudio.gui.views.copy_details import CopyDetails, details_of
 from ctstudio.gui.views.plain import plain_label
 from ctstudio.gui.views.project_details import ProjectDetailsDialog
 from ctstudio.gui.views.wrap_text import breakable
@@ -89,6 +92,9 @@ class MappingDialog(ProjectDetailsDialog):
         layout.addWidget(self.notes)
         layout.addStretch()
         self._make_footer(layout)
+        self.copy_details = CopyDetails("mappingCopyDetails", "Blender collections message", self)
+        below = layout.indexOf(self.problem) + 1
+        layout.insertWidget(below, self.copy_details, 0, Qt.AlignmentFlag.AlignLeft)
 
     def _busy_text(self, saving: bool) -> str:
         return "Saving the Blender collections…" if saving else ASKING
@@ -196,9 +202,20 @@ class MappingDialog(ProjectDetailsDialog):
             self.problem.clear()
         else:
             doing = "save" if self._saving else "read"
-            reason = _reason(payload)
-            self.problem.setText(breakable(f"Could not {doing} the Blender collections. {reason}"))
+            said = f"Could not {doing} the Blender collections. {_reason(payload)}"
+            self.problem.setText(breakable(said))
+            self.copy_details.offer(said, self._details(payload))
         self._controls()
+
+    def _details(self, payload: object) -> str | None:
+        """What to copy besides the message: Blender's output and where its log is."""
+        if not isinstance(payload, BaseException):
+            return None
+        found = details_of(payload)
+        if isinstance(payload, BridgeRunError) and self.project is not None:
+            log = f"Blender's log: {inspection_log(self.project.root)}"
+            return f"{found}\n\n{log}" if found else log
+        return found
 
     def reject(self) -> None:
         if not self._busy:

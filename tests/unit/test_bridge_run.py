@@ -14,6 +14,7 @@ from pathlib import Path
 import pytest
 
 import ctstudio.blender_bridge.runner as bridge_runner
+from ctstudio.core.bridge import files as bridge_files
 from ctstudio.core.bridge import run as bridge_run
 from ctstudio.core.bridge.files import BridgeFileError
 from ctstudio.core.bridge.job import ExportKind, ExportRequest, Job, JobError
@@ -158,6 +159,8 @@ def test_the_script_and_exit_code_are_the_bridges_own() -> None:
     assert bridge_run.RUN_JOB.is_file()
     assert bridge_run.RUN_JOB.parent == Path(bridge_runner.__file__).resolve().parent
     assert bridge_run.BRIDGE_FAILED == bridge_runner.BRIDGE_FAILED
+    # P6-GATE: one definition (core/bridge/files.py) with the values BRIDGE.md documents
+    assert (bridge_files.BRIDGE_FAILED, bridge_files.USAGE) == (3, 2)
 
 
 def test_without_tool_folders_wiimm_and_abmatt_are_found(

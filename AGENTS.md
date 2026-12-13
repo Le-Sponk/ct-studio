@@ -16,7 +16,11 @@ This file is injected into every message. Keep it short. Details live in `docs/`
 ## Hard rules
 1. **One task ID per session.** Don't start the next phase until its review gate is recorded in STATUS.md.
 2. **Layering:** `ctstudio.core` never imports Qt, `gui`, or `cli` (import-linter enforces).
-   `blender_bridge` imports only stdlib + `bpy`.
+   `blender_bridge` runs inside Blender: it imports only the stdlib, `bpy`/`mathutils` (numpy
+   when Blender has it), its own modules and `ctstudio.core.bridge`'s file modules (`files`,
+   `job`, `result`, `inspection`, `scene_checks`; they use only `core.errors`, `core.fsutil`).
+   tests/unit/test_architecture.py checks its direct imports; the import-linter contract
+   forbids GUI, CLI, Qt and every other `core` package, also indirectly.
 3. **External tools only via core/tools adapters.** In src/ctstudio/, subprocess may be imported only by core/tools/process.py; everything else calls an adapter. scripts/, spikes/ and tests/ may spawn processes directly, but still with argv lists, an explicit timeout and explicit exit-code handling. Never shell=True, anywhere. Spike code is never copied into src/ — record the findings in docs/reference/TOOLS.md and write the adapter fresh.
 4. **Never guess a tool's CLI flags or output format.** Verify with `--help`, docs, or a real run,
    then record it in `docs/reference/TOOLS.md` with the tool version.

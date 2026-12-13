@@ -27,6 +27,13 @@ from ctstudio.core.errors import CTStudioError, ProjectError
 JOB_SCHEMA = "ctstudio-bridge-job"
 
 ExportKind = Literal["kcl", "dae", "obj", "minimap"]
+# How the bridge names an export kind in its sentences ("The KCL export failed: ...").
+KIND_LABELS: Mapping[ExportKind, str] = {
+    "kcl": "KCL",
+    "dae": "Collada",
+    "obj": "OBJ",
+    "minimap": "minimap",
+}
 EXTENSIONS: Mapping[ExportKind, str] = {
     "kcl": ".kcl",
     "dae": ".dae",

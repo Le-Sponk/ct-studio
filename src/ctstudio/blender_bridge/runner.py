@@ -22,10 +22,12 @@ from typing import Protocol, cast
 
 from ctstudio.blender_bridge.preview_mesh import PreviewData, write_preview
 from ctstudio.core.bridge.files import (
+    BRIDGE_FAILED,
     ERROR_NAME,
     INSPECTION_NAME,
     JOB_NAME,
     MANIFEST_NAME,
+    USAGE,
     BridgeFileError,
 )
 from ctstudio.core.bridge.inspection import (
@@ -34,7 +36,14 @@ from ctstudio.core.bridge.inspection import (
     scene_problem,
     write_inspection,
 )
-from ctstudio.core.bridge.job import ExportKind, ExportRequest, Job, plain_name, read_job
+from ctstudio.core.bridge.job import (
+    KIND_LABELS,
+    ExportKind,
+    ExportRequest,
+    Job,
+    plain_name,
+    read_job,
+)
 from ctstudio.core.bridge.result import (
     BridgeFailure,
     ExportManifest,
@@ -46,14 +55,6 @@ from ctstudio.core.bridge.result import (
 )
 from ctstudio.core.bridge.scene_checks import SceneChecks
 
-BRIDGE_FAILED = 3  # error.json was written
-USAGE = 2  # no job path given; nothing written
-LABELS: Mapping[ExportKind, str] = {
-    "kcl": "KCL",
-    "dae": "Collada",
-    "obj": "OBJ",
-    "minimap": "minimap",
-}
 # One level per report, such as "WARNING" or "ERROR_INVALID_INPUT": blender_scene turns
 # Blender's set of report types into one Report per type.
 Report = tuple[str, str]
@@ -256,7 +257,7 @@ def _same_file(first: Path, second: Path) -> bool:
 def _export(
     job: Job, request: ExportRequest, scene: Scene, clock: Callable[[], float]
 ) -> ExportResult:
-    label = LABELS[request.kind]
+    label = KIND_LABELS[request.kind]
     with _stage("export", f"The {label} export failed", request):
         unknown = sorted(set(request.options) - scene.option_names(request.kind))
         if unknown:
@@ -280,7 +281,7 @@ def _sha256(path: Path) -> str:
 
 
 def _check_success(request: ExportRequest, exported: Exported, path: Path) -> None:
-    label = LABELS[request.kind]
+    label = KIND_LABELS[request.kind]
     if exported.result.get("ok") is not True:
         error = str(exported.result.get("error") or "").strip()
         reason = _sentence(error, "the add-on gave no reason")

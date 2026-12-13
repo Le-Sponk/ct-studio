@@ -26,6 +26,7 @@ from ctstudio.core.errors import ToolTimedOut
 from ctstudio.core.project.manifest import Manifest
 from ctstudio.core.tools.blender import BlenderError
 from ctstudio.core.tools.process import CancelToken, RunResult
+from ctstudio.core.validation.issues import Issue
 
 
 class RecordedBlender:
@@ -100,7 +101,7 @@ def _failed_with(
         ("error-tool-missing-kcl", "BLENDER_TOOL_MISSING", "kcl"),
         ("error-tool-missing-abmatt", "BLENDER_TOOL_MISSING", "minimap"),
         ("error-no-material", "BLENDER_NO_MATERIAL", "minimap"),
-        ("error-collection-missing", "BLENDER_EXPORT_FAILED", "kcl"),
+        ("error-collection-missing", "BLENDER_COLLECTION_MISSING", "kcl"),
         ("error-addon-broken", "BLENDER_ADDON_FAILED", "blender_export"),
     ],
 )
@@ -263,3 +264,31 @@ def test_errors_that_are_not_blenders_pass_through(
 
     _root, outcome = _outcome(tmp_path, monkeypatch, failing)
     assert outcome is error
+
+
+@pytest.mark.parametrize("reviewed", [False, True])
+def test_a_missing_collection_says_whether_the_names_were_the_defaults(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, reviewed: bool
+) -> None:
+    """P6-GATE M1: an unreviewed project exports with the default names; the Issue says so."""
+    root, manifest = _project(tmp_path)
+    manifest = changed(manifest, {"reviewed": reviewed})  # type: ignore[dict-item]
+    monkeypatch.setattr(bridge_run, "run_script", RecordedBlender("error-collection-missing"))
+    node = blender_export_step(root, manifest, addon=addon(tmp_path))
+    assert node is not None
+    ctx = BuildContext(root, manifest, "test", tools(tmp_path), lambda _line: None, CancelToken())
+    try:
+        node.run(ctx)
+    except StepFailed as exc:
+        failed: object = exc.issue
+    else:
+        failed = "no failure"
+    needs = "The collision export needs the collection 'Collision', which the .blend does not have."
+    defaults = (
+        " CT Studio used the default collection names because the mapping was never reviewed."
+    )
+    assert isinstance(failed, Issue)
+    assert (failed.code, failed.message) == (
+        "BLENDER_COLLECTION_MISSING",
+        needs if reviewed else needs + defaults,
+    )

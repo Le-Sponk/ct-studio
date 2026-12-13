@@ -129,7 +129,25 @@ def _plain(name: str) -> bool:
 
 
 def _remove(stage: Path, names: set[str]) -> None:
-    """Delete files a previous run placed, then any folder that left empty."""
+    """Delete files a previous run placed, then any folder that left empty.
+
+    StepFailed when one cannot go (in use, or now a folder of someone else's)."""
+    try:
+        _remove_each(stage, names)
+    except OSError as exc:
+        gone = Path(exc.filename) if exc.filename else stage
+        name = gone.relative_to(stage).as_posix() if _inside(stage, gone) else str(gone)
+        raise _failed(
+            "OBJECTS_COPY_FAILED",
+            f"Could not remove {name} from {GENERATED_DIR}/, which an earlier build put there: "
+            f"{exc.strerror or exc}.",
+            f"Close programs using it, or move it out of {GENERATED_DIR}/ yourself, then build "
+            "again.",
+            gone,
+        ) from exc
+
+
+def _remove_each(stage: Path, names: set[str]) -> None:
     for name in sorted(names):
         path = stage / name
         if not _inside(stage, path):

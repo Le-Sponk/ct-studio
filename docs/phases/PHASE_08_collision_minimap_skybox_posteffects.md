@@ -40,6 +40,11 @@ rasteriser (upgrade to GL preview in P9) saved to `.ctstudio/thumbs/minimap.png`
   for a boneless file, so a missing minimap is otherwise silent. Raise a typed error instead.
 **Acceptance:** fixture minimap builds headless; changing the filter invalidates only minimap +
 assemble; thumbnail generated < 300 ms; a build whose output lacks `posLD`/`posRU` fails loudly.
+Note (P6-GATE review): Phase 6's exit criterion ("course, KCL, skybox and minimap source if
+present in one Blender launch") is proven for course, KCL and skybox only: the good fixture has
+no `Minimap` collection (only `fixture_broken_no_material.blend` has one, broken on purpose).
+Add a fixture variant with a valid `Minimap` collection here and test that one launch exports
+all four.
 
 ### [ ] P8-T04 — Game files setup (optional feature, consent-gated)
 Settings → Game files: user selects their extracted `Race/Course` folder (or an extracted game root).

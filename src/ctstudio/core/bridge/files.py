@@ -16,6 +16,9 @@ from ctstudio.core.errors import CTStudioError
 from ctstudio.core.fsutil import atomic_write_bytes, atomic_write_text
 
 BRIDGE_VERSION = 1
+# run_job.py's exit codes besides 0 (blender_bridge/runner.py; core/bridge/run.py reads them).
+BRIDGE_FAILED = 3  # error.json was written
+USAGE = 2  # not given exactly one path to a job.json; nothing written
 JOB_NAME = "job.json"
 MANIFEST_NAME = "export_manifest.json"
 ERROR_NAME = "error.json"

@@ -5,12 +5,14 @@ from pathlib import Path
 
 import pytest
 from details_helpers import DetailsWork
+from mapping_helpers import GatedBlender, GatedMapping
 from pytestqt.qtbot import QtBot
 from test_new_project_window import quiet_services
 
 from ctstudio.core.project.project import Project
 from ctstudio.core.project.slots import find as find_slot
 from ctstudio.gui.main_window import MainWindow
+from ctstudio.gui.views.mapping_dialog import MappingDialog
 from ctstudio.gui.views.project_details import ProjectDetailsDialog
 
 pytestmark = [pytest.mark.gui, pytest.mark.timeout(30)]
@@ -22,11 +24,16 @@ def window_with_details(qtbot: QtBot, folder: Path, work: DetailsWork) -> MainWi
         edit_project=lambda services, parent: ProjectDetailsDialog(
             services, service=work, parent=parent
         ),
+        # the collection review, with a stand-in for Blender (P6-GATE: opens after a new .blend)
+        edit_mapping=lambda services, parent: MappingDialog(
+            services, service=GatedMapping(GatedBlender(), folder / "review"), parent=parent
+        ),
     )
     qtbot.addWidget(window)
     window.show()
     qtbot.waitUntil(lambda: not window.welcome.busy)
-    window._opened(Project.create(folder / "Editable é", "Editable é"))
+    project = Project.create(folder / "Editable é", "Editable é")
+    window._opened(project)  # pyright: ignore[reportPrivateUsage] - the welcome page's signal
     qtbot.waitUntil(lambda: not window.dashboard.busy)
     return window
 
@@ -54,11 +61,16 @@ def test_dashboard_details_save_refreshes_header_and_statuses(qtbot: QtBot, tmp_
         source.write_bytes(b"synthetic source")
         dialog.source.setText(str(source))
         dialog.accept()
-        qtbot.waitUntil(lambda: not window.services.editing)
+        qtbot.waitUntil(lambda: window.findChild(MappingDialog) is not None)
         assert window.dashboard.slot_label.toolTip() == f"{slot}.szs"
         assert window.dashboard.slot_label.text() == find_slot(slot).label
         assert window.dashboard.source_label.full_text == str(source)
-        qtbot.waitUntil(lambda: not window.dashboard.busy)
+        # P6-GATE M1b: a new .blend of a project never reviewed opens the collection review
+        review = window.findChild(MappingDialog)
+        assert review is not None and review.isVisible()
+        qtbot.waitUntil(lambda: not review.busy)
+        review.reject()
+        qtbot.waitUntil(lambda: not window.services.editing and not window.dashboard.busy)
         assert window.dashboard.edit_button.isEnabled()
         assert window.new_project_action.isEnabled()
     finally:
@@ -77,7 +89,7 @@ def test_main_close_refuses_until_edit_worker_finishes(qtbot: QtBot, tmp_path: P
         assert not window.close()
         assert window.services.project is not None and not window.services.project.read_only
         assert dialog.isVisible() and "Wait" in dialog.problem.text()
-        window._edit_project()  # direct invocation cannot create a second editor
+        window._edit_project()  # pyright: ignore[reportPrivateUsage] - cannot make a 2nd
         assert len(window.findChildren(ProjectDetailsDialog)) == 1
     finally:
         work.load_gate.set()

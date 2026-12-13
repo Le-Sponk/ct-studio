@@ -83,7 +83,7 @@ Blender's bundled numpy, or the documented compact binary fallback; listed in th
 **Acceptance:** integration test reads the file back with numpy and checks its shapes against
 the manifest's triangle count; unit test for the fallback format.
 
-### [ ] P6-T02 — Collection mapping & conventions
+### [x] P6-T02 — Collection mapping & conventions
 Detect on project creation: collections named like Course/KCL/Collision/Skybox/Minimap
 (case-insensitive, configurable synonyms); KCL candidates = objects with valid `_F####` suffix
 (same rule as the add-on). A lightweight inspection job (`inspect` mode in run_job) returns
@@ -226,3 +226,8 @@ non-blocking" item added; implementation awaits the owner's decision, so the tas
 Approving splits it into parts (see the proposal's decision table); rejecting closes it.
 
 ### [ ] P6-GATE — Phase review
+Review revision (docs/reviews/PHASE_06_BRIEF.md): T02's promise is kept by `gui/mapping_prompt.py`.
+Choosing a `.blend` (new-project wizard, Project details) while the mapping was never reviewed
+opens Project → Blender collections… once the window is free; exports with the default names
+still run, and a missing collection is `BLENDER_COLLECTION_MISSING` naming where to choose one.
+Opening a project does not ask (a project made by `ctstudio new --blend` is asked by that Issue).

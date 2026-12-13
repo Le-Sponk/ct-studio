@@ -31,10 +31,11 @@ When code and this document disagree, fix one of them in the same commit.
 │ project · components · build · pipelines · tools ·     │
 │ formats · textures · validation · fsutil · errors      │
 └────────────────────────────────────────────────────────┘
-blender_bridge/  → runs INSIDE Blender; stdlib, bpy and core.bridge (stdlib-only); JSON files
+blender_bridge/  → runs INSIDE Blender; stdlib, bpy, core.bridge's file modules; JSON files
 ```
 Contracts (import-linter): `core` ↛ `gui`,`cli`,`PySide6`; `blender_bridge` ↛
-`gui`,`cli`,`PySide6`; `cli` ↛ `gui`; application ↛ `spikes`.
+`gui`,`cli`,`PySide6` and every `core` package but `bridge`, `errors` and `fsutil` (also
+indirectly); `cli` ↛ `gui`; application ↛ `spikes`.
 The contract includes external packages. An AST test also forbids `spikes` imports in
 scripts/tests and any `blender_bridge` import beyond stdlib, `bpy` and `ctstudio.core.bridge`;
 a subprocess test checks that importing the runner loads nothing else.
@@ -54,14 +55,16 @@ src/ctstudio/
     components/  registry.py state.py status.py assign.py edited.py
     build/       node.py graph.py cache.py runner.py events.py part_state.py build_log.py
                  stage.py assemble.py objects.py validate.py project_build.py event_json.py
-                 backups.py
+                 backups.py object_files.py blender_export.py folder_swap.py
     tools/       spec.py registry.py discovery.py availability.py versions.py doctor.py
                  process.py process_errors.py process_tree.py staging.py commands.py
                  wiimm.py wiimm_kcl.py wiimm_convert.py wiimm_objects.py wiimm_autoadd.py
                  rszst_install.py rszst_setup.py rszst_wine.py wine.py abmatt.py
                  abmatt_edit.py blender.py riistudio.py editors.py custom_editors.py
                  saved_editors.py folders.py             # planned: dolphin.py (Phase 11)
-    bridge/      files.py job.py result.py     # Blender bridge files (docs/dev/BRIDGE.md)
+    bridge/      files.py job.py result.py inspection.py scene_checks.py   # read in Blender too
+                 run.py addon.py issues.py scene_issues.py mapping.py mapping_names.py
+                 preview.py                    # Blender bridge (§12, docs/dev/BRIDGE.md)
     formats/     magic.py                      # planned: kcl.py kmp.py read-only parsers
     validation/  issues.py wszst_check.py report.py issue_parts.py   # planned: kmp_rules.py
     (planned: pipelines/ auto-mode stages, textures/)
@@ -74,7 +77,8 @@ src/ctstudio/
                  build_log_model.py build_settings.py advanced.py editor_settings.py
                  editor_launch.py blender_launch.py folder_reveal.py project_details.py
                  component_modes.py assign_text.py launch_text.py
-                 mapping_service.py mapping_text.py project_menu.py
+                 mapping_service.py mapping_text.py mapping_prompt.py project_menu.py
+                 export_on_save.py source_text.py
     views/       welcome_page.py new_project.py new_project_pages.py project_details.py
                  dashboard.py dashboard_page.py dashboard_follow.py dashboard_watch.py
                  header_buttons.py component_card.py card_files.py card_text.py
@@ -83,10 +87,10 @@ src/ctstudio/
                  build_controls.py build_log.py build_jobs.py build_page.py
                  tools_page.py machine_choice.py editors_page.py editors_parts.py
                  custom_tool_dialog.py advanced_page.py appearance_section.py
-                 wine_prefix_section.py mapping_dialog.py
+                 wine_prefix_section.py mapping_dialog.py source_card.py card_focus.py
     (planned: viewport/ for the 3D preview, Phase 9)
-  blender_bridge/ runner.py blender_scene.py run_job.py preview_mesh.py
-                 # inside Blender (BRIDGE.md)
+  blender_bridge/ runner.py blender_scene.py run_job.py preview_mesh.py scene_checks.py
+                 # inside Blender: stdlib, bpy and core/bridge's file modules (§2, BRIDGE.md)
 vendor/blender-mkw-utilities/   # git submodule (pinned commit)
 tests/  unit/ integration/ gui/ benchmarks/ realdata/ fakes/   (fixtures/ is generated locally)
 scripts/ check.py bootstrap_tools.py fixtures/make_fixture_blend.py
@@ -851,13 +855,20 @@ an export would leave out or add; `gui/mapping_service.py` inspects the open pro
 and saves the chosen collections, with the bundled add-on from `core/bridge/addon.py`. Entry
 points confirmed by **spike S2**: the operators `kcl.export`, `export.autodesk_dae`,
 `export_scene.objkcl` and `export.minimap` all work headlessly; tools reach the add-on through
-`PATH` (see TOOLS.md / SPIKES.md §S2). Optional (Phase 14): a live link panel in the add-on
-("Export to CT Studio", auto-export on save). The files and their fields are in
+`PATH` (see TOOLS.md / SPIKES.md §S2). The bridge's entry points are the add-on's export
+functions instead: `blender_scene.py` registers the add-on and calls `export_kcl`,
+`export_collada` and `export_minimap_brres` with their options classes (only the OBJ export
+still goes through its operator, `export_scene.objkcl`). Optional, awaiting the owner's approval
+(P6-T07, `docs/dev/ADDON_LIVE_LINK.md`): a live link panel in the add-on ("Export to
+project", auto-export on save). The files and their fields are in
 `docs/dev/BRIDGE.md` (`core/bridge/`: typed, versioned, damaged files refused with
 `BridgeFileError`). `core/bridge/run.py` launches a job: `run_job` returns the
 `ExportManifest` or raises `BridgeRunError` (with the `BridgeFailure` when `error.json` was
 written) or the adapter's own errors. `core/tools/blender.py` is the typed adapter for
-headless scripts; the GUI only opens the `.blend` in Blender so far (§10). The build step that
+headless scripts. The GUI opens the `.blend` in Blender, inspects it for the collection review
+(Project → Blender collections…, opened by itself after a `.blend` is chosen while the mapping
+was never reviewed: `gui/mapping_prompt.py`), exports on Export now and, when chosen, after
+each save of the `.blend` (`gui/export_on_save.py`; §10). The build step that
 runs the export is `build/blender_export.py` (§7); `core/bridge/issues.py` turns a failed run
 into the step's `StepFailed` Issue (`BLENDER_*` codes: tool missing, mesh without material,
 add-on not loaded, unsupported Blender, ...) and a finished run's add-on warnings into

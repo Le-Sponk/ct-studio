@@ -9,6 +9,10 @@ A run that stopped (``BridgeRunError`` with what ``error.json`` said, or the ada
   as a missing temporary file, names it), "[Errno 2] <text in the system's language>:
   'wkclt'" (Linux) and "ABMatt was not found";
 * ``BLENDER_NO_MATERIAL``: the minimap export refused meshes without a material;
+* ``BLENDER_COLLECTION_MISSING`` (P6-GATE M1): the collection an export asked for is not in the
+  ``.blend``, or has no mesh an export can select (``blender_scene._select``'s two sentences);
+  the cure is choosing a collection in CT Studio, and while the mapping was never reviewed
+  (``reviewed=False``) the names were the defaults, which the message says;
 * ``BLENDER_EXPORT_FAILED``: any other export failure, in the bridge's own sentence;
 * ``BLENDER_ADDON_FAILED``: the add-on could not be loaded;
 * ``BLENDER_RUN_FAILED``: everything else (the ``.blend`` would not open or is not a
@@ -16,7 +20,8 @@ A run that stopped (``BridgeRunError`` with what ``error.json`` said, or the ada
 
 When the stopped run's Blender is one CT Studio does not support, ``BLENDER_VERSION_UNSUPPORTED``
 comes with the failure: as the main error, unless the failure has a cause no Blender version
-explains (a tool missing, a mesh without a material). A finished run gives warnings: the
+explains (a tool missing, a mesh without a material, a missing collection). A finished run
+gives warnings: the
 add-on's own (``BLENDER_ADDON_WARNING``) and an unsupported Blender.
 """
 
@@ -25,7 +30,9 @@ from __future__ import annotations
 import re
 from collections.abc import Mapping
 from pathlib import Path
+from typing import cast
 
+from ctstudio.core.bridge.job import KIND_LABELS, ExportKind
 from ctstudio.core.bridge.result import BridgeFailure, ExportManifest, ExportResult
 from ctstudio.core.bridge.run import BridgeRunError
 from ctstudio.core.bridge.scene_issues import scene_issues
@@ -48,14 +55,19 @@ _NOT_STARTED = {
     "minimap": re.compile(r"ABMatt was not found"),
 }
 # Failures any Blender version would have: they stay the main issue on an unsupported one.
-_VERSION_INDEPENDENT = frozenset({"BLENDER_TOOL_MISSING", "BLENDER_NO_MATERIAL"})
-# How the bridge names an export whose part is not known (runner.LABELS).
-_KIND_LABELS: Mapping[str, str] = {
-    "kcl": "KCL",
-    "dae": "Collada",
-    "obj": "OBJ",
-    "minimap": "minimap",
-}
+_VERSION_INDEPENDENT = frozenset(
+    {"BLENDER_TOOL_MISSING", "BLENDER_NO_MATERIAL", "BLENDER_COLLECTION_MISSING"}
+)
+# The runner's sentences for a collection it cannot export (blender_scene._select, names as
+# Python's repr: in double quotes when they hold an apostrophe).
+_NO_COLLECTION = re.compile(r"has no collection named (['\"])(.+?)\1")
+_NO_MESHES = re.compile(r"the collection (['\"])(.+?)\1 has no visible meshes")
+# Where the user chooses the collections (GUI texts, pinned by tests/gui/test_mapping_prompt.py).
+CHOOSE_COLLECTIONS = "Project → Blender collections… (Review mapping… on the Blender source card)"
+_COLLECTION_HINT = f"Choose the right collection in {CHOOSE_COLLECTIONS}, then build again."
+_DEFAULT_NAMES = (
+    "CT Studio used the default collection names because the mapping was never reviewed."
+)
 # The minimap export's report, and its error when the reports are lost.
 _NO_MATERIAL = re.compile(
     r"requires every exported mesh to have a material|Meshes have no material"
@@ -90,18 +102,20 @@ def failure_issues(
     parts: Mapping[str, str],
     source: str,
     blend: Path,
+    reviewed: bool = True,
 ) -> tuple[Issue, tuple[Issue, ...]]:
     """The main issue for a run that stopped, and the others to report with it.
 
     ``parts`` maps an export's file name to the track part it makes (the issue's component;
-    otherwise ``source``, the step); ``blend`` is named when Blender could not open it.
+    otherwise ``source``, the step); ``blend`` is named when Blender could not open it;
+    ``reviewed``: whether the collection names were chosen (else they were the defaults).
     """
     if isinstance(error, BridgeRunError):
         failure = error.failure
         if failure is None:
             message = error.user_message
             return _issue("error", source, "BLENDER_RUN_FAILED", message, _RUN_HINT, source), ()
-        issue = _failure_issue(failure, parts, source)
+        issue = _failure_issue(failure, parts, source, reviewed)
         unsupported = _version_issue("error", failure.blender_version, source)
         if unsupported is None:
             return issue, ()
@@ -131,12 +145,17 @@ def _issue(
     return Issue(severity, component, code, message, hint, source)
 
 
-def _failure_issue(failure: BridgeFailure, parts: Mapping[str, str], source: str) -> Issue:
+def _failure_issue(
+    failure: BridgeFailure, parts: Mapping[str, str], source: str, reviewed: bool
+) -> Issue:
     if failure.stage == "addon":
         return _issue("error", source, "BLENDER_ADDON_FAILED", failure.message, _ADDON_HINT, source)
     if failure.stage != "export" or failure.kind is None:
         return _issue("error", source, "BLENDER_RUN_FAILED", failure.message, _RUN_HINT, source)
     part = parts.get(failure.file or "", source)
+    missing = _collection_issue(failure, part, source, reviewed)
+    if missing is not None:
+        return missing
     text = "\n".join((failure.message, failure.details, *failure.reports))
     not_started = _NOT_STARTED.get(failure.kind)
     if not_started is not None and not_started.search(text):
@@ -149,13 +168,34 @@ def _failure_issue(failure: BridgeFailure, parts: Mapping[str, str], source: str
     return _issue("error", part, "BLENDER_EXPORT_FAILED", failure.message, _EXPORT_HINT, source)
 
 
+def _collection_issue(
+    failure: BridgeFailure, part: str, source: str, reviewed: bool
+) -> Issue | None:
+    what = _what(part, failure)
+    if found := _NO_COLLECTION.search(failure.message):
+        message = (
+            f"The {what} export needs the collection '{found.group(2)}', which the .blend does "
+            "not have."
+        )
+    elif found := _NO_MESHES.search(failure.message):
+        message = (
+            f"The collection '{found.group(2)}' of the {what} has no mesh an export can use: "
+            "hidden meshes and meshes only in excluded collections do not count."
+        )
+    else:
+        return None
+    if not reviewed:
+        message = f"{message} {_DEFAULT_NAMES}"
+    return _issue("error", part, "BLENDER_COLLECTION_MISSING", message, _COLLECTION_HINT, source)
+
+
 def _what(part: str, failure: BridgeFailure) -> str:
     """The part an export makes, as the user knows it ("collision"), else its file, else the
     export's kind (an older error.json names no file)."""
     spec = COMPONENT_BY_ID.get(part)
     if spec is not None:
         return spec.name.lower()
-    return failure.file or _KIND_LABELS[str(failure.kind)]
+    return failure.file or KIND_LABELS[cast(ExportKind, failure.kind)]
 
 
 def _no_material(failure: BridgeFailure, part: str, source: str) -> Issue:

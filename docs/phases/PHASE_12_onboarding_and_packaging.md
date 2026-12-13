@@ -26,6 +26,11 @@ PyInstaller one-folder specs for Windows and Linux; exclude unused Qt modules (W
 `THIRD_PARTY_NOTICES.md`. **Do not ship RiiStudio/rszst in any artefact** (ADR-004).
 Windows: zip + Inno Setup installer (per-user install, no admin). Linux:
 AppImage (or tar.gz if AppImage proves fragile — document). Tag-triggered release workflow.
+Note (P6-GATE review): Blender runs `src/ctstudio/blender_bridge/run_job.py` with its own Python,
+so the bridge modules, the `core/bridge` file modules they import (`files`, `job`, `result`,
+`inspection`, `scene_checks`), `core/errors.py`, `core/fsutil.py` and the package `__init__.py`
+files must ship as plain `.py` files on disk (not only inside a frozen archive), and
+`run_job.py` must still find CT Studio's source folder two levels up (or be told where it is).
 **Acceptance:** CI produces artefacts on tag; sizes recorded; `--offscreen-smoke` passes on packaged
 builds in CI; cold-start time measured.
 
