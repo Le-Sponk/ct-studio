@@ -187,6 +187,15 @@ matters use `EXIT_MINUS_ONE`, never a literal.
   `--min-mip` too. Default mipmap counts differ between backends (rszst 1, ABMatt 3).
 - Material selectors use **material** names (`for water`), not object names; a bad
   selector fails loudly with `No items found in selection!`.
+- **rszst still reads an rszst model that ABMatt only edited** (P7-T01a, measured
+  2026-12-13 on Windows, rszst 5.11.5 / ABMatt 1.3.2): after `abmatt_edit` sets cull
+  modes and `xlu`, `brres-to-json` and `dump-presets` both succeed. Only an ABMatt
+  *conversion* is unreadable. rszst's JSON names cull modes `None`/`Front`/`Back`/`All`
+  for ABMatt's `none`/`outside`/`inside`/`all` (MDL0 material word 0x18 = 0-3).
+- `inspect` does not run either tool: `core/formats/brres.py` reads the archive (layout
+  in its docstring), checked against both tools' own views of the fixture model by
+  `tests/integration/test_brres_reader_real.py`. Default images per texture on the
+  fixture: rszst 1 for the 32x64 fence and 2 for 64x64 (min-mip 32), ABMatt 3 and 4.
 
 #### Material capture / reapply behaviour (S4, P0-T07)
 - **Presets match on material name, and a miss is silent.** `import-brres --preset-path`

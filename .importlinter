@@ -24,6 +24,7 @@ forbidden_modules =
     ctstudio.core.build
     ctstudio.core.components
     ctstudio.core.formats
+    ctstudio.core.pipelines
     ctstudio.core.project
     ctstudio.core.tools
     ctstudio.core.validation

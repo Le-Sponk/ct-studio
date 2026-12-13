@@ -29,6 +29,69 @@ Implement the default backend chosen in S3 fully; implement the fallback backend
   licence, and ABMatt alone converts, packs and passes `wszst check`.
 **Acceptance:** integration tests for each method on the fixture; unsupported operations raise a typed
 error that the GUI can explain ("not supported by ABMatt backend — switch backend or open in …").
+Split (2026-12-13, more than one reviewable change: an interface, a model reader, two backends
+and a texture-format route that is not measured yet). Each leaf is its own tested commit.
+Interface change, decided by the agent from ADR-012/S4: captured edits are reapplied **while
+importing** (`ImportOptions.material_state`, rszst `--preset-path`), so there is no separate
+`reapply_material_state(brres, src_dir)` call: no tool reapplies presets onto a finished model,
+and ABMatt's paste (the only route that does) is rejected by ADR-012. Measured for the split
+(2026-12-13, rszst 5.11.5 / ABMatt 1.3.2): rszst still reads an rszst model that ABMatt only
+**edited** (materials, cull, xlu), so the default backend can capture edits after ABMatt's
+post-processing; only an ABMatt **conversion** is unreadable to rszst.
+Precedence that follows from it: see P7-T05 "Captured edits win".
+Each backend is built for one build run from the run's found tool paths and its
+`CancelToken` (`BuildContext.cancel`, `core/build/node.py`) and passes the token to every
+tool it starts.
+
+#### [ ] P7-T01a — Backend interface, model reader and backend choice
+`core/pipelines/brres_backend.py`: the `BrresBackend` Protocol (`import_model(src, dest,
+model_name, options)`, `inspect`, `apply_material_settings`, `set_texture_formats`,
+`capture_material_state`), `ImportOptions` (explicit mipmap count and smallest mipmap size,
+captured-edits folder), `MaterialSettings`, `TextureSpec`, the typed `BackendUnsupported`
+error (backend + operation, for the GUI) and `NoBackend`, and `choose_backend`: rszst when it is
+there, else ABMatt with wimgt, the same rule on every platform (ADR-004). `core/formats/brres.py`:
+a read-only BRRES reader returning `ModelInfo` (models; materials with translucency and cull
+mode; polygon, facepoint and triangle totals; textures with size, format and mipmaps). It is
+every backend's `inspect`: rszst cannot read an ABMatt conversion and ABMatt's `info` shows no
+texture formats.
+**Acceptance:** unit tests on synthetic archives for every field and every refusal; integration
+tests read real rszst, ABMatt and ABMatt-edited rszst output of the fixture model and agree with
+rszst's `brres-to-json`, ABMatt's `info` and the DAE's triangle counts.
+
+#### [ ] P7-T01b — Default backend: rszst imports, ABMatt post-processes
+`RszstBackend`: `import_model` through `riistudio.import_brres` with the mipmap count always
+set (`--mipmaps --min-mip N --max-mip M`; measure how `--max-mip` counts first) and the
+captured-edits folder as `--preset-path`; `inspect` = the T01a reader; `apply_material_settings`
+through `abmatt_edit` on the rszst model (translucency, cull mode); `capture_material_state`
+through `dump-presets`. Never hands an ABMatt conversion to rszst.
+rszst set up without ABMatt/wimgt: the backend is still chosen and imports, inspects and
+captures, but `apply_material_settings` raises `BackendUnsupported("rszst",
+"apply_material_settings", hint=SET_UP_ABMATT)` before changing anything (the tools
+are checked against `POST_PROCESS_TOOLS`). The release profile's optimise step (P7-T05)
+is not part of this leaf: it is added to the interface with the node that uses it, as
+rszst `optimize`, and ABMatt raises `BackendUnsupported` for it.
+**Acceptance:** integration test per method on the fixture, each checked through `inspect`;
+unit tests on the fakes for argv and refusals.
+
+#### [ ] P7-T01c — Texture formats on the default backend
+Measure a route first (rszst `import-tex0 --format` or `wimgt encode` from the source image,
+then putting the TEX0 back into the archive, e.g. Wiimm's BRRES extract/create, or rszst's JSON
+round trip), record it in TOOLS.md, then implement `set_texture_formats` from `TextureSpec`
+(format and mipmap count per texture, encoded from the source picture).
+**Acceptance:** integration test sets one texture to IA8 and another's mipmap count; `inspect`
+shows both; the archive still passes `wszst check`.
+
+#### [ ] P7-T01d — ABMatt fallback backend
+`AbmattBackend`: `import_model` through `abmatt.convert_model` (DAE staged under the model name,
+command files with `-f`, never `-c`; measure how to set the mipmap count explicitly, its default
+is 3), `inspect`, `apply_material_settings` through `abmatt_edit`; `set_texture_formats` and
+`capture_material_state` raise `BackendUnsupported` (S3b: `set tex0 format` is a silent no-op;
+ADR-012: no preset capture). `import_model` with `ImportOptions.material_state` set also
+raises `BackendUnsupported` (a new operation, e.g. `reapply_material_state`) before
+converting, so captured edits are never silently dropped. A factory gives the backend
+`choose_backend` picked.
+**Acceptance:** integration test per supported method on the fixture; the unsupported ones raise
+the typed error and change nothing; works with no rszst at all.
 
 ### [ ] P7-T02 — Texture analysis & recommendation
 `core/textures/analyze.py` (Pillow → numpy, vectorised, cached by content hash): dimensions,
@@ -56,12 +119,19 @@ in BrawlCrate/RiiStudio".
 **Acceptance:** settings applied and verified via `inspect` in integration tests.
 
 ### [ ] P7-T05 — Course model node
-Pipeline: exported DAE → `import_model` (model name `course`) → texture formats → material rules →
-`reapply_material_state` (captured edits, P7-T07) → optional post-import ABMatt command file →
+Pipeline: exported DAE → `import_model` (model name `course`; it also reapplies captured edits,
+P7-T07) → texture formats → material rules → optional post-import ABMatt command file →
 (release profile) optimise if the backend supports it → stage `course_model.brres`. Card summary:
 materials, textures, BRRES size, facepoints (if known), warnings.
+**Captured edits win (review R2):** because captured edits are reapplied by the import,
+the steps after it (texture formats, material rules, the post-import ABMatt command file)
+would otherwise overwrite them on every build. So rules and formats **skip every material
+that has a captured preset and every texture such a material uses**, and the card and log
+say which were skipped and why ("kept your BrawlCrate edits"); forgetting the capture
+(P7-T07) hands them back to the rules.
 **Acceptance:** fixture auto build end-to-end; cached when nothing changed; each sub-step logged with
-its exact command.
+its exact command; a material with a captured preset is skipped by the rules and formats steps
+and the log says so.
 Note (P6-T05b): once a build includes the `blender_export` step, a started build drops a waiting
 "export on save" by itself (`ExportOnSave._run_planned` looks at the run's steps); decide then
 whether a save should run a full build instead of the export alone (the option's wording too).
@@ -100,8 +170,12 @@ material. Backups always.
 - If a JSON diff is used for the summary, keep the `<stem>.bin` sidecar with the
   `.json` (`json-to-brres` exits -1 — 255 Linux, 0xFFFFFFFF Windows — without it) and remember that SRT0 animations
   live in the top-level `srts` array, not in the material entries.
+Precedence: captured edits win over material rules and texture formats (P7-T05 "Captured
+edits win"); "Forget captured edits" for a material lets the rules apply to it again.
 **Acceptance:** integration test: generate → simulate edit → capture → change DAE →
-regenerate → edit persists; renamed material reported.
+regenerate → edit persists; renamed material reported; a captured cull and xlu edit
+survives a material rule that sets the opposite (rule present, edit kept, log names the
+skipped material); after "Forget captured edits" the rule applies.
 
 ### [ ] P7-T08 — Open-in for course model (incl. Wine)
 Wire BrawlCrate/RiiStudio launch for `course_model.brres` with Linux Wine support and a clear

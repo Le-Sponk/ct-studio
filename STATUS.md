@@ -10,6 +10,11 @@ P6-T07 awaits the owner's decision)
 **Last green commit:** `def955b` (Check, Integration and Blender compatibility, Windows + Ubuntu)
 
 ## In progress
+- P7-T01a — Backend interface, model reader and backend choice (agent). Plan: synthetic-BRRES
+  unit tests and real-tool integration tests first; `core/formats/brres.py` reader;
+  `core/pipelines/brres_backend.py` Protocol, options, typed errors, `choose_backend`; docs
+  (ARCHITECTURE tree, TOOLS, ADR-004 note). Acceptance: see the phase file. Risk: BrawlCrate
+  saves may use layouts the fixture does not show (refused with a clear message, HC2 checks).
 - P5-HC1 — Human checkpoint 1 (owner, on the Mint host): see "Needs human — BLOCKING".
   Done so far: steps 1-6 (launch, tools, project, files, test build, the track loads in
   Dolphin after the object repair) and Lorenzi's KMP Editor on Linux (native build). Open:
@@ -2095,6 +2100,13 @@ P6-T07 awaits the owner's decision)
   Xvfb, no Python 3.12 yet. [ENVIRONMENT.md](docs/dev/ENVIRONMENT.md) — commit b69cc17
 
 ## Plan changes
+- 2026-12-13 P7-T01 split into T01a (interface, BRRES reader for `inspect`, backend choice),
+  T01b (default backend: rszst imports, ABMatt post-processes), T01c (texture formats on the
+  default backend; route to be measured) and T01d (ABMatt fallback backend): an interface, a
+  reader and two backends are more than one reviewable change (225 → 228 planned tasks).
+  Decided by the agent (follows ADR-012/S4): captured edits are reapplied by `import_model`
+  (`ImportOptions.material_state`), so the interface has no separate `reapply_material_state`;
+  P7-T05's pipeline text says so. Measured: rszst reads an rszst model ABMatt only edited.
 - 2026-12-08 P6-T07 (stretch, needs the owner's approval) stays open after its proposal
   (`docs/dev/ADDON_LIVE_LINK.md`); P6-GATE goes ahead without it. Approving splits it into
   parts after the gate; rejecting closes it as not done.

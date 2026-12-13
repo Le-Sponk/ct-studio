@@ -65,9 +65,10 @@ src/ctstudio/
     bridge/      files.py job.py result.py inspection.py scene_checks.py   # read in Blender too
                  run.py addon.py issues.py scene_issues.py mapping.py mapping_names.py
                  preview.py                    # Blender bridge (§12, docs/dev/BRIDGE.md)
-    formats/     magic.py                      # planned: kcl.py kmp.py read-only parsers
+    formats/     magic.py brres.py   # brres: models/textures for inspect; planned: kcl.py kmp.py
     validation/  issues.py wszst_check.py report.py issue_parts.py   # planned: kmp_rules.py
-    (planned: pipelines/ auto-mode stages, textures/)
+    pipelines/   brres_backend.py   # BrresBackend interface + choose_backend (ADR-004)
+    (planned: more pipelines/ auto-mode stages, textures/)
   cli/           __init__.py (COMMANDS)  new.py status.py open_file.py doctor.py setup.py build.py
   gui/           app.py main_window.py window_dialogs.py settings_window.py services.py
                  crash.py watchdog.py gc_policy.py joined_worker.py offscreen_font.py

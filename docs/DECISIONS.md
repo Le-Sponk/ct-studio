@@ -66,7 +66,11 @@ JSON round-trip. Both produce SZS files that pass `wszst check`.
 **Consequences:** the pipeline direction is fixed — never feed ABMatt output to rszst.
 Because Linux rszst needs a source build (S3a) and its licence is unresolved, ABMatt
 must remain usable standalone; it converts, packs and validates on its own. The
-interface is `import_model`, `inspect`, `apply_materials`, `capture_presets`;
+interface is `import_model`, `inspect`, `apply_materials`, `capture_presets`
+(as built in P7-T01a: `core/pipelines/brres_backend.py`, with captured edits reapplied by
+`import_model` per ADR-012 and `inspect` reading the archive itself, `core/formats/brres.py`.
+Consequence: steps after the import would overwrite reapplied edits, so material rules and
+texture formats skip materials with captured presets (PHASE_07 P7-T05/P7-T07));
 `set_texture_formats` is deliberately **not** in the ABMatt implementation because
 `set tex0 format:` is a silent no-op there.
 **Distribution (human decision, 2026-09-18):** **never bundle RiiStudio.** CT Studio
