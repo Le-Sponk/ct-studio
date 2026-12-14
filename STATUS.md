@@ -5,9 +5,9 @@
 
 **Current phase:** 6 — Blender bridge (P6 gate passed, tag `phase-06-done`; HC1 pending;
 P6-T07 awaits the owner's decision)
-**Next task:** P5-HC1 — Human checkpoint 1 (owner); agent: P7-T01d
+**Next task:** P5-HC1 — Human checkpoint 1 (owner); agent: P7-T02
 **Name:** CT Studio · package/CLI `ctstudio` · project data `.ctstudio/` (ADR-015)
-**Last green commit:** `8973f90` (Check and Integration, Windows + Ubuntu)
+**Last green commit:** `17060c5` (Check and Integration, Windows + Ubuntu)
 
 ## In progress
 - P5-HC1 — Human checkpoint 1 (owner, on the Mint host): see "Needs human — BLOCKING".
@@ -19,18 +19,19 @@ P6-T07 awaits the owner's decision)
   `.brres` files into `files/objects/` (or set up auto-add), rebuild, and retry the cannon.
   Later (agent): `--pt-dir` so the archive keeps the original's `./` folder (cosmetic;
   `wszst diff` lists every file as different without it).
-- P7-T01d — ABMatt fallback backend (agent, uncommitted). Steps: (1) measure an ABMatt
-  conversion through the P7-T01c texture route and ABMatt's mipmap control; (2) red tests
-  (unit on scripted tools, integration on the fixture without rszst); (3) `AbmattBackend` and
-  the backend factory; (4) fix found while measuring: swapped TEX0s keep the work file's name
-  inside (`0.tex0`), so a later ABMatt edit drops those textures, on both backends; (5)
-  mutants, checks, TOOLS.md. Acceptance: every supported method on the fixture with no rszst;
-  unsupported ones raise `BackendUnsupported` and change nothing. Risk: Linux ABMatt orders
-  textures differently (compare unordered). Review 1 (NEEDS_REVISION) addressed: texture
-  names must be plain file names before wimgt runs; the rebuild check compares each swapped
-  TEX0's own name; palette formats and two pictures with one base name refused by name.
 
 ## Done (newest first)
+- 2026-12-14 P7-T01d ABMatt fallback backend (`17060c5`), closing P7-T01: `AbmattBackend`
+  (convert in a work folder, rszst's mipmap rule through the Wiimm route, one delivery with a
+  backup; captured edits and capture refused by name), shared `material_settings`, factory
+  `backends.backend_for`. Measured ABMatt (TOOLS.md): mipmaps up to 4 down to 8 px, unusable
+  `set tex0 mipmapcount`, textures named after the picture file, non-power-of-two pictures
+  resized. Fixed a P7-T01c defect found while measuring: swapped TEX0s kept wimgt's work name
+  (`0.tex0`) inside, so ABMatt's next edit deleted them; now encoded under their own name,
+  non-plain texture names refused before any tool, inner names checked after the rebuild.
+  Review NEEDS_REVISION (texture names used as paths unchecked), fixed; APPROVE. 62 mutants
+  caught. CI at `17060c5`: Check Windows 151474399780 / Ubuntu 151474400316 (6,736/15 each);
+  Integration Windows 151474399513 (186/21), Ubuntu 151474400071 (190/17).
 - 2026-12-14 P7-T01c Texture formats on the default backend (`8973f90`): measured route, wimgt
   encodes each source picture with the format and mipmap count and wszst extract/create
   (`--no-encode`) swaps the TEX0 in; the model part stays byte-identical, so ABMatt edits and

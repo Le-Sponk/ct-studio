@@ -6,7 +6,7 @@ formats and material settings, and never loses edits made in BrawlCrate/RiiStudi
 **Exit:** fixture end-to-end auto build passes `wszst check`; captured edits survive regeneration;
 HC2 passed.
 
-### [ ] P7-T01 — BrresBackend interface + default implementation
+### [x] P7-T01 — BrresBackend interface + default implementation
 `core/pipelines/brres_backend.py` (Protocol) with: `import_model(src, dest, model_name, options)`,
 `inspect(brres) -> ModelInfo` (materials; textures with format, size, mipmaps; polygon/facepoint stats
 if available), `apply_material_settings(brres, settings)`, `set_texture_formats(brres, specs)`,
@@ -89,7 +89,7 @@ material edits stay and rszst still reads and captures the result. Needs only ws
 inside a BRRES (a damaged one passes too), so the integration test also reads the result with
 rszst's `brres-to-json`.
 
-#### [ ] P7-T01d — ABMatt fallback backend
+#### [x] P7-T01d — ABMatt fallback backend (commit 17060c5)
 `AbmattBackend`: `import_model` through `abmatt.convert_model` (DAE staged under the model name,
 command files with `-f`, never `-c`; measure how to set the mipmap count explicitly, its default
 is 3), `inspect`, `apply_material_settings` through `abmatt_edit`; `set_texture_formats` and
