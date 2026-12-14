@@ -5,16 +5,11 @@
 
 **Current phase:** 6 — Blender bridge (P6 gate passed, tag `phase-06-done`; HC1 pending;
 P6-T07 awaits the owner's decision)
-**Next task:** P5-HC1 — Human checkpoint 1 (owner); agent: P7-T01
+**Next task:** P5-HC1 — Human checkpoint 1 (owner); agent: P7-T01b
 **Name:** CT Studio · package/CLI `ctstudio` · project data `.ctstudio/` (ADR-015)
-**Last green commit:** `def955b` (Check, Integration and Blender compatibility, Windows + Ubuntu)
+**Last green commit:** `de465ac` (Check and Integration, Windows + Ubuntu)
 
 ## In progress
-- P7-T01a — Backend interface, model reader and backend choice (agent). Plan: synthetic-BRRES
-  unit tests and real-tool integration tests first; `core/formats/brres.py` reader;
-  `core/pipelines/brres_backend.py` Protocol, options, typed errors, `choose_backend`; docs
-  (ARCHITECTURE tree, TOOLS, ADR-004 note). Acceptance: see the phase file. Risk: BrawlCrate
-  saves may use layouts the fixture does not show (refused with a clear message, HC2 checks).
 - P5-HC1 — Human checkpoint 1 (owner, on the Mint host): see "Needs human — BLOCKING".
   Done so far: steps 1-6 (launch, tools, project, files, test build, the track loads in
   Dolphin after the object repair) and Lorenzi's KMP Editor on Linux (native build). Open:
@@ -26,6 +21,18 @@ P6-T07 awaits the owner's decision)
   `wszst diff` lists every file as different without it).
 
 ## Done (newest first)
+- 2026-12-13 P7-T01a Backend interface, model reader and backend choice (`2042bb4`; Linux
+  test repairs `770f6b3`, `de465ac`): `core/formats/brres.py` reads models (materials,
+  polygon/facepoint/triangle totals) and textures (size, format, mipmaps) with no tool and
+  refuses what it cannot trust with a hint per kind; `core/pipelines/brres_backend.py`
+  protocol, ImportOptions, BackendUnsupported/NoBackend, choose_backend (RiiStudio CLI, else
+  ABMatt with Wiimms Image Tool). Captured edits are reapplied during import and win over
+  rules (P7-T05/T07 texts). Review NEEDS_REVISION (quadratic work on crafted files, edit
+  precedence, missing-ABMatt error), fixed; APPROVE. 71 mutants caught. First Ubuntu run
+  showed Linux ABMatt 1.3.2 shares vertices (332 vs 392 facepoints) and orders textures
+  differently; the test now pins bounds and compares unordered. CI at `de465ac`: Check
+  Windows 151106337174 / Ubuntu 151106337475 (6,607/15 each); Integration Windows
+  151106337549 (165/21), Ubuntu 151106337260 (169/17).
 - 2026-12-13 P6-GATE Phase 6 review passed (`def955b`; report `docs/reviews/PHASE_06_REVIEW.md`,
   tag `phase-06-done`). Fresh reviewer: 1 Must (unreviewed collection names, wrong hint, the
   promised review prompt missing), 6 Should, all fixed: `BLENDER_COLLECTION_MISSING`, the
@@ -3038,6 +3045,14 @@ RiiStudio" warns before launching on a non-ASCII path (PHASE_02 P2-T05/P2-T08). 
   and page to go idle after Lock (line 116); 1593 others passed. Passed 3/3 alone and 3/3 in
   the review copy; the implementation gate then passed. Log local-only in
   `%LOCALAPPDATA%/ct-studio-diagnostics/P5-T10b-TD018/`.
+  Recorded instance (P7-T01a closeout gate, 2026-12-14, docs-only change):
+  `test_outside_canonical_failures.py::test_postwrite_canonical_failure_keeps_errors_bytes_
+  and_real_ownership[action-PermissionError-lock-absolute]` failed
+  `outside_failure_helpers.py` line 68 "watcher-to-banner exceeded two seconds" at 26% of
+  the run. New for Phase 13: the 48-test file then failed once alone (run 5 of 5; that
+  run's output was not kept), then passed 6/6 more alone (about 59 s each), so it is not
+  full-suite-only. Gate rerun once per the rule. Logs local-only in
+  `%LOCALAPPDATA%/ct-studio-diagnostics/P7-T01a-TD018/`.
 - **TD-019 · resolved by the P5-T08a repair (2026-11-23).** One very long folder name in a
   damaged-settings banner widened the window; with the P5-T08a page list beside the page,
   Ubuntu's Check hit it with the deliberately long test paths (folder names of 48 and 56

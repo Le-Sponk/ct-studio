@@ -43,7 +43,7 @@ Each backend is built for one build run from the run's found tool paths and its
 `CancelToken` (`BuildContext.cancel`, `core/build/node.py`) and passes the token to every
 tool it starts.
 
-#### [ ] P7-T01a — Backend interface, model reader and backend choice
+#### [x] P7-T01a — Backend interface, model reader and backend choice (commit 2042bb4)
 `core/pipelines/brres_backend.py`: the `BrresBackend` Protocol (`import_model(src, dest,
 model_name, options)`, `inspect`, `apply_material_settings`, `set_texture_formats`,
 `capture_material_state`), `ImportOptions` (explicit mipmap count and smallest mipmap size,
@@ -190,3 +190,6 @@ material overrides namespace. (Template/manual modes come in P8.)
 
 ### [ ] P7-GATE — Phase review
 ### [ ] P7-HC2 — Human checkpoint 2
+Add when writing the steps (from P7-T01a): open one model saved by BrawlCrate in CT Studio
+(its reader accepts MDL0 v11 and TEX0 v1/v3 only; TEX0 v1 is accepted from the format notes
+and was never read from a real file) and note any refusal message.

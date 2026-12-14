@@ -96,6 +96,11 @@ From the Deep Clean #1 consistency audit (docs/reviews/DEEP_CLEAN_1.md):
   on CI; `bootstrap_tools` fell back to web.archive.org (checksum verified, 135 s). Keep
   the fallback; consider caching Wiimm's archives across workflows so CI does not depend
   on either site.
+- BRRES reader names (P7-T01a review): every polygon entry decodes its own copy of a shared
+  name although only the count is kept; 100,000 polygons sharing a 1024-byte name (2.4 MB)
+  took 2.5 s and peaked at 122 MB. Linear, so acceptable; cache names by offset or skip
+  polygon names in `core/formats/brres.py`.
+
 ### [ ] P13-T05 — Dependency & size audit
 Remove unused dependencies; check licences; package size budget; exclude unused Qt plugins/translations.
 ### [ ] P13-T06 — Robustness
