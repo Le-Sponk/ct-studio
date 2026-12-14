@@ -58,7 +58,7 @@ texture formats.
 tests read real rszst, ABMatt and ABMatt-edited rszst output of the fixture model and agree with
 rszst's `brres-to-json`, ABMatt's `info` and the DAE's triangle counts.
 
-#### [ ] P7-T01b — Default backend: rszst imports, ABMatt post-processes
+#### [x] P7-T01b — Default backend: rszst imports, ABMatt post-processes (commit be9922c)
 `RszstBackend`: `import_model` through `riistudio.import_brres` with the mipmap count always
 set (`--mipmaps --min-mip N --max-mip M`; measure how `--max-mip` counts first) and the
 captured-edits folder as `--preset-path`; `inspect` = the T01a reader; `apply_material_settings`
@@ -129,6 +129,12 @@ would otherwise overwrite them on every build. So rules and formats **skip every
 that has a captured preset and every texture such a material uses**, and the card and log
 say which were skipped and why ("kept your BrawlCrate edits"); forgetting the capture
 (P7-T07) hands them back to the rules.
+Notes (P7-T01b review): (1) re-capturing leaves `<material>.rspreset.<time>.bak` files in the
+captured folder and `import_model` copies the whole folder into `--preset-path`; copy only
+`*.rspreset`, or add an integration case that captures twice and checks the second capture
+wins. (2) Every re-import leaves a `.bak` of the old model beside the destination; import
+into a build/cache path that is never packed into the SZS, or skip the backup for generated
+outputs.
 **Acceptance:** fixture auto build end-to-end; cached when nothing changed; each sub-step logged with
 its exact command; a material with a captured preset is skipped by the rules and formats steps
 and the log says so.

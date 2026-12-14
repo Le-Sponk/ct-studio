@@ -5,16 +5,11 @@
 
 **Current phase:** 6 — Blender bridge (P6 gate passed, tag `phase-06-done`; HC1 pending;
 P6-T07 awaits the owner's decision)
-**Next task:** P5-HC1 — Human checkpoint 1 (owner); agent: P7-T01b
+**Next task:** P5-HC1 — Human checkpoint 1 (owner); agent: P7-T01c
 **Name:** CT Studio · package/CLI `ctstudio` · project data `.ctstudio/` (ADR-015)
-**Last green commit:** `de465ac` (Check and Integration, Windows + Ubuntu)
+**Last green commit:** `be9922c` (Check and Integration, Windows + Ubuntu)
 
 ## In progress
-- P7-T01b — Default backend (rszst imports, ABMatt edits materials), implemented uncommitted
-  (agent, 2026-12-14): `core/pipelines/rszst_backend.py` (`RszstBackend` from the run's found
-  tools and cancel token), `riistudio.import_brres(mipmaps=)` → `--max-mip N+1` (measured,
-  TOOLS.md), unit + real-tool tests, `core/pipelines/**` in the Integration paths. Open:
-  review, gate, commit, CI on both OSes.
 - P5-HC1 — Human checkpoint 1 (owner, on the Mint host): see "Needs human — BLOCKING".
   Done so far: steps 1-6 (launch, tools, project, files, test build, the track loads in
   Dolphin after the object repair) and Lorenzi's KMP Editor on Linux (native build). Open:
@@ -26,6 +21,15 @@ P6-T07 awaits the owner's decision)
   `wszst diff` lists every file as different without it).
 
 ## Done (newest first)
+- 2026-12-14 P7-T01b Default backend (`be9922c`): `core/pipelines/rszst_backend.py`
+  `RszstBackend` (built per run from the found tools and the cancel token): rszst import with
+  captured presets and the mipmap count (`--max-mip N+1`, measured on rszst 5.11.5, TOOLS.md),
+  read back through the P7-T01a reader; ABMatt material edits, refused before any tool when
+  ABMatt or Wiimms Image Tool is missing (settings that change nothing need no tool); capture
+  via `dump-presets`. Review APPROVE (7 optional notes: two in P7-T05, the rest in P13-T04's
+  list). 37 mutants caught. CI at `be9922c`: Check Windows 151356931828 / Ubuntu
+  151356932035 (6,627/15 each); Integration Windows 151356931913 (174/21), Ubuntu
+  151356932210 (178/17).
 - 2026-12-13 P7-T01a Backend interface, model reader and backend choice (`2042bb4`; Linux
   test repairs `770f6b3`, `de465ac`): `core/formats/brres.py` reads models (materials,
   polygon/facepoint/triangle totals) and textures (size, format, mipmaps) with no tool and
@@ -2112,6 +2116,10 @@ P6-T07 awaits the owner's decision)
   Xvfb, no Python 3.12 yet. [ENVIRONMENT.md](docs/dev/ENVIRONMENT.md) — commit b69cc17
 
 ## Plan changes
+- 2026-12-14 P7-T01b, decided by the agent: `apply_material_settings` with settings that
+  change nothing returns without a tool, so a build with no material rules does not fail on a
+  machine without ABMatt; any real change still raises `BackendUnsupported` (SET_UP_ABMATT).
+  Owner may ask for an always-refuse rule instead.
 - 2026-12-13 P7-T01 split into T01a (interface, BRRES reader for `inspect`, backend choice),
   T01b (default backend: rszst imports, ABMatt post-processes), T01c (texture formats on the
   default backend; route to be measured) and T01d (ABMatt fallback backend): an interface, a

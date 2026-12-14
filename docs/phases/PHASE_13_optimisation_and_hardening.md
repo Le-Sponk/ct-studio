@@ -100,6 +100,16 @@ From the Deep Clean #1 consistency audit (docs/reviews/DEEP_CLEAN_1.md):
   name although only the count is kept; 100,000 polygons sharing a 1024-byte name (2.4 MB)
   took 2.5 s and peaked at 122 MB. Linear, so acceptable; cache names by offset or skip
   polygon names in `core/formats/brres.py`.
+- P7-T01b review leftovers (`core/pipelines/rszst_backend.py`, `core/tools/riistudio.py`):
+  (a) for a Wine rszst the backend passes no path and the adapter re-runs `discover` without
+  the configured location, so it may run a different rszst than the build found (builds
+  cannot reach it today: `project_build._tools` refuses non-direct launchers); pass the
+  run's `ToolLocation`. (b) The imported model is read back only after it has replaced the
+  old one (a backup exists); parse the staged bytes before delivering. (c) `import_brres`
+  does not check `mipmaps` (-1 gives `--max-mip 0`); raise `ValueError` outside
+  0..`MAX_MIPMAPS`. (d) No-op material settings skip the model/material name check that
+  real edits make. (e) Docs: "none whose shorter side is below `min_mipmap_size`" in
+  `brres_backend.py`.
 
 ### [ ] P13-T05 — Dependency & size audit
 Remove unused dependencies; check licences; package size budget; exclude unused Qt plugins/translations.
