@@ -110,6 +110,12 @@ From the Deep Clean #1 consistency audit (docs/reviews/DEEP_CLEAN_1.md):
   0..`MAX_MIPMAPS`. (d) No-op material settings skip the model/material name check that
   real edits make. (e) Docs: "none whose shorter side is below `min_mipmap_size`" in
   `brres_backend.py`.
+- Windows CI flake (P7-T01c, Check windows-latest job 151403831376 on `8973f90`):
+  `test_build_project.py::test_force_forgets_what_was_built_before`'s forced rebuild stopped
+  after `stage:posteffect`, so `stage:objects` most likely failed (a file briefly in use while
+  `object_files` unlinks or copies on the runner); the assertion shows only `ran`. Passed
+  15/15 locally and on the job rerun. Make the test assert on the result's failed steps and
+  issues so a repeat shows the error, then decide whether `_remove`/`_copy` should retry.
 
 ### [ ] P13-T05 — Dependency & size audit
 Remove unused dependencies; check licences; package size budget; exclude unused Qt plugins/translations.

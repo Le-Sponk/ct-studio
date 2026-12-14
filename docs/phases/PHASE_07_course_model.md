@@ -73,7 +73,7 @@ rszst `optimize`, and ABMatt raises `BackendUnsupported` for it.
 **Acceptance:** integration test per method on the fixture, each checked through `inspect`;
 unit tests on the fakes for argv and refusals.
 
-#### [ ] P7-T01c — Texture formats on the default backend
+#### [x] P7-T01c — Texture formats on the default backend (commit 8973f90)
 Measure a route first (rszst `import-tex0 --format` or `wimgt encode` from the source image,
 then putting the TEX0 back into the archive, e.g. Wiimm's BRRES extract/create, or rszst's JSON
 round trip), record it in TOOLS.md, then implement `set_texture_formats` from `TextureSpec`
@@ -157,6 +157,13 @@ rszst imported them and say so on the card. (2) `wszst check` does not look insi
 truncated one or one with a wrong texture header passes, alone or inside the track; measured
 P7-T01c): consider a reader-based model check in the build (`formats.brres.read_model` on the
 staged `course_model.brres`, refusing with its plain message) instead of trusting the check.
+(3) Re-review: `set_formats` refuses a picture whose size differs from the imported texture;
+whether rszst resizes pictures whose sides are not powers of two, or over 1024 px, is not
+measured (the fixture's are 32x64 and 64x64). Measure it (e.g. 100x60 and 2048x2048); if it
+does, resize with Pillow to the size `inspect` reports, alongside the PNG conversion, else
+leave the texture as imported and say so on the card; never fail the whole build over it.
+The refusal's hint should then say the model holds the texture at W×H, not "Export the
+model from Blender again".
 **Acceptance:** fixture auto build end-to-end; cached when nothing changed; each sub-step logged with
 its exact command; a material with a captured preset is skipped by the rules and formats steps
 and the log says so.

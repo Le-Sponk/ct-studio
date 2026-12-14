@@ -5,21 +5,11 @@
 
 **Current phase:** 6 — Blender bridge (P6 gate passed, tag `phase-06-done`; HC1 pending;
 P6-T07 awaits the owner's decision)
-**Next task:** P5-HC1 — Human checkpoint 1 (owner); agent: P7-T01c
+**Next task:** P5-HC1 — Human checkpoint 1 (owner); agent: P7-T01d
 **Name:** CT Studio · package/CLI `ctstudio` · project data `.ctstudio/` (ADR-015)
-**Last green commit:** `be9922c` (Check and Integration, Windows + Ubuntu)
+**Last green commit:** `8973f90` (Check and Integration, Windows + Ubuntu)
 
 ## In progress
-- P7-T01c — Texture formats on the default backend (agent, uncommitted). Route measured
-  (wimgt encodes from the source picture, wszst extract/create swaps the TEX0 in; TOOLS.md).
-  Steps: measure → RED tests → `core/tools/wiimm_brres.py` + `core/pipelines/texture_formats.py`
-  → `RszstBackend.set_texture_formats` → mutation proof → docs. Acceptance: integration test sets
-  one texture to IA8 and another's mipmap count, `inspect` and rszst show both, `wszst check`
-  clean. Risk: `wszst check` does not look inside a BRRES, so it proves little on its own.
-  Review revision (2026-12-14): the rebuilt archive is checked in full (every root folder's
-  entries incl. SRT0 animations, models, each texture against its TEX0 header); pictures must
-  be PNG files of the texture's size; plain `TextureSwapError` texts. SRT0 through the swap
-  measured (kept), so no P7-T07 gap.
 - P5-HC1 — Human checkpoint 1 (owner, on the Mint host): see "Needs human — BLOCKING".
   Done so far: steps 1-6 (launch, tools, project, files, test build, the track loads in
   Dolphin after the object repair) and Lorenzi's KMP Editor on Linux (native build). Open:
@@ -31,6 +21,18 @@ P6-T07 awaits the owner's decision)
   `wszst diff` lists every file as different without it).
 
 ## Done (newest first)
+- 2026-12-14 P7-T01c Texture formats on the default backend (`8973f90`): measured route, wimgt
+  encodes each source picture with the format and mipmap count and wszst extract/create
+  (`--no-encode`) swaps the TEX0 in; the model part stays byte-identical, so ABMatt edits and
+  captured presets (an SRT0 too, measured) survive. `core/tools/wiimm_brres.replace_textures`
+  checks the rebuild in full (every root folder, models, each texture against its new TEX0
+  header) before replacing with a backup; `core/pipelines/texture_formats.set_formats` refuses
+  missing tools (SET_UP_WIIMM), non-PNG or wrong-size pictures, unknown textures and too many
+  mipmaps before any tool. Review NEEDS_REVISION (rebuilt textures and other folders
+  unchecked), fixed; APPROVE. 73 mutants caught. CI at `8973f90`: Check Windows 151409546686
+  (rerun once: the first attempt failed `test_build_project.py::test_force_forgets_what_was_
+  built_before`, an untouched test, 15/15 locally; noted in P13) / Ubuntu 151409549178
+  (6,681/15 each); Integration Windows 151403831891 (177/21), Ubuntu 151403831658 (181/17).
 - 2026-12-14 P7-T01b Default backend (`be9922c`): `core/pipelines/rszst_backend.py`
   `RszstBackend` (built per run from the found tools and the cancel token): rszst import with
   captured presets and the mipmap count (`--max-mip N+1`, measured on rszst 5.11.5, TOOLS.md),
