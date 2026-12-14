@@ -77,6 +77,9 @@ def test_turning_it_off_drops_a_waiting_save(qtbot: QtBot, tmp_path: Path) -> No
     with board(qtbot, tmp_path) as made:
         made.save()
         assert settled(qtbot, lambda: made.page.export_on_save.timer.isActive())
+        # the save's status check makes the page busy for a moment, and a click on the then
+        # disabled box does nothing (seen 2 in 40 runs): click once it can take the click
+        assert settled(qtbot, made.page.source.option.isEnabled)
         made.page.source.option.click()
         assert not made.page.export_on_save.timer.isActive()
         assert settled(qtbot, lambda: not made.services.editing)
