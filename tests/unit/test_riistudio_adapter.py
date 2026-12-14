@@ -229,6 +229,32 @@ def test_exit_minus_one_and_silent_no_output_are_failures(
     assert not (tmp_path / "o.brres").exists()
 
 
+def test_a_mipmap_count_becomes_max_mip_counting_the_full_size_image(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """P7-T01b, measured on 5.11.5: ``--max-mip M`` makes at most M - 1 smaller images."""
+    from ctstudio.core.tools import riistudio
+
+    seen: list[object] = []
+
+    def fake_run(cmd: list[object], cwd: Path, **_: object) -> ToolRun:
+        seen.append(cmd[1:])
+        (cwd / "out.brres").write_bytes(b"bres")
+        return ToolRun(0, "", "")
+
+    monkeypatch.setattr(riistudio, "run_collecting", fake_run)
+    dae, exe = _project(tmp_path), tmp_path / "rszst"
+    riistudio.import_brres(dae, tmp_path / "a.brres", model_name="c", mipmaps=0, executable=exe)
+    riistudio.import_brres(
+        dae, tmp_path / "b.brres", model_name="c", min_mip=16, mipmaps=4, executable=exe
+    )
+    base = ["import-brres", "model.dae", "out.brres", "--model-name", "c"]
+    assert seen == [
+        [*base, "--max-mip", "1"],
+        [*base, "--mipmaps", "--min-mip", "16", "--max-mip", "5"],
+    ]
+
+
 def test_a_wine_copy_runs_through_wine_in_its_own_prefix(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:

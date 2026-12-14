@@ -134,6 +134,9 @@ existing destinations. After running, any nonzero exit (including -1) or an exit
 without the expected file and magic (`bres`, `{`, `RBUF`) raises `RiiStudioError`
 (exit code and stdout/stderr tail in `details`); nothing is delivered. Adapter argv
 shapes are recorded by [`scripts/rszst_adapter_cases.py`](../../scripts/rszst_adapter_cases.py).
+`--max-mip` (P7-T01b) is not among those recordings: the fake refuses it (exit 121), so
+unit tests script that run and `tests/integration/test_brres_backend_rszst.py` pins its
+effect with the real tool on both OSes.
 
 `tests/fakes/fake_rszst.py` accepts only the exact recorded DAE and all four texture
 bytes (beside the DAE or in `textures/`), and only option combinations observed on the
@@ -151,7 +154,7 @@ paths and file effects match the Windows operation recording.
 
 | Tool | Operation | Exact argv template | Exit codes | Verified how |
 |---|---|---|---|---|
-| rszst | DAE → BRRES | `rszst import-brres IN.dae OUT.brres [--model-name NAME] [--mipmaps --min-mip N]` | 0 ok, 255 fail | real run, P0-T06b |
+| rszst | DAE → BRRES | `rszst import-brres IN.dae OUT.brres [--model-name NAME] [--mipmaps --min-mip N] [--max-mip M]` | 0 ok, 255 fail | real run, P0-T06b; `--max-mip` P7-T01b |
 | rszst | BRRES → JSON | `rszst brres-to-json IN.brres OUT.json` | 0 ok, 255 fail | real run, P0-T06b |
 | rszst | JSON → BRRES | `rszst json-to-brres IN.json OUT.brres` | 0 ok | real run, P0-T06b |
 | rszst | dump material presets | `rszst dump-presets IN.brres OUTDIR` | 0 ok | real run, P0-T06b |
@@ -196,6 +199,19 @@ matters use `EXIT_MINUS_ONE`, never a literal.
   in its docstring), checked against both tools' own views of the fixture model by
   `tests/integration/test_brres_reader_real.py`. Default images per texture on the
   fixture: rszst 1 for the 32x64 fence and 2 for 64x64 (min-mip 32), ABMatt 3 and 4.
+- **How rszst counts mipmaps** (P7-T01b, measured 2026-12-14 on Windows, rszst 5.11.5,
+  fixture textures 32x64 and 64x64; 19 runs read back with `core/formats/brres.py`):
+  - `--max-mip M` counts the full-size image: at most M - 1 smaller images; `0` and `1`
+    both give none; `--max-mip 11` is accepted. Default 5 (at most 4 smaller images).
+  - `--min-mip S` stops before an image whose **shorter** side would be below S
+    (inclusive: 64x64 with S = 8 gives 32, 16, 8; the 32x64 fence gives 16, 8). Default 32.
+  - `--mipmaps` changes nothing in 5.11.5: the same output with or without it, and
+    `--min-mip`/`--max-mip` act without it. Mipmaps are always made as far as the two
+    limits allow, so the S3b "no-op" was the 32 px default, not the missing flag.
+  - So `ImportOptions(mipmaps=N, min_mipmap_size=S)` becomes
+    `--mipmaps --min-mip S --max-mip N+1` (`riistudio.import_brres(min_mip=, mipmaps=)`);
+    pinned on both OSes by `tests/integration/test_brres_backend_rszst.py` (0/8 → none,
+    3/8 → 2,3,3,3; 2/32 → 0,1,1,1; 10/1 → 5,6,6,6, fence first).
 
 #### Material capture / reapply behaviour (S4, P0-T07)
 - **Presets match on material name, and a miss is silent.** `import-brres --preset-path`

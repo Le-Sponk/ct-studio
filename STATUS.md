@@ -10,6 +10,11 @@ P6-T07 awaits the owner's decision)
 **Last green commit:** `de465ac` (Check and Integration, Windows + Ubuntu)
 
 ## In progress
+- P7-T01b — Default backend (rszst imports, ABMatt edits materials), implemented uncommitted
+  (agent, 2026-12-14): `core/pipelines/rszst_backend.py` (`RszstBackend` from the run's found
+  tools and cancel token), `riistudio.import_brres(mipmaps=)` → `--max-mip N+1` (measured,
+  TOOLS.md), unit + real-tool tests, `core/pipelines/**` in the Integration paths. Open:
+  review, gate, commit, CI on both OSes.
 - P5-HC1 — Human checkpoint 1 (owner, on the Mint host): see "Needs human — BLOCKING".
   Done so far: steps 1-6 (launch, tools, project, files, test build, the track loads in
   Dolphin after the object repair) and Lorenzi's KMP Editor on Linux (native build). Open:

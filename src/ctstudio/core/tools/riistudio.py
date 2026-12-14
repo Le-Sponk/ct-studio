@@ -147,13 +147,19 @@ def import_brres(
     *,
     model_name: str,
     min_mip: int | None = None,
+    mipmaps: int | None = None,
     presets: Path | None = None,
     overwrite: bool = False,
     executable: Path | None = None,
     timeout: float = 300,
     cancel: CancelToken | None = None,
 ) -> Path:
-    """Convert a COLLADA model and its textures to a BRRES at ``destination``."""
+    """Convert a COLLADA model and its textures to a BRRES at ``destination``.
+
+    ``mipmaps``: at most this many smaller images per texture, none whose shorter side is
+    below ``min_mip`` pixels. rszst's ``--max-mip`` counts the full-size image too
+    (measured on 5.11.5: ``--max-mip 1`` and ``0`` make none), so it gets ``mipmaps + 1``.
+    """
     dae, destination = Path(dae).resolve(), Path(destination).resolve()
     if not MODEL_NAME.match(model_name):
         raise RiiStudioError(
@@ -167,6 +173,8 @@ def import_brres(
     args = ["import-brres", "model.dae", "out.brres", "--model-name", model_name]
     if min_mip is not None:
         args += ["--mipmaps", "--min-mip", str(min_mip)]
+    if mipmaps is not None:
+        args += ["--max-mip", str(mipmaps + 1)]
     with stage("rszst") as work:
         shutil.copyfile(dae, work / "model.dae")
         for relative, source in textures.items():
