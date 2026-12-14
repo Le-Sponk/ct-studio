@@ -20,6 +20,7 @@ Implement the default backend chosen in S3 fully; implement the fallback backend
 - `set_texture_formats` is **unsupported on ABMatt** — `set tex0 format:` exits 0 and
   silently changes nothing. It must raise the typed "not supported by this backend"
   error rather than appear to work; per-texture formats come from import options.
+  (Superseded by P7-T01d: the ABMatt backend uses the Wiimm route of P7-T01c, not `set tex0`.)
 - The ABMatt implementation must **stage the DAE under the target model name** (the MDL0
   name comes from the source filename stem, there is no flag) and must use a **command
   file** (`-f`), because `-c` mangles multi-word commands.
@@ -105,6 +106,20 @@ does not depend on the backend and takes its id, so it should work on an ABMatt 
 Measure one ABMatt-converted model through it, then let `AbmattBackend.set_texture_formats` use
 it (raising `BackendUnsupported` with `SET_UP_WIIMM` only when wszst/wimgt are missing) instead
 of always raising; update this task's text and the T01a interface note when decided.
+Decided and done (P7-T01d, agent decision recorded in STATUS "Plan changes", owner may
+overrule), after measuring one ABMatt conversion through the route (TOOLS.md "ABMatt
+fallback backend"): `AbmattBackend.set_texture_formats` = `texture_formats.set_formats`.
+`import_model` also gives the mipmap count `ImportOptions` asks, with rszst's rule
+(`mipmaps_for`): ABMatt makes wimgt's defaults (down to 8 px, at most 4) and its
+`set tex0 mipmapcount` changes every texture whatever the selector, so each texture whose
+count differs is encoded again from its picture beside the DAE in ABMatt's format through
+the same route (needs wszst then, else `BackendUnsupported(set_texture_formats,
+SET_UP_WIIMM)`, nothing delivered). Captured edits raise `BackendUnsupported("abmatt",
+"reapply_material_state", hint=SET_UP_RSZST)` before anything runs; capture likewise. The
+factory is `core/pipelines/backends.backend_for(tools, cancel)`. `convert` itself is the
+verified argument form (`abmatt convert X.dae to out.brres -o`, TOOLS.md), never `-c`; edits
+use `-f` command files. Found while measuring and fixed here: swapped TEX0s kept the work
+file's name inside (`0.tex0`), so a later ABMatt edit dropped those textures on both backends.
 
 ### [ ] P7-T02 — Texture analysis & recommendation
 `core/textures/analyze.py` (Pillow → numpy, vectorised, cached by content hash): dimensions,
@@ -164,6 +179,11 @@ does, resize with Pillow to the size `inspect` reports, alongside the PNG conver
 leave the texture as imported and say so on the card; never fail the whole build over it.
 The refusal's hint should then say the model holds the texture at W×H, not "Export the
 model from Blender again".
+(4) From P7-T01d: ABMatt resizes pictures on convert (100x60 → 128x64, 2048x2048 →
+1024x1024, measured), so on the ABMatt backend an import whose mipmap count differs from
+ABMatt's own refuses such a picture (texture route size check); the same Pillow resize
+before the build would let it through. A picture name with a space breaks ABMatt's info
+report, which `convert_model` refuses; say so on the card (rename the picture).
 **Acceptance:** fixture auto build end-to-end; cached when nothing changed; each sub-step logged with
 its exact command; a material with a captured preset is skipped by the rules and formats steps
 and the log says so.

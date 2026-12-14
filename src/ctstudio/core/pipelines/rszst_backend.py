@@ -4,7 +4,7 @@
   own defaults, a 32 px floor and up to 4 smaller images, would apply otherwise) and the
   captured-edits folder as ``--preset-path`` (ADR-012).
 * ``inspect``: the archive is read by ``formats.brres`` (P7-T01a), no tool runs.
-* ``apply_material_settings``: ``abmatt_edit.edit_materials`` on the rszst model
+* ``apply_material_settings``: ``material_settings.apply_settings`` (ABMatt) on the rszst model
   (translucency, cull mode). ABMatt only edits it, so rszst still reads it afterwards and
   capture keeps working; this backend never converts with ABMatt, so it never hands an
   ABMatt conversion to rszst (S3b: rszst cannot read one).
@@ -27,17 +27,14 @@ from pathlib import Path
 from ctstudio.core.errors import ToolNotFound
 from ctstudio.core.formats.brres import ModelInfo, read_model
 from ctstudio.core.pipelines.brres_backend import (
-    POST_PROCESS_TOOLS,
-    SET_UP_ABMATT,
     SET_UP_RSZST,
     BackendId,
-    BackendUnsupported,
     ImportOptions,
     MaterialSettings,
     TextureSpec,
 )
+from ctstudio.core.pipelines.material_settings import apply_settings
 from ctstudio.core.pipelines.texture_formats import set_formats
-from ctstudio.core.tools.abmatt_edit import MaterialEdit, edit_materials
 from ctstudio.core.tools.discovery import ToolLocation
 from ctstudio.core.tools.process import CancelToken
 from ctstudio.core.tools.riistudio import dump_presets, import_brres
@@ -87,16 +84,7 @@ class RszstBackend:
     def apply_material_settings(
         self, brres: Path, settings: Sequence[MaterialSettings]
     ) -> ModelInfo:
-        if edits := _edits(settings):
-            if not POST_PROCESS_TOOLS <= self.tools.keys():
-                raise BackendUnsupported("rszst", "apply_material_settings", hint=SET_UP_ABMATT)
-            edit_materials(
-                brres,
-                edits,
-                executable=self.tools["abmatt"].path,
-                wimgt=self.tools["wimgt"].path,
-                cancel=self.cancel,
-            )
+        apply_settings(self.id, brres, settings, self.tools, self.cancel)
         return self.inspect(brres)
 
     def set_texture_formats(self, brres: Path, specs: Sequence[TextureSpec]) -> ModelInfo:
@@ -108,12 +96,3 @@ class RszstBackend:
             brres, dest_dir, overwrite=True, executable=self._rszst(), cancel=self.cancel
         )
         return tuple(presets)
-
-
-def _edits(settings: Sequence[MaterialSettings]) -> list[MaterialEdit]:
-    """ABMatt edits for the settings that set something (``None`` leaves a setting as is)."""
-    return [
-        MaterialEdit(s.material, s.model, xlu=s.translucent, cull=s.cull)
-        for s in settings
-        if s.translucent is not None or s.cull is not None
-    ]

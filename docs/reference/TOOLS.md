@@ -252,6 +252,38 @@ matters use `EXIT_MINUS_ONE`, never a literal.
     signature and IHDR size first (`texture_formats.png_size`).
   - Not taken: ABMatt `set tex0 format:` is a silent no-op (S3b) and ABMatt is optional
     for the default backend; rszst's JSON round trip would need the `.bin` sidecar edited.
+  - **The name inside each TEX0 matters** (P7-T01d, measured 2026-12-14): wimgt writes the
+    destination file's name into the TEX0 (`0.tex0` for `--dest 0.tex0`, `grass` for
+    `--dest sub/grass`) and `wszst create` keeps it while naming the entry after the file.
+    The reader and rszst go by the entry name, but ABMatt goes by the inside name: an edit
+    after a swap with `0.tex0` files printed `No texture matching grass` / `(FIXED): Remove
+    reference` / `Unused textures: {'0.tex0', ...}` / `(FIXED): Remove textures` at exit 0,
+    leaving those materials as grey solid colours (the CT Studio adapter refuses it as a lost
+    texture). It hit both backends; `set_formats` now encodes into `<n>/<texture name>`,
+    refuses a texture name that is no plain file name on Windows and Linux before any tool
+    runs (`bridge.job.plain_name`: a BrawlCrate archive may hold `../x`, `x:y`, `con`), and
+    `replace_textures` refuses a rebuild whose swapped TEX0 holds another name
+    (`formats.brres.texture_names`, the name offset at TEX0 0x14).
+- **ABMatt fallback backend** (P7-T01d, measured 2026-12-14 on Windows, ABMatt 1.3.2 /
+  Wiimm 2.42a; `core/pipelines/abmatt_backend.py`):
+  - Mipmaps on `convert` are wimgt's defaults: down to 8 px on the shorter side, at most 4
+    (fixture 32x64 → 2, 64x64 → 3; generated 256x256 → 4, 1024x512 → 4, 8x8 → 0).
+  - `set tex0 mipmapcount:N for road` changes **every** texture whatever the selector
+    (`for road`, `for ^road$`, `for *` alike), stops at 1 px on the shorter side, and
+    re-encodes from the compressed image (one base image's bytes changed). Not used: the
+    import sets counts through the texture route instead (wimgt from the picture beside the
+    DAE, in ABMatt's format), with rszst's rule (`ImportOptions` means the same on both).
+  - Texture names are the picture's file name without the last extension (`Road_Tex.png` →
+    `Road_Tex`, `grass.tex.png` → `grass.tex`, `water.2.PNG` → `water.2`). A picture name
+    with a space (`My Fence.png`) converts, but `-c info` then prints a layer line the
+    adapter cannot read (`  My Fence:\t...`), so `convert_model` refuses it.
+  - Pictures are resized on convert: 100x60 → 128x64 (up to powers of two), 2048x2048 →
+    1024x1024, so such a texture no longer matches its picture and the texture route
+    refuses it (P7-T05 note).
+  - The texture route on an ABMatt conversion: a plain `extract`/`create` round trip differs
+    only in the header's file size (wszst pads 32 bytes); after a swap the MDL0 and the
+    untouched TEX0s are byte-identical, the folders are the same, ABMatt's `-c info` reads
+    it and later edits keep every texture, and `wszst check` passes.
 
 #### Material capture / reapply behaviour (S4, P0-T07)
 - **Presets match on material name, and a miss is silent.** `import-brres --preset-path`

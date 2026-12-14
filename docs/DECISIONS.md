@@ -72,7 +72,11 @@ interface is `import_model`, `inspect`, `apply_materials`, `capture_presets`
 Consequence: steps after the import would overwrite reapplied edits, so material rules and
 texture formats skip materials with captured presets (PHASE_07 P7-T05/P7-T07));
 `set_texture_formats` is deliberately **not** in the ABMatt implementation because
-`set tex0 format:` is a silent no-op there.
+`set tex0 format:` is a silent no-op there. *Amended P7-T01d (agent decision, owner may
+overrule):* the ABMatt backend changes texture formats and mipmap counts through the Wiimm
+route of P7-T01c (wimgt encodes, wszst swaps the TEX0 in), which never uses ABMatt's
+`set tex0`; measured to keep an ABMatt conversion intact. Only capturing edits, and
+reapplying captured ones, stay rszst-only.
 **Distribution (human decision, 2026-09-18):** **never bundle RiiStudio.** CT Studio
 ships *detection* plus a link to the official releases page, and an optional
 **user-initiated** download from the upstream URL. It stays out of the installer, so

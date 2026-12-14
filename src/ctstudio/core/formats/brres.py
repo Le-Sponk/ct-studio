@@ -28,9 +28,10 @@ fixture model (tests/integration/test_brres_reader_real.py checks it against bot
   mipmaps) at 0x24.
 
 ``folder_entries`` lists every root folder's entry names (animation folders such as
-``AnmTexSrt(NW4R)`` too, which the model view leaves out) and ``read_tex0`` reads a standalone
-TEX0 file as wimgt writes one (the same header at offset 0), so a texture swap (P7-T01c) can
-check that the rebuilt archive holds what it should.
+``AnmTexSrt(NW4R)`` too, which the model view leaves out), ``read_tex0`` reads a standalone
+TEX0 file as wimgt writes one (the same header at offset 0) and ``texture_names`` the name
+each TEX0 holds itself (offset at 0x14, P7-T01d), so a texture swap (P7-T01c) can check
+that the rebuilt archive holds what it should.
 
 Hostile input (review R1): every model, material, polygon and texture is read once (a second
 entry pointing at one is refused), so no group is walked twice and reading stays linear in
@@ -76,6 +77,7 @@ _MATERIALS = _SECTIONS + 4 * 8
 _POLYGONS = _SECTIONS + 4 * 10
 _INFO = 0x4C
 _TRANSLUCENT = 0x80000000
+_TEX0_NAME = 0x14
 
 
 OUTSIDE = "it is damaged (a section points outside the file)"
@@ -296,6 +298,16 @@ def folder_entries(data: bytes, source: str) -> dict[str, tuple[str, ...]]:
 def read_tex0(data: bytes, name: str, source: str) -> BrresTexture:
     """A standalone TEX0 file, as the texture ``name`` it becomes inside an archive."""
     return _texture(_Reader(data, source), name, 0)
+
+
+def texture_names(data: bytes, source: str) -> dict[str, str]:
+    """Each texture's entry name with the name its TEX0 holds itself (offset at 0x14, from
+    the TEX0's start). wszst keeps that name when it packs a TEX0 file and ABMatt finds
+    textures by it (P7-T01d)."""
+    r = _Reader(data, source)
+    folders = _header(r)
+    textures = r.group(folders[TEXTURES]) if TEXTURES in folders else []
+    return {name: r.name(start + r.i32(start + _TEX0_NAME)) for name, start in textures}
 
 
 def read_archive(path: Path) -> bytes:

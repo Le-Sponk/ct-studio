@@ -19,6 +19,16 @@ P6-T07 awaits the owner's decision)
   `.brres` files into `files/objects/` (or set up auto-add), rebuild, and retry the cannon.
   Later (agent): `--pt-dir` so the archive keeps the original's `./` folder (cosmetic;
   `wszst diff` lists every file as different without it).
+- P7-T01d — ABMatt fallback backend (agent, uncommitted). Steps: (1) measure an ABMatt
+  conversion through the P7-T01c texture route and ABMatt's mipmap control; (2) red tests
+  (unit on scripted tools, integration on the fixture without rszst); (3) `AbmattBackend` and
+  the backend factory; (4) fix found while measuring: swapped TEX0s keep the work file's name
+  inside (`0.tex0`), so a later ABMatt edit drops those textures, on both backends; (5)
+  mutants, checks, TOOLS.md. Acceptance: every supported method on the fixture with no rszst;
+  unsupported ones raise `BackendUnsupported` and change nothing. Risk: Linux ABMatt orders
+  textures differently (compare unordered). Review 1 (NEEDS_REVISION) addressed: texture
+  names must be plain file names before wimgt runs; the rebuild check compares each swapped
+  TEX0's own name; palette formats and two pictures with one base name refused by name.
 
 ## Done (newest first)
 - 2026-12-14 P7-T01c Texture formats on the default backend (`8973f90`): measured route, wimgt
@@ -2128,6 +2138,16 @@ P6-T07 awaits the owner's decision)
   Xvfb, no Python 3.12 yet. [ENVIRONMENT.md](docs/dev/ENVIRONMENT.md) — commit b69cc17
 
 ## Plan changes
+- 2026-12-14 P7-T01d, decided by the agent (owner may overrule): (1) the ABMatt backend
+  changes texture formats through the P7-T01c Wiimm route instead of refusing (measured on
+  one ABMatt conversion: MDL0 byte-identical, reader and ABMatt read it, `wszst check`
+  passes); ADR-004 amended. (2) Its import gives the mipmap count `ImportOptions` asks,
+  with rszst's rule, by re-encoding differing textures from their pictures through the same
+  route (ABMatt's `set tex0 mipmapcount` ignores the selector); that needs wszst, else the
+  import is refused before delivering. (3) New `Operation` `reapply_material_state` for the
+  refusal of captured edits. (4) A P7-T01c defect found while measuring is fixed in this
+  leaf: swapped TEX0s kept the work file's name inside, so an ABMatt edit after a format
+  change dropped those textures (both backends). The owner may want it as its own commit.
 - 2026-12-14 P7-T01b, decided by the agent: `apply_material_settings` with settings that
   change nothing returns without a tool, so a build with no material rules does not fail on a
   machine without ABMatt; any real change still raises `BackendUnsupported` (SET_UP_ABMATT).

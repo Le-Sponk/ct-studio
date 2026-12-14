@@ -2,11 +2,14 @@
 
 Route, measured 2026-12-14 (wimgt/wszst 2.42a, rszst 5.11.5; docs/reference/TOOLS.md):
 wimgt encodes each texture's source picture in the chosen format with exactly the chosen
-number of mipmaps (``wiimm_convert.img_encode``), then wszst swaps the TEX0 files into the
-archive (``wiimm_brres.replace_textures``). The model and the other textures are copied
-unchanged, so material edits stay and rszst still reads and captures the archive. Neither
-rszst nor ABMatt runs, so no ABMatt conversion is ever handed to rszst (S3b), and the
-pictures are encoded once from the source, never from an already compressed texture.
+number of mipmaps (``wiimm_convert.img_encode``) into a file named after the texture (wimgt
+writes that name into the TEX0 and ABMatt finds textures by it), then wszst swaps the TEX0
+files into the archive (``wiimm_brres.replace_textures``). The model and the other textures
+are copied unchanged, so material edits stay and rszst still reads and captures the
+archive. Neither rszst nor ABMatt runs, so no ABMatt conversion is ever handed to rszst
+(S3b), and the pictures are encoded once from the source, never from an already compressed
+texture. The ABMatt backend (P7-T01d) uses the same route; an ABMatt conversion keeps its
+MDL0 byte for byte (measured 2026-12-14).
 wimgt reads only PNG: for a JPEG, TGA or BMP picture it exits 0 and writes nothing
 (measured), so each picture must be a PNG of the texture's size.
 
@@ -20,6 +23,7 @@ import struct
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 
+from ctstudio.core.bridge.job import plain_name
 from ctstudio.core.errors import CTStudioError
 from ctstudio.core.formats.brres import BrresTexture, ModelInfo, read_model
 from ctstudio.core.pipelines.brres_backend import (
@@ -39,6 +43,10 @@ _PNG = b"\x89PNG\r\n\x1a\n"
 _IHDR = struct.Struct(">I4sII")  # chunk length 13, "IHDR", width, height
 BLENDER_HINT = "Export the model from Blender again."
 PNG_HINT = "Save the picture as PNG (Wiimm's tool reads only PNG), then try again."
+RENAME_HINT = (
+    "Rename the texture or its picture in Blender (letters, digits, dashes and underscores "
+    "are safe), then export the model again."
+)
 
 
 class TextureSpecError(CTStudioError):
@@ -81,6 +89,12 @@ def _check(brres: Path, info: ModelInfo, specs: Sequence[TextureSpec]) -> None:
         if spec.name in seen:
             raise ValueError(f"texture specs name {spec.name!r} more than once")
         seen.add(spec.name)
+        if not plain_name(spec.name):  # its TEX0 is written under this name (_encode)
+            raise TextureSpecError(
+                f"Texture {spec.name!r} has a name CT Studio cannot use as a file name on "
+                "Windows and Linux.",
+                hint=RENAME_HINT,
+            )
         if (texture := textures.get(spec.name)) is None:
             raise TextureSpecError(
                 f"{brres.name} has no texture named {spec.name!r}.",
@@ -106,7 +120,8 @@ def set_formats(
     """Re-encode each texture of ``specs`` from its picture and swap it into ``brres``.
 
     Everything is checked before any tool runs: the Wiimm tools (else ``BackendUnsupported``
-    naming ``backend``), each texture name, its picture (a PNG file of the texture's size)
+    naming ``backend``), each texture name (in the model, and a plain file name on Windows
+    and Linux, ``bridge.job.plain_name``), its picture (a PNG file of the texture's size)
     and its mipmap count. The format was checked when the spec was made. No specs need no
     tool.
     """
@@ -117,14 +132,24 @@ def set_formats(
     _check(brres, read_model(brres), specs)
     with stage("wimgt") as work:
         tex0s = {
-            spec.name: img_encode(
-                spec.image,
-                work / f"{index}.tex0",
-                spec.format,
-                mipmaps=spec.mipmaps,
-                executable=tools["wimgt"].path,
-                cancel=cancel,
-            ).path
+            spec.name: _encode(spec, work / str(index), tools, cancel)
             for index, spec in enumerate(specs)
         }
         replace_textures(brres, tex0s, executable=tools["wszst"].path, cancel=cancel)
+
+
+def _encode(
+    spec: TextureSpec, folder: Path, tools: Mapping[str, ToolLocation], cancel: CancelToken
+) -> Path:
+    """Encode into a file named after the texture: wimgt writes the file name into the TEX0,
+    wszst keeps it, and ABMatt finds a texture by it, removing one it cannot find with its
+    material's layer (measured 2026-12-14 with files named ``0.tex0``)."""
+    folder.mkdir()
+    return img_encode(
+        spec.image,
+        folder / spec.name,
+        spec.format,
+        mipmaps=spec.mipmaps,
+        executable=tools["wimgt"].path,
+        cancel=cancel,
+    ).path

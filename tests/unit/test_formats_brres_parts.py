@@ -21,6 +21,7 @@ from ctstudio.core.formats.brres import (
     folder_entries,
     read_archive,
     read_tex0,
+    texture_names,
 )
 
 SRT = "AnmTexSrt(NW4R)"
@@ -66,6 +67,15 @@ def test_folder_entries_refuses_a_damaged_archive() -> None:
         "CT Studio could not read m.brres: it is damaged (a section points outside the file)."
     )
     assert error.hint == DAMAGED_HINT
+
+
+def test_each_texture_is_listed_with_the_name_its_tex0_holds() -> None:
+    """wszst names an entry after its file but keeps the TEX0's own name (P7-T01d)."""
+    textures = [Tex("water", inner="0.tex0"), Tex("road"), Tex("grass", inner="")]
+    data, _ = build([MODEL], textures)
+    named = outcome(lambda: texture_names(data, "m.brres"))
+    assert named == {"water": "0.tex0", "road": "road", "grass": ""}
+    assert outcome(lambda: texture_names(build([MODEL])[0], "m.brres")) == {}
 
 
 @pytest.mark.parametrize(

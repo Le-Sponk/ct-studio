@@ -157,6 +157,9 @@ def test_each_picture_is_encoded_then_swapped_in(
     for encode in runs.encodes:
         assert (encode.executable, encode.cancel) == (found["wimgt"].path, token)
         assert tmp_path not in encode.dest.parents, "TEX0 files belong in a work folder"
+    # wimgt writes the file's name into the TEX0 and wszst keeps it; ABMatt finds a texture by
+    # that name and drops one it cannot find (measured 2026-12-14), so it must be the texture's
+    assert [e.dest.name for e in runs.encodes] == ["road", "water"]
     assert len({e.dest for e in runs.encodes}) == 2
     assert len(runs.swaps) == 1, runs.swaps
     [swap] = runs.swaps
@@ -323,3 +326,30 @@ def test_a_folder_in_place_of_the_picture_is_a_missing_picture(
         f"The picture for texture 'water' is missing: {Path('pictures') / 'water.png'}."
     )
     assert runs.encodes == []
+
+
+@pytest.mark.parametrize(
+    "name",
+    ["../x", "a/b", "a\\b", "x:y", "C:/x", "con", "dot.", ".lead", " lead"],
+    ids=["up", "folder", "backslash", "stream", "drive", "device", "dot end", "dot", "space"],
+)
+def test_a_texture_name_that_is_no_plain_file_name_is_refused_before_anything_runs(
+    runs: Tools, tmp_path: Path, name: str
+) -> None:
+    """Each TEX0 is written under its texture's name (ABMatt reads that name, P7-T01d), and a
+    BrawlCrate archive may hold any name: one that is no plain file name on Windows and Linux
+    would put wimgt's output elsewhere (``../``, ``X:``) or change it (``con``, ``dot.``)."""
+    archive = tmp_path / "course_model.brres"
+    archive.write_bytes(build(MODELS, [Tex("road", images=3), Tex(name)])[0])
+    picture = Path("pictures") / "road.png"
+    specs = [spec("road", "IA8", 0), TextureSpec(name, "IA8", 0, picture)]
+    error = refusal(archive, tmp_path, specs)
+    assert isinstance(error, TextureSpecError), error
+    assert error.user_message == (
+        f"Texture {name!r} has a name CT Studio cannot use as a file name on Windows and Linux."
+    )
+    assert error.hint == (
+        "Rename the texture or its picture in Blender (letters, digits, dashes and "
+        "underscores are safe), then export the model again."
+    )
+    assert (runs.encodes, runs.swaps) == ([], [])

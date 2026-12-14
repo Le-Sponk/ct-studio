@@ -114,6 +114,7 @@ def test_each_backend_names_the_tools_it_needs_as_the_tools_page_does() -> None:
         ("set_texture_formats", "change texture formats"),
         ("capture_material_state", "capture material edits to reapply after the next export"),
         ("apply_material_settings", "change material settings (translucency and cull mode)"),
+        ("reapply_material_state", "reapply captured material edits"),
     ],
 )
 def test_unsupported_says_which_backend_cannot_do_what(operation: Operation, words: str) -> None:

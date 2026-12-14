@@ -29,7 +29,12 @@ from ctstudio.core.formats.brres import CullMode, ModelInfo
 from ctstudio.core.tools.wiimm_convert import ImageFormat
 
 BackendId = Literal["rszst", "abmatt"]
-Operation = Literal["set_texture_formats", "capture_material_state", "apply_material_settings"]
+Operation = Literal[
+    "set_texture_formats",
+    "capture_material_state",
+    "apply_material_settings",
+    "reapply_material_state",  # ImportOptions.material_state (P7-T01d)
+]
 # Named as Settings → Tools names the tools (core.tools.registry).
 BACKEND_NAMES: Mapping[BackendId, str] = {"rszst": "RiiStudio CLI", "abmatt": "ABMatt"}
 # ABMatt changes materials for both backends and encodes its textures with wimgt.
@@ -48,6 +53,7 @@ _ACTIONS: Mapping[Operation, str] = {
     "set_texture_formats": "change texture formats",
     "capture_material_state": "capture material edits to reapply after the next export",
     "apply_material_settings": "change material settings (translucency and cull mode)",
+    "reapply_material_state": "reapply captured material edits",
 }
 SET_UP_RSZST = (
     "Set up RiiStudio CLI in Settings → Tools (CT Studio then uses it for course models), "
@@ -92,8 +98,9 @@ class NoBackend(CTStudioError):
 class ImportOptions:
     """How ``import_model`` builds textures, and the captured edits it reapplies.
 
-    The backends' own mipmap defaults differ (rszst 1, ABMatt 3, S3b), so the count is
-    always given: at most ``mipmaps`` smaller images per texture, none below
+    The backends' own mipmap defaults differ (both make up to 4 smaller images, but rszst
+    stops at 32 px and ABMatt at 8 px: 1 and 3 for a 64 px texture, S3b, P7-T01d), so the
+    count is always given: at most ``mipmaps`` smaller images per texture, none below
     ``min_mipmap_size`` pixels.
     """
 

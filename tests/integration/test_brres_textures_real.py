@@ -163,6 +163,31 @@ def test_material_edits_and_animations_survive_and_rszst_still_captures_them(
     assert ("road", 64, 64, "I8", 4) in textures(read_model(again))
 
 
+@needs_abmatt
+def test_abmatt_still_finds_every_texture_after_the_swap(dae: Path, tmp_path: Path) -> None:
+    """ABMatt finds a texture by the name inside its TEX0, which wimgt takes from the file it
+    writes and wszst keeps; a texture it cannot find is removed with its material's layer
+    (measured 2026-12-14 with TEX0 files named ``0.tex0``). The course-model node changes
+    materials after the formats (P7-T05), so that edit must keep every texture."""
+    rszst = backend(abmatt=True)
+    model = tmp_path / "course_model.brres"
+    rszst.import_model(dae, model, "course", ImportOptions(2, 8))
+    rszst.set_texture_formats(model, [spec(dae, "grass", "IA8", 1), spec(dae, "road", "I8", 0)])
+    settings = [MaterialSettings("course", "water", translucent=True)]
+    try:
+        info: ModelInfo | Exception = rszst.apply_material_settings(model, settings)
+    except Exception as exc:  # ABMatt reports the lost texture; the edit is refused
+        info = exc
+    assert isinstance(info, ModelInfo), info
+    assert textures(info) == [
+        ("fence", 32, 64, "CMPR", 2),
+        ("grass", 64, 64, "IA8", 1),
+        ("road", 64, 64, "I8", 0),
+        ("water", 64, 64, "CMPR", 2),
+    ]
+    assert ("water", True, "inside") in materials(info)
+
+
 def test_a_cancelled_build_stops_the_texture_step(dae: Path, tmp_path: Path) -> None:
     model = tmp_path / "course_model.brres"
     backend().import_model(dae, model, "course", ImportOptions())

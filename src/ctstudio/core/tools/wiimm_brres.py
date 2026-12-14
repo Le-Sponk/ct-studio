@@ -6,9 +6,12 @@ Measured on wszst 2.42a (2026-12-14, Windows; docs/reference/TOOLS.md):
   ``x/Textures(NW4R)/<name>``, and ``wszst create x --dest out.brres`` rebuilds the archive
   from the folder byte for byte when nothing was changed.
 * A TEX0 file put in place of one of them comes back as that texture (named after the file,
-  not after the name inside the TEX0); the model, the other textures and animation folders
+  not after the name inside the TEX0, which wszst keeps as it is: ABMatt finds textures by
+  that inside name, so the caller writes each TEX0 under its texture's name, P7-T01d); the
+  model, the other textures and animation folders
   (an SRT0 from captured presets) are copied as they were, so material edits stay and rszst
-  still reads the archive.
+  still reads the archive. The rebuild check therefore also requires each swapped
+  texture's TEX0 to hold its entry's name (``texture_names``).
 * ``create`` encodes textures from PNG files it finds beside them; ``--no-encode`` stops that,
   so only the given TEX0 files go in.
 * ``create`` silently leaves out a file that is missing from the folder (and dot-names), so
@@ -19,7 +22,7 @@ Measured on wszst 2.42a (2026-12-14, Windows; docs/reference/TOOLS.md):
 from __future__ import annotations
 
 import shutil
-from collections.abc import Mapping
+from collections.abc import Collection, Mapping
 from pathlib import Path
 
 from ctstudio.core.errors import CTStudioError
@@ -31,6 +34,7 @@ from ctstudio.core.formats.brres import (
     read_archive,
     read_brres,
     read_tex0,
+    texture_names,
 )
 from ctstudio.core.tools.process import CancelToken
 from ctstudio.core.tools.staging import deliver, stage
@@ -87,7 +91,13 @@ def _expected(brres: Path, before: ModelInfo, tex0s: Mapping[str, Path]) -> list
     return _sorted(tuple(new.get(t.name, t) for t in before.textures))
 
 
-def _check_rebuild(brres: Path, old: bytes, data: bytes, expected: list[BrresTexture]) -> None:
+def _check_rebuild(
+    brres: Path,
+    old: bytes,
+    data: bytes,
+    expected: list[BrresTexture],
+    swapped: Collection[str],
+) -> None:
     before, after = read_brres(old, brres.name), read_brres(data, brres.name)
     folders = folder_entries(old, brres.name), folder_entries(data, brres.name)
     if folders[0] != folders[1] or after.models != before.models:
@@ -96,6 +106,10 @@ def _check_rebuild(brres: Path, old: bytes, data: bytes, expected: list[BrresTex
     if _sorted(after.textures) != expected:
         detail = f"textures expected {expected}, got {after.textures}"
         raise _tool_failed(f"did not rebuild the textures of {brres.name} as asked", detail)
+    inner = texture_names(data, brres.name)
+    if wrong := sorted(name for name in swapped if inner.get(name) != name):
+        detail = f"its TEX0 holds the name {inner.get(wrong[0])!r}"
+        raise _tool_failed(f"did not keep the name of texture {wrong[0]!r} in {brres.name}", detail)
 
 
 def replace_textures(
@@ -123,5 +137,5 @@ def replace_textures(
         if not (work / "out.brres").is_file():
             raise _tool_failed(f"did not rebuild {brres.name}")
         data = (work / "out.brres").read_bytes()
-    _check_rebuild(brres, old, data, expected)
+    _check_rebuild(brres, old, data, expected, tex0s.keys())
     return deliver(brres, data)

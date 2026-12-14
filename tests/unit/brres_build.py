@@ -53,6 +53,7 @@ class Tex:
     format: int = 14
     images: int = 1
     version: int = 3
+    inner: str | None = None  # the name the TEX0 holds itself; None: ``name``
 
 
 class _Writer:
@@ -126,7 +127,10 @@ def _model(w: _Writer, model: Mdl) -> int:
 
 def _texture(w: _Writer, texture: Tex) -> int:
     start = w.put("4sIIi", b"TEX0", 0, texture.version, -w.here())
-    w.put("ii", 0, 0)
+    w.put("i", 0)
+    inner = texture.name if texture.inner is None else texture.inner
+    # first among the names, so an archive still ends with its last polygon's name
+    w.names.insert(0, (w.put("i", 0), start, inner))  # at 0x14, relative to the TEX0
     w.put("IHHII", 0, texture.width, texture.height, texture.format, texture.images)
     w.pad(start, 0x40)
     w.at[f"tex:{texture.name}"] = start

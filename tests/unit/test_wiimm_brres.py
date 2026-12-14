@@ -43,12 +43,24 @@ TOOL_HINT = (
 )
 
 
-def tex0(width: int, height: int, fmt: int, images: int) -> bytes:
-    """A TEX0 file as wimgt writes one: the header fields the reader uses, at 0x1C."""
+def tex0(width: int, height: int, fmt: int, images: int, name: str = "") -> bytes:
+    """A TEX0 file as wimgt writes one: the header fields the reader uses, at 0x1C, and
+    ``name`` (wimgt writes the file's name) at 0x44, its offset at 0x14."""
     data = bytearray(0x40)
     struct.pack_into(">4sII", data, 0, b"TEX0", 0x40, 3)
     struct.pack_into(">HHII", data, 0x1C, width, height, fmt, images)
+    if name:
+        struct.pack_into(">i", data, 0x14, 0x44)
+        data += struct.pack(">I", len(name)) + name.encode() + bytes(4)
     return bytes(data)
+
+
+def own_name(data: bytes) -> str | None:
+    """The name a stand-in TEX0 holds, as wszst keeps it in the archive; None if none."""
+    if not (offset := struct.unpack_from(">i", data, 0x14)[0]):
+        return None
+    size = struct.unpack_from(">I", data, offset - 4)[0]
+    return data[offset : offset + size].decode()
 
 
 def outcome[T](call: Callable[[], T]) -> T | Exception:
@@ -126,7 +138,7 @@ class FakeWszst:
                 width, height, code, images = struct.unpack(">HHII", data[0x1C:0x28])
                 images += path.name == self.alter
                 name = self.rename.get(path.name, path.name)
-                textures.append(Tex(name, width, height, code, images))
+                textures.append(Tex(name, width, height, code, images, inner=own_name(data)))
         dest.write_bytes(build(self.models, textures, animations=self.animations)[0])
 
 
@@ -141,7 +153,7 @@ def archive(tmp_path: Path) -> Path:
 @pytest.fixture
 def new_water(tmp_path: Path) -> Path:
     path = tmp_path / "water.tex0"
-    path.write_bytes(tex0(32, 64, IA8, 1))
+    path.write_bytes(tex0(32, 64, IA8, 1, "water"))
     return path
 
 
@@ -184,6 +196,28 @@ def test_the_named_texture_is_swapped_and_the_rest_kept(
         assert call.cwd == extract.cwd
         assert archive.parent not in call.cwd.parents
     assert not extract.cwd.exists(), "the work folder is left behind"
+
+
+def test_a_new_texture_holding_another_name_is_refused(
+    monkeypatch: pytest.MonkeyPatch, archive: Path, tmp_path: Path
+) -> None:
+    """wszst names the entry after the file but keeps the name inside the TEX0, and ABMatt
+    finds textures by that one: one it cannot find is deleted at the next material edit
+    (measured 2026-12-14 with TEX0 files written as ``0.tex0``)."""
+    use(monkeypatch, FakeWszst())
+    old = archive.read_bytes()
+    work = tmp_path / "0.tex0"
+    work.write_bytes(tex0(32, 64, IA8, 1, "0.tex0"))
+    error = outcome(lambda: wiimm_brres.replace_textures(archive, {"water": work}))
+    assert isinstance(error, TextureSwapError), error
+    assert error.user_message == (
+        "Wiimm's tool did not keep the name of texture 'water' in course_model.brres; "
+        "nothing was changed."
+    )
+    assert error.details == "its TEX0 holds the name '0.tex0'"
+    assert error.hint == TOOL_HINT
+    assert archive.read_bytes() == old
+    assert list(archive.parent.glob("*.bak")) == []
 
 
 def test_a_texture_the_archive_lacks_is_refused_before_wszst_runs(
