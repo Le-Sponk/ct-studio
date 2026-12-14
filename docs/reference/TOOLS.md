@@ -212,6 +212,46 @@ matters use `EXIT_MINUS_ONE`, never a literal.
     `--mipmaps --min-mip S --max-mip N+1` (`riistudio.import_brres(min_mip=, mipmaps=)`);
     pinned on both OSes by `tests/integration/test_brres_backend_rszst.py` (0/8 → none,
     3/8 → 2,3,3,3; 2/32 → 0,1,1,1; 10/1 → 5,6,6,6, fence first).
+- **Texture formats after import: wimgt encodes, wszst swaps** (P7-T01c, measured
+  2026-12-14 on Windows, Wiimm 2.42a / rszst 5.11.5 / ABMatt 1.3.2, fixture model):
+  - `wszst extract in.brres --dest x` writes `x/Textures(NW4R)/<name>` per texture (raw
+    TEX0, the name appended), `x/3DModels(NW4R)/<model>`, `.string-pool.*` and
+    `wszst-setup.txt`; `wszst create x --dest out.brres` rebuilds the rszst archive **byte
+    for byte** when nothing changed. A TEX0 copied over `Textures(NW4R)/<name>` comes back
+    as texture `<name>` (the file name wins over the name inside the TEX0); the MDL0 is
+    copied byte for byte, so ABMatt material edits stay, and rszst's `brres-to-json` and
+    `dump-presets` still read the result (also after an ABMatt edit). `extract` has no
+    recorded help yet (`test_help_contract.py` uses it as its unrecorded example), so it
+    is verified here by real runs and the integration test, not in the verified table.
+  - The setup's `[encode]` section (`TEX,CMPR,3 = ./Textures(NW4R)/<name>`) makes `create`
+    re-encode a texture from a `<name>.png` beside it when that is newer; `--no-encode`
+    (accepted, in the recorded `create` help) stops it. A texture file missing from the
+    folder is **left out silently** (exit 0), and an existing destination is `ERROR #64`
+    at exit 0.
+  - `wimgt encode --n-mipmaps N` gives exactly N smaller images, also below the default
+    8 px, but **stops at 1 px on the shorter side** at exit 0 (32x64 with N = 5, 6 or 9 →
+    5; 64x64 with N = 9 → 6), so `img_encode`'s image-count check would fail after the
+    work: CT Studio refuses N > log2(shorter side) first.
+  - `rszst import-tex0 IN.png OUT.tex0 --format CODE --min-mip S --max-mip N+1` makes the
+    same headers (4 bytes shorter files) and could replace wimgt; not used, so the route
+    needs only the Wiimm tools that every build needs anyway and no Wine on Linux.
+  - rszst imports every material with min filter `lin_mip_lin` and LOD bias -1 even with
+    no mipmaps, so mipmaps added afterwards are used without a material change.
+  - **`wszst check` does not look inside a BRRES**: a truncated archive or one whose TEX0
+    header names the wrong format prints only `CHECK BRRES:<file>` at exit 0, the same as
+    a good one, and a track stage holding the damaged `course_model.brres` gets the same
+    findings. A clean check therefore proves little; the CT Studio reader and rszst's
+    `brres-to-json` are the real witnesses (`tests/integration/test_brres_textures_real.py`).
+  - **Animation folders survive the swap** (review measurement, 2026-12-14): an rszst model
+    given an SRT0 with ABMatt (`add srt0 for water`) holds `AnmTexSrt(NW4R)/course`; after
+    the swap the folder and entry are still there and rszst's JSON still lists one `srts`
+    entry. Captured presets bring the SRT0 back on re-import, and a second swap keeps it
+    too. CT Studio refuses a rebuild whose root folders list other entries than before.
+  - **wimgt reads only PNG**: `wimgt encode road.jpg|.tga|.bmp -x TEX.CMPR --dest OUT`
+    exits **0 and writes nothing** (no message). CT Studio checks each picture's PNG
+    signature and IHDR size first (`texture_formats.png_size`).
+  - Not taken: ABMatt `set tex0 format:` is a silent no-op (S3b) and ABMatt is optional
+    for the default backend; rszst's JSON round trip would need the `.bin` sidecar edited.
 
 #### Material capture / reapply behaviour (S4, P0-T07)
 - **Presets match on material name, and a miss is silent.** `import-brres --preset-path`
@@ -817,6 +857,7 @@ that tool's help for that subcommand does not list fails the gate.
 | wkmpt | 2.42a r8989 | decode KMP to text | `wkmpt decode FILE.kmp --dest OUT.txt --overwrite [--brief]` | 0; 36 not a KMP; 64/82/78 | adapter, P2-T05c | real run, P0-T03/P2-T05c |
 | wimgt | 2.42a r8989 | PNG → TEX0 | `wimgt encode IN.png -x TEX.<FMT> [--n-mipmaps N] --dest OUT.tex0 [--overwrite]` | 0; 110 bad format; 108 N>20; 64/82/78 | adapter (TEX0 header), P2-T05c | real run, P2-T05c |
 | wszst | 2.42a r8989 | build SZS from a stage dir | `wszst create DIR --dest OUT.szs --overwrite [--compr=LEVEL]` | 0 = ok | no | real run, P0-T04 |
+| wszst | 2.42a r8989 | rebuild a BRRES from its extracted folder | `wszst create DIR --dest OUT.brres --no-encode` | 0 = ok, also on `ERROR #64` | no (result read back) | real run, P7-T01c |
 | wszst | 2.42a r8989 | validate a track or stage dir | `wszst check FILE.szs\|DIR [--brief]` | **see warning below** | yes, text | real run, P0-T04/P2-T05a |
 | wszst | 2.42a r8989 | structured analysis | `wszst analyze --json FILE.szs\|DIR` | 0, **also on unsupported input** | yes, JSON | real run, P0-T04/P2-T05b |
 | wszst | 2.42a r8989 | list archive contents | `wszst list [--long] FILE.szs` | 0 | yes, text | real run, P0-T04 |

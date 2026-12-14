@@ -15,11 +15,14 @@ from ctstudio.core.pipelines.brres_backend import (
     POST_PROCESS_TOOLS,
     SET_UP_ABMATT,
     SET_UP_RSZST,
+    SET_UP_WIIMM,
+    TEXTURE_TOOLS,
     BackendId,
     BackendUnsupported,
     ImportOptions,
     NoBackend,
     Operation,
+    TextureSpec,
     choose_backend,
 )
 from ctstudio.core.tools.registry import TOOL_BY_ID
@@ -132,6 +135,43 @@ def test_the_set_up_hints_name_both_ways_out() -> None:
         "Set up ABMatt and Wiimms Image Tool in Settings → Tools (CT Studio changes materials "
         "with them), or make this change by hand in BrawlCrate or RiiStudio."
     )
+    assert SET_UP_WIIMM == (
+        "Set up Wiimms SZS Tool and Wiimms Image Tool in Settings → Tools (CT Studio changes "
+        "texture formats with them), or make this change by hand in BrawlCrate or RiiStudio."
+    )
+
+
+def test_texture_formats_need_the_wiimm_tools_the_hint_names() -> None:
+    assert TEXTURE_TOOLS == frozenset({"wszst", "wimgt"})
+    names = {TOOL_BY_ID[tool].name for tool in TEXTURE_TOOLS}
+    assert names == {"Wiimms SZS Tool", "Wiimms Image Tool"}
+
+
+def test_a_texture_spec_holds_a_format_mipmaps_and_its_picture() -> None:
+    spec = TextureSpec("road", "IA8", 10, Path("road.png"))
+    assert (spec.name, spec.format, spec.mipmaps, spec.image) == (
+        "road",
+        "IA8",
+        10,
+        Path("road.png"),
+    )
+    assert TextureSpec("road", "CMPR", 0, Path("road.png")).mipmaps == 0
+
+
+@pytest.mark.parametrize("fmt", ["C8", "cmpr", "TEX.CMPR", ""])
+def test_a_texture_spec_refuses_a_format_wimgt_cannot_make(fmt: str) -> None:
+    error = raised(lambda: TextureSpec("road", fmt, 0, Path("road.png")))  # type: ignore[arg-type]
+    assert isinstance(error, ValueError), error
+    assert str(error) == (
+        f"format must be one of CMPR, I4, I8, IA4, IA8, RGB565, RGB5A3, RGBA32, not {fmt!r}"
+    )
+
+
+@pytest.mark.parametrize("mipmaps", [-1, 11, True, 2.0])
+def test_a_texture_spec_refuses_counts_no_backend_can_make(mipmaps: int) -> None:
+    error = raised(lambda: TextureSpec("road", "IA8", mipmaps, Path("road.png")))
+    assert isinstance(error, ValueError), error
+    assert str(error) == f"mipmaps must be a whole number from 0 to 10, not {mipmaps!r}"
 
 
 def test_rszst_without_abmatt_cannot_change_materials() -> None:

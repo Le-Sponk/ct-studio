@@ -10,8 +10,9 @@ damage one field with ``struct.pack_into``.
 from __future__ import annotations
 
 import struct
-from collections.abc import Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
+from functools import partial
 
 MODELS = "3DModels(NW4R)"
 TEXTURES = "Textures(NW4R)"
@@ -137,29 +138,55 @@ def point(data: bytearray, at: dict[str, int], key: str, name: str, target: int)
     struct.pack_into(">i", data, at[f"{key}#{name}"] + 12, target - at[key])
 
 
+Blocks = dict[str, list[tuple[str, Callable[[], int]]]]
+
+
+def _blocks(
+    w: _Writer,
+    models: Sequence[Mdl],
+    textures: Sequence[Tex],
+    animations: Mapping[str, Sequence[str]],
+) -> Blocks:
+    """Each folder's entries: (name, a writer of the block the entry points at)."""
+    blocks: Blocks = {
+        MODELS: [(m.name, partial(_model, w, m)) for m in models],
+        TEXTURES: [(t.name, partial(_texture, w, t)) for t in textures],
+    }
+    srt0 = partial(w.put, "4sI", b"SRT0", 0)
+    blocks |= {key: [(name, srt0) for name in names] for key, names in animations.items()}
+    return blocks
+
+
 def build(
-    models: Sequence[Mdl] = (), textures: Sequence[Tex] = (), *, other: Sequence[str] = ()
+    models: Sequence[Mdl] = (),
+    textures: Sequence[Tex] = (),
+    *,
+    other: Sequence[str] = (),
+    animations: Mapping[str, Sequence[str]] | None = None,
 ) -> tuple[bytes, dict[str, int]]:
-    """An archive holding ``models`` and ``textures``; ``other`` names extra empty folders."""
+    """An archive holding ``models`` and ``textures``; ``other`` names extra empty folders,
+    ``animations`` extra folders whose named entries each point at a bare ``SRT0`` block."""
+    animations = animations or {}
     w = _Writer()
     w.put("4sHHIHH", b"bres", 0xFEFF, 0, 0, 16, 1)
     w.at["root"] = w.put("4sI", b"root", 0)
-    folders = [*([MODELS] if models else []), *([TEXTURES] if textures else []), *other]
+    folders = [
+        *([MODELS] if models else []),
+        *([TEXTURES] if textures else []),
+        *other,
+        *animations,
+    ]
     root, slots = w.group(folders, "folders")
+    blocks = _blocks(w, models, textures, animations)
     contents: dict[str, list[int]] = {}
     for folder, slot in zip(folders, slots, strict=True):
-        names = {MODELS: [m.name for m in models], TEXTURES: [t.name for t in textures]}
-        group, entries = w.group(names.get(folder, []), folder)
+        group, entries = w.group([name for name, _ in blocks.get(folder, [])], folder)
         w.link(slot, root, group)
         contents[folder] = [group, *entries]
-    if models:
-        group, *entries = contents[MODELS]
-        for entry, model in zip(entries, models, strict=True):
-            w.link(entry, group, _model(w, model))
-    if textures:
-        group, *entries = contents[TEXTURES]
-        for entry, texture in zip(entries, textures, strict=True):
-            w.link(entry, group, _texture(w, texture))
+    for folder in folders:
+        group, *entries = contents[folder]
+        for entry, (_, write) in zip(entries, blocks.get(folder, []), strict=True):
+            w.link(entry, group, write())
     w.strings()
     struct.pack_into(">I", w.buf, 8, len(w.buf))
     return bytes(w.buf), w.at

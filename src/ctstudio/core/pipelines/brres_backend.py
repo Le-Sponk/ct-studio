@@ -22,7 +22,7 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Literal, Protocol
+from typing import Literal, Protocol, get_args
 
 from ctstudio.core.errors import CTStudioError
 from ctstudio.core.formats.brres import CullMode, ModelInfo
@@ -37,6 +37,8 @@ POST_PROCESS_TOOLS = frozenset({"abmatt", "wimgt"})
 # The tool ids each backend's import needs. The rszst backend also needs POST_PROCESS_TOOLS
 # for apply_material_settings; without them that step raises BackendUnsupported with
 # SET_UP_ABMATT (P7-T01b), it does not make the backend unusable.
+# set_texture_formats on either backend: wimgt encodes, wszst swaps the TEX0 in (P7-T01c).
+TEXTURE_TOOLS = frozenset({"wszst", "wimgt"})
 BACKEND_TOOLS: Mapping[BackendId, frozenset[str]] = {
     "rszst": frozenset({"rszst"}),
     "abmatt": POST_PROCESS_TOOLS,
@@ -54,6 +56,10 @@ SET_UP_RSZST = (
 SET_UP_ABMATT = (
     "Set up ABMatt and Wiimms Image Tool in Settings → Tools (CT Studio changes materials "
     "with them), or make this change by hand in BrawlCrate or RiiStudio."
+)
+SET_UP_WIIMM = (
+    "Set up Wiimms SZS Tool and Wiimms Image Tool in Settings → Tools (CT Studio changes "
+    "texture formats with them), or make this change by hand in BrawlCrate or RiiStudio."
 )
 MAX_MIPMAPS = 10  # a 1024 px texture has 10 smaller images down to 1 px
 MAX_MIPMAP_SIZE = 1024  # textures larger than 1024 px get a warning (P7-T02)
@@ -96,10 +102,7 @@ class ImportOptions:
     material_state: Path | None = None  # a capture_material_state folder (ADR-012)
 
     def __post_init__(self) -> None:
-        if type(self.mipmaps) is not int or not 0 <= self.mipmaps <= MAX_MIPMAPS:
-            raise ValueError(
-                f"mipmaps must be a whole number from 0 to {MAX_MIPMAPS}, not {self.mipmaps!r}"
-            )
+        _check_mipmaps(self.mipmaps)
         size = self.min_mipmap_size
         if type(size) is not int or not 1 <= size <= MAX_MIPMAP_SIZE or size & (size - 1):
             raise ValueError(
@@ -126,6 +129,16 @@ class TextureSpec:
     format: ImageFormat
     mipmaps: int
     image: Path
+
+    def __post_init__(self) -> None:
+        if self.format not in (formats := get_args(ImageFormat)):
+            raise ValueError(f"format must be one of {', '.join(formats)}, not {self.format!r}")
+        _check_mipmaps(self.mipmaps)
+
+
+def _check_mipmaps(mipmaps: int) -> None:
+    if type(mipmaps) is not int or not 0 <= mipmaps <= MAX_MIPMAPS:
+        raise ValueError(f"mipmaps must be a whole number from 0 to {MAX_MIPMAPS}, not {mipmaps!r}")
 
 
 class BrresBackend(Protocol):

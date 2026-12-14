@@ -27,6 +27,11 @@ fixture model (tests/integration/test_brres_reader_real.py checks it against bot
   width and height (u16) at 0x1C/0x1E, GX format at 0x20, images (the full-size one plus
   mipmaps) at 0x24.
 
+``folder_entries`` lists every root folder's entry names (animation folders such as
+``AnmTexSrt(NW4R)`` too, which the model view leaves out) and ``read_tex0`` reads a standalone
+TEX0 file as wimgt writes one (the same header at offset 0), so a texture swap (P7-T01c) can
+check that the rebuilt archive holds what it should.
+
 Hostile input (review R1): every model, material, polygon and texture is read once (a second
 entry pointing at one is refused), so no group is walked twice and reading stays linear in
 the file size; a group's entries must fit the size it declares; names are at most
@@ -279,11 +284,29 @@ def read_brres(data: bytes, source: str) -> ModelInfo:
     )
 
 
-def read_model(path: Path) -> ModelInfo:
-    """``read_brres`` on a file; a file that cannot be opened is refused the same way."""
+def folder_entries(data: bytes, source: str) -> dict[str, tuple[str, ...]]:
+    """Each root folder of ``data`` with its entry names, sorted."""
+    r = _Reader(data, source)
+    return {
+        folder: tuple(sorted(name for name, _ in r.group(start)))
+        for folder, start in _header(r).items()
+    }
+
+
+def read_tex0(data: bytes, name: str, source: str) -> BrresTexture:
+    """A standalone TEX0 file, as the texture ``name`` it becomes inside an archive."""
+    return _texture(_Reader(data, source), name, 0)
+
+
+def read_archive(path: Path) -> bytes:
+    """The bytes of ``path``; a file that cannot be opened is refused as ``read_model`` does."""
     try:
-        data = path.read_bytes()
+        return path.read_bytes()
     except OSError as exc:
         reason = f"it could not be opened ({exc.strerror or exc})"
         raise BrresReadError(path.name, reason, hint=OPEN_HINT) from exc
-    return read_brres(data, path.name)
+
+
+def read_model(path: Path) -> ModelInfo:
+    """``read_brres`` on a file; a file that cannot be opened is refused the same way."""
+    return read_brres(read_archive(path), path.name)

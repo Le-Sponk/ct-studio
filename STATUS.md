@@ -10,6 +10,16 @@ P6-T07 awaits the owner's decision)
 **Last green commit:** `be9922c` (Check and Integration, Windows + Ubuntu)
 
 ## In progress
+- P7-T01c — Texture formats on the default backend (agent, uncommitted). Route measured
+  (wimgt encodes from the source picture, wszst extract/create swaps the TEX0 in; TOOLS.md).
+  Steps: measure → RED tests → `core/tools/wiimm_brres.py` + `core/pipelines/texture_formats.py`
+  → `RszstBackend.set_texture_formats` → mutation proof → docs. Acceptance: integration test sets
+  one texture to IA8 and another's mipmap count, `inspect` and rszst show both, `wszst check`
+  clean. Risk: `wszst check` does not look inside a BRRES, so it proves little on its own.
+  Review revision (2026-12-14): the rebuilt archive is checked in full (every root folder's
+  entries incl. SRT0 animations, models, each texture against its TEX0 header); pictures must
+  be PNG files of the texture's size; plain `TextureSwapError` texts. SRT0 through the swap
+  measured (kept), so no P7-T07 gap.
 - P5-HC1 — Human checkpoint 1 (owner, on the Mint host): see "Needs human — BLOCKING".
   Done so far: steps 1-6 (launch, tools, project, files, test build, the track loads in
   Dolphin after the object repair) and Lorenzi's KMP Editor on Linux (native build). Open:

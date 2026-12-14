@@ -80,6 +80,13 @@ round trip), record it in TOOLS.md, then implement `set_texture_formats` from `T
 (format and mipmap count per texture, encoded from the source picture).
 **Acceptance:** integration test sets one texture to IA8 and another's mipmap count; `inspect`
 shows both; the archive still passes `wszst check`.
+Route measured 2026-12-14 (TOOLS.md "Texture formats after import"): `wimgt encode` from the
+source picture (exact mipmap count, refused above 1 px on the shorter side), then `wszst
+extract` / `create --no-encode` swaps the TEX0 files in; the MDL0 is copied byte for byte, so
+material edits stay and rszst still reads and captures the result. Needs only wszst and wimgt
+(`TEXTURE_TOOLS`, else `BackendUnsupported` with `SET_UP_WIIMM`). `wszst check` does not look
+inside a BRRES (a damaged one passes too), so the integration test also reads the result with
+rszst's `brres-to-json`.
 
 #### [ ] P7-T01d — ABMatt fallback backend
 `AbmattBackend`: `import_model` through `abmatt.convert_model` (DAE staged under the model name,
@@ -92,6 +99,12 @@ converting, so captured edits are never silently dropped. A factory gives the ba
 `choose_backend` picked.
 **Acceptance:** integration test per supported method on the fixture; the unsupported ones raise
 the typed error and change nothing; works with no rszst at all.
+Note (P7-T01c, owner question; the P7-T01c reviewer recommends yes): the texture route
+(`texture_formats.set_formats`: wimgt encodes from the source picture, wszst swaps the TEX0 in)
+does not depend on the backend and takes its id, so it should work on an ABMatt model as well.
+Measure one ABMatt-converted model through it, then let `AbmattBackend.set_texture_formats` use
+it (raising `BackendUnsupported` with `SET_UP_WIIMM` only when wszst/wimgt are missing) instead
+of always raising; update this task's text and the T01a interface note when decided.
 
 ### [ ] P7-T02 — Texture analysis & recommendation
 `core/textures/analyze.py` (Pillow → numpy, vectorised, cached by content hash): dimensions,
@@ -134,7 +147,16 @@ captured folder and `import_model` copies the whole folder into `--preset-path`;
 `*.rspreset`, or add an integration case that captures twice and checks the second capture
 wins. (2) Every re-import leaves a `.bak` of the old model beside the destination; import
 into a build/cache path that is never packed into the SZS, or skip the backup for generated
-outputs.
+outputs. The texture-format step (P7-T01c `replace_textures`) also leaves a
+`course_model.brres.<time>.bak` per run; the same answer applies.
+Notes (P7-T01c review): (1) Blender may copy JPG or TGA pictures beside the DAE. wimgt reads
+only PNG: for JPEG, TGA and BMP it exits 0 and writes nothing (measured 2026-12-14), and
+`set_formats` refuses a non-PNG picture before any tool runs. Convert such pictures to PNG
+(Pillow, at the same size) before building the `TextureSpec`s, or leave their textures as
+rszst imported them and say so on the card. (2) `wszst check` does not look inside a BRRES (a
+truncated one or one with a wrong texture header passes, alone or inside the track; measured
+P7-T01c): consider a reader-based model check in the build (`formats.brres.read_model` on the
+staged `course_model.brres`, refusing with its plain message) instead of trusting the check.
 **Acceptance:** fixture auto build end-to-end; cached when nothing changed; each sub-step logged with
 its exact command; a material with a captured preset is skipped by the rules and formats steps
 and the log says so.
