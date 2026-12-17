@@ -156,7 +156,7 @@ moves to P7-T05: no build step encodes course textures until the course-model no
 Until P7-T04 reads material wrap modes, every texture counts as tiling (mipmaps recommended,
 as Wiimm's and ABMatt's defaults make them for every texture).
 
-#### [ ] P7-T03a — Texture rows, overrides and thumbnails (no widgets)
+#### [x] P7-T03a — Texture rows, overrides and thumbnails (no widgets) (commit d2f298c)
 `core/textures/rows.py`: one row per course texture (the picture files the last Blender export
 of the course model wrote, `blender_export.export_files`): analysis or read error,
 recommendation, the manifest override, the chosen format and mipmaps, estimated size,
@@ -172,7 +172,19 @@ removes them, unknown keys kept), unsupported format row, missing/broken picture
 manual-mode and no-export cases, thumbnail cached by content (made once, remade after an
 edit), save refused on a changed project file.
 
-#### [ ] P7-T03b — Textures window
+#### [ ] P7-T03b — Textures table model (no window)
+Split from the window (agent, 2026-12-18; STATUS "Plan changes": the model and the window
+together are over ~400 changed lines). `gui/textures_model.py`: a Qt table model over the
+P7-T03a rows (thumbnail, name, size, transparency, recommended, chosen format, mipmaps,
+estimated encoded size, notes). Edits go through `set_override` / `reset`, for one row or
+several at once; the user's own choices show bold. A filter model shows all rows, only those
+the user changed, or only those with a note (warning, unreadable picture, format CT Studio
+cannot encode).
+**Acceptance:** tests: columns and roles, only format and mipmaps editable, invalid values
+refused, edits to several rows and reset, unsaved edits start from the saved overrides,
+unsupported and unreadable rows, the three filters.
+
+#### [ ] P7-T03c — Textures window
 The table above (thumbnail, name, dimensions, alpha class, recommended, chosen format
 dropdown, mipmaps spin, estimated size), multi-select bulk edit, "Reset to recommended",
 total size footer, filter "only overridden / only warnings"; opened from Project → "Course

@@ -5,9 +5,9 @@
 
 **Current phase:** 6 — Blender bridge (P6 gate passed, tag `phase-06-done`; HC1 pending;
 P6-T07 awaits the owner's decision)
-**Next task:** P5-HC1 — Human checkpoint 1 (owner); agent: P7-T03
+**Next task:** P5-HC1 — Human checkpoint 1 (owner); agent: P7-T03b
 **Name:** CT Studio · package/CLI `ctstudio` · project data `.ctstudio/` (ADR-015)
-**Last green commit:** `bd6550b` (Check, Windows + Ubuntu; Integration last at `17060c5`)
+**Last green commit:** `d2f298c` (Check, Windows + Ubuntu; Integration last at `17060c5`)
 
 ## In progress
 - P5-HC1 — Human checkpoint 1 (owner, on the Mint host): see "Needs human — BLOCKING".
@@ -19,14 +19,27 @@ P6-T07 awaits the owner's decision)
   `.brres` files into `files/objects/` (or set up auto-add), rebuild, and retry the cannon.
   Later (agent): `--pt-dir` so the archive keeps the original's `./` folder (cosmetic;
   `wszst diff` lists every file as different without it).
-- P7-T03a — Texture rows, overrides and thumbnails (agent). Steps: (1) `core/textures/rows.py`
-  rows from the course model's last export + analysis + recommendation + overrides, and the
-  override edits; (2) `core/textures/thumbs.py` content-hash thumbnails in `.ctstudio/thumbs/`;
-  (3) `gui/textures_service.py` blocking load and save (`persist_snapshot`); (4) tests first,
-  review, mutation, gate. Acceptance: phase file P7-T03a. Risk: the export manifest lists
-  picture names that may not exist any more (row with a read error, not a crash).
+- P7-T03b — Textures table model (agent). Steps: (1) `gui/textures_model.py` table model
+  over the P7-T03a rows (columns, roles, bold own choices); (2) edits for one or several rows
+  and reset through `set_override` / `reset`; (3) filter model (all / changed / with notes);
+  (4) tests first, review, mutation, gate. Acceptance: phase file P7-T03b. Risk: Qt roles
+  and flags that the window (P7-T03c) relies on; the window is already drafted and uses it.
 
 ## Done (newest first)
+- 2026-12-18 P7-T03a Texture rows, overrides and thumbnails (`d2f298c`): `core/textures/rows.py`
+  (one row per picture the course model's last export wrote: analysis or read error,
+  recommendation, override, chosen format/mipmaps, estimated size, warnings; total and total
+  warning; `set_override`/`reset` store only what differs from the recommendation and keep
+  unknown keys; palette formats give an unsupported row), `thumbs.py` (64 px PNG per picture
+  in `.ctstudio/thumbs/`, named by content hash; 16-bit gray scaled; folder/write problems a
+  `ProjectError`), `gui/textures_service.py` (blocking load with notes for manual mode, no
+  export and a damaged export record; save through `persist_snapshot`). Every texture counts
+  as tiling until P7-T04 (agent decision). Review NEEDS_REVISION (a failed thumbnail write
+  broke the whole load; 16-bit gray thumbnails white), fixed; round 2 NEEDS_REVISION (an
+  unsearchable thumbs folder still escaped), fixed; round 3 APPROVE, optional points taken.
+  55 mutants caught. Gate 6,895 passed / 11 skipped. CI at `d2f298c`: Check Windows 154728017686 /
+  Ubuntu 154728017163 (6,890/16 and 6,891/15: the folder-permission test runs on Linux only);
+  Integration not triggered (no real-tool paths changed).
 - 2026-12-18 P7-T02 Texture analysis & recommendation (`bd6550b`): `core/textures/analyze.py`
   `TextureAnalyzer` (size, alpha class none/binary/translucent, grayscale, smooth gradient on
   visible pixels and on a translucent picture's alpha; in-memory LRU cache by BLAKE2b of the
@@ -2159,6 +2172,9 @@ P6-T07 awaits the owner's decision)
   Xvfb, no Python 3.12 yet. [ENVIRONMENT.md](docs/dev/ENVIRONMENT.md) — commit b69cc17
 
 ## Plan changes
+- 2026-12-18 P7-T03b split again: the Qt table model with its edits and filters (`textures_model`,
+  about 220 lines) stays P7-T03b; the window, its menu entry and pictures become P7-T03c
+  (about 300 lines). Together they are over the ~400-line limit for one reviewable change.
 - 2026-12-18 P7-T03 split into P7-T03a (texture rows, overrides, thumbnails; no widgets) and
   P7-T03b (the Textures window). Its acceptance "rebuild uses it (verified via `inspect`)"
   moves to P7-T05, because no build step encodes course textures before the course-model
