@@ -81,7 +81,7 @@ src/ctstudio/
                  editor_launch.py blender_launch.py folder_reveal.py project_details.py
                  component_modes.py assign_text.py launch_text.py
                  mapping_service.py mapping_text.py mapping_prompt.py project_menu.py
-                 export_on_save.py source_text.py textures_service.py
+                 export_on_save.py source_text.py textures_service.py textures_model.py
     views/       welcome_page.py new_project.py new_project_pages.py project_details.py
                  dashboard.py dashboard_page.py dashboard_follow.py dashboard_watch.py
                  header_buttons.py component_card.py card_files.py card_text.py
@@ -787,11 +787,13 @@ interrupts arrive as one `LaunchResult`; `edit_action`, `editor_action` (with `d
   parsed manifest; save refuses a stale file, live manifest, other project or lost lock, keeps
   unknown values, writes with `replace_with_backup(expected=)` (optimistic, not cross-process
   compare-and-swap). While open the dialog owns `AppServices.editing`.
-- Course textures (`gui/textures_service.py`, P7-T03a; window P7-T03b): blocking `load` lists
+- Course textures (`gui/textures_service.py`, P7-T03a; window P7-T03c): blocking `load` lists
   the pictures the course model's last export wrote, analyses them and makes thumbnails;
   `save` writes `[components.course_model.textures]` through `persist_snapshot`. Rows and
   override edits are Qt-free (`core/textures/rows.py`): only values that differ from the
-  recommendation are stored.
+  recommendation are stored. `gui/textures_model.py` (P7-T03b) is the window's table: a Qt
+  model holding the unsaved override table (edits for one or several rows, reset) and a
+  filter (all / changed / with notes).
 - Settings (`settings_window.py`, one window): Tools (doctor report, tool paths, Re-check),
   Editors (built-in order, own programs, Wine prefixes), Build (project `[build]` choices;
   This computer: `build_jobs`), Appearance (`colour_scheme`), Advanced (`show_tool_commands`,

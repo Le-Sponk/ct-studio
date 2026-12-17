@@ -191,6 +191,10 @@ total size footer, filter "only overridden / only warnings"; opened from Project
 textures…"; load and save on a joined worker, thumbnails off the UI thread.
 **Acceptance:** pytest-qt: an override made in the window persists (re-opened window and
 `ctstudio.toml`), bulk edit and reset, filters, footer total, screenshots.
+Note (P7-T03b review): the mipmap box offers 0–10 for every picture, and the size estimate
+counts all of them, although a small picture has fewer halvings (a 1×1 picture with 10
+mipmaps is estimated at 352 B). Limit the box per row to the picture's possible count (as
+`recommend.mipmap_count` with `smallest=1`), here or when P7-T05 encodes them.
 
 ### [ ] P7-T04 — Material rules & Materials page
 Per material: transparency (auto/opaque/cutout/translucent; auto derives from the texture alpha
