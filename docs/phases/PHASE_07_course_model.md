@@ -121,7 +121,7 @@ verified argument form (`abmatt convert X.dae to out.brres -o`, TOOLS.md), never
 use `-f` command files. Found while measuring and fixed here: swapped TEX0s kept the work
 file's name inside (`0.tex0`), so a later ABMatt edit dropped those textures on both backends.
 
-### [ ] P7-T02 — Texture analysis & recommendation
+### [x] P7-T02 — Texture analysis & recommendation (commit bd6550b)
 `core/textures/analyze.py` (Pillow → numpy, vectorised, cached by content hash): dimensions,
 power-of-two, ≤ 1024 px, alpha class (none / binary / translucent, with tolerance), grayscale
 detection, has-gradient heuristic. `recommend.py`: rules table (data, not code branches), defaults:

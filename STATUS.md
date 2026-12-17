@@ -5,9 +5,9 @@
 
 **Current phase:** 6 — Blender bridge (P6 gate passed, tag `phase-06-done`; HC1 pending;
 P6-T07 awaits the owner's decision)
-**Next task:** P5-HC1 — Human checkpoint 1 (owner); agent: P7-T02
+**Next task:** P5-HC1 — Human checkpoint 1 (owner); agent: P7-T03
 **Name:** CT Studio · package/CLI `ctstudio` · project data `.ctstudio/` (ADR-015)
-**Last green commit:** `17060c5` (Check and Integration, Windows + Ubuntu)
+**Last green commit:** `bd6550b` (Check, Windows + Ubuntu; Integration last at `17060c5`)
 
 ## In progress
 - P5-HC1 — Human checkpoint 1 (owner, on the Mint host): see "Needs human — BLOCKING".
@@ -19,14 +19,22 @@ P6-T07 awaits the owner's decision)
   `.brres` files into `files/objects/` (or set up auto-add), rebuild, and retry the cannon.
   Later (agent): `--pt-dir` so the archive keeps the original's `./` folder (cosmetic;
   `wszst diff` lists every file as different without it).
-- P7-T02 — Texture analysis & recommendation (agent, uncommitted, paused 2026-12-14 at a
-  session limit). Done: `core/textures/analyze.py` (alpha/grayscale/gradient classes,
-  content-hash cache, thread pool) and `recommend.py` (rules table, mipmaps only for tiling
-  textures, sizes matched to wimgt), 82 unit tests, speed benchmark ~1.2 s / 3 s, 76 mutants
-  caught (re-checked). Remaining: independent review, real-tool + full local gate, commit,
-  CI, closeout. Backup of the diff and notes: `C:/Users/admin/ct-studio-handoff/p7-t02/`.
 
 ## Done (newest first)
+- 2026-12-18 P7-T02 Texture analysis & recommendation (`bd6550b`): `core/textures/analyze.py`
+  `TextureAnalyzer` (size, alpha class none/binary/translucent, grayscale, smooth gradient on
+  visible pixels and on a translucent picture's alpha; in-memory LRU cache by BLAKE2b of the
+  file; `analyze_all` on at most 8 threads; pictures over 8192 x 8192 refused from the
+  header, larger-than-1024 ones measured on a pixel sample; every Pillow failure a
+  `TextureReadError`) and `recommend.py` (rules table as data, mipmaps for tiling textures
+  down to 8 px / at most 4, encoded size per format = wimgt 2.42a's whole-block rule measured
+  on 80 cases, one warning per picture with a shape-keeping resize hint, 4 MiB total
+  warning). Benchmark 100 x 1024² in 1.38–1.42 s (limit 3 s). Review NEEDS_REVISION (other
+  Pillow errors escaped, resize hint lost the shape, unbounded decode memory, gradient on
+  hidden pixels / not on alpha fades), fixed; re-review APPROVE, its optional points taken.
+  99 mutants caught. Real-tool run 187 passed / 23 skipped (local). CI at `bd6550b`: Check
+  Windows 154432607806 / Ubuntu 154432606935 (6,844/15 each); Integration not triggered (no
+  real-tool paths changed).
 - 2026-12-14 P7-T01d ABMatt fallback backend (`17060c5`), closing P7-T01: `AbmattBackend`
   (convert in a work folder, rszst's mipmap rule through the Wiimm route, one delivery with a
   backup; captured edits and capture refused by name), shared `material_settings`, factory
@@ -2853,6 +2861,13 @@ RiiStudio" warns before launching on a non-ASCII path (PHASE_02 P2-T05/P2-T08). 
   button only asks a running CT Studio to export (small, no new exporter). Agent's
   recommendation: B now, A later only if Blender's start-up time matters in practice. Nothing
   in the add-on or its submodule is changed until you choose.
+- **P7-T02 texture recommendation — confirm or change (added 2026-12-18; nothing waits on
+  it, defaults stay until HC2):** (1) mipmaps only for textures a material repeats (Wiimm and
+  ABMatt make them for every texture)? (2) the 4 MiB "huge total" warning is a guess — no
+  documented limit found. (3) thresholds (alpha within 8, 2 % soft edge pixels, gray within 4,
+  gradient 5 %/75 %) are tuned at HC2. (4) the resize hint rounds sides up to a power of two
+  (as ABMatt resizes); rounding to the nearest would save memory. Agent's recommendation:
+  keep all four for now and judge them on real tracks at HC2.
 - **S8 game-file unknowns for HC3** (added 2026-09-22, nothing to answer now — they need your
   own game copy): whether an installed SZS actually loads (a `Booting from disc:` line proves the
   disc mounted, not that your track is in it); whether a Riivolution-route patch really lands,
