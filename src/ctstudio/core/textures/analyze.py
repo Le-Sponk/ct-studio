@@ -24,8 +24,9 @@ import os
 import struct
 import threading
 from collections import OrderedDict
-from collections.abc import Sequence
+from collections.abc import Generator, Sequence
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal, NoReturn
@@ -98,7 +99,7 @@ class TextureAnalyzer:
 
     def analyze(self, path: Path) -> TextureAnalysis:
         """Raises ``TextureReadError`` for a picture that cannot be read or decoded."""
-        data = _read(path)
+        data = read_picture(path)
         key = hashlib.blake2b(data, digest_size=32).digest()
         with self._lock:
             known = self._cache.get(key)
@@ -175,30 +176,45 @@ def _smooth(plane: Plane, counted: Mask) -> bool:
     )
 
 
-def _read(path: Path) -> bytes:
+def read_picture(path: Path) -> bytes:
+    """The bytes of ``path``; ``TextureReadError`` when it cannot be read."""
     try:
         return path.read_bytes()
     except OSError as exc:
-        reason = "it is a folder" if path.is_dir() else exc.strerror or type(exc).__name__
+        reason = "it is a folder" if _is_folder(path) else exc.strerror or type(exc).__name__
         message = f"The picture {path.name} could not be read: {path} ({reason})."
         raise TextureReadError(path, message, READ_HINT, f"{path}: {exc!r}") from exc
 
 
-def _decode(path: Path, data: bytes) -> tuple[tuple[int, int], tuple[Plane, Plane]]:
-    """The picture's size and its RGBA pixels and brightness, shrunk to at most ``MAX_SIZE``
-    per side; Pillow applies palette transparency."""
+def _is_folder(path: Path) -> bool:
+    try:
+        return path.is_dir()
+    except OSError:  # e.g. its folder may not be searched either: the read error says enough
+        return False
+
+
+@contextmanager
+def open_picture(path: Path, data: bytes) -> Generator[Image.Image]:
+    """``data`` (the bytes of ``path``) opened with Pillow, refused from its header when over
+    ``MAX_PIXELS``; a Pillow failure inside the block becomes a ``TextureReadError``."""
     try:
         with Image.open(io.BytesIO(data)) as picture:
-            size = picture.size
-            if size[0] * size[1] > MAX_PIXELS:
-                _too_big(path, size)
-            return size, _planes(picture)
+            if picture.width * picture.height > MAX_PIXELS:
+                _too_big(path, picture.size)
+            yield picture
     except _TOO_BIG as exc:  # Pillow's own limit is about 179 million pixels
         message = f"The picture {path.name} is too large to open: {path}."
         raise TextureReadError(path, message, SIZE_HINT, f"{path}: {exc!r}") from exc
     except _UNREADABLE as exc:
         message = f"The picture {path.name} is not a picture CT Studio can read: {path}."
         raise TextureReadError(path, message, FORMAT_HINT, f"{path}: {exc!r}") from exc
+
+
+def _decode(path: Path, data: bytes) -> tuple[tuple[int, int], tuple[Plane, Plane]]:
+    """The picture's size and its RGBA pixels and brightness, shrunk to at most ``MAX_SIZE``
+    per side; Pillow applies palette transparency."""
+    with open_picture(path, data) as picture:
+        return picture.size, _planes(picture)
 
 
 def _too_big(path: Path, size: tuple[int, int]) -> NoReturn:
@@ -215,8 +231,15 @@ def _planes(picture: Image.Image) -> tuple[Plane, Plane]:
     if factor > 1:
         shrunk = (-(-picture.width // factor), -(-picture.height // factor))
         picture = picture.resize(shrunk, Image.Resampling.NEAREST)
-    if picture.mode in _WIDE_GRAY:
-        wide = np.asarray(picture.convert("I"), dtype=np.int32)
-        picture = Image.fromarray((np.clip(wide, 0, 65535) >> 8).astype(np.uint8))
+    picture = eight_bit(picture)
     rgba = picture if picture.mode == "RGBA" else picture.convert("RGBA")
     return np.asarray(rgba), np.asarray(rgba.convert("L"))
+
+
+def eight_bit(picture: Image.Image) -> Image.Image:
+    """16-bit gray scaled to 8 bits (Pillow's own conversion clips it: mid-gray turns white);
+    any other picture as it is."""
+    if picture.mode not in _WIDE_GRAY:
+        return picture
+    wide = np.asarray(picture.convert("I"), dtype=np.int32)
+    return Image.fromarray((np.clip(wide, 0, 65535) >> 8).astype(np.uint8))

@@ -69,6 +69,7 @@ src/ctstudio/
     validation/  issues.py wszst_check.py report.py issue_parts.py   # planned: kmp_rules.py
     pipelines/   brres_backend.py   # BrresBackend interface + choose_backend (ADR-004)
     textures/    analyze.py recommend.py   # picture analysis, TEX0 format advice (P7-T02)
+                 rows.py thumbs.py         # Textures window rows + overrides, thumbnails (P7-T03a)
     (planned: more pipelines/ auto-mode stages)
   cli/           __init__.py (COMMANDS)  new.py status.py open_file.py doctor.py setup.py build.py
   gui/           app.py main_window.py window_dialogs.py settings_window.py services.py
@@ -80,7 +81,7 @@ src/ctstudio/
                  editor_launch.py blender_launch.py folder_reveal.py project_details.py
                  component_modes.py assign_text.py launch_text.py
                  mapping_service.py mapping_text.py mapping_prompt.py project_menu.py
-                 export_on_save.py source_text.py
+                 export_on_save.py source_text.py textures_service.py
     views/       welcome_page.py new_project.py new_project_pages.py project_details.py
                  dashboard.py dashboard_page.py dashboard_follow.py dashboard_watch.py
                  header_buttons.py component_card.py card_files.py card_text.py
@@ -157,6 +158,7 @@ MyTrack/
   build/            # outputs: <slot>.szs, <slot>_d.szs, release/
   .ctstudio/        # app-managed; safe to delete (rebuilt)
     exports/        # Blender exports (DAE, OBJ, PNG, preview_mesh.npz, export_manifest.json)
+    thumbs/         # texture thumbnails, named by picture content hash (P7-T03a)
     stage/          # U8 directory tree → `wszst create` input
     state.json      # last generated output hashes, input fingerprints
     cache.json      # node cache keys
@@ -785,6 +787,11 @@ interrupts arrive as one `LaunchResult`; `edit_action`, `editor_action` (with `d
   parsed manifest; save refuses a stale file, live manifest, other project or lost lock, keeps
   unknown values, writes with `replace_with_backup(expected=)` (optimistic, not cross-process
   compare-and-swap). While open the dialog owns `AppServices.editing`.
+- Course textures (`gui/textures_service.py`, P7-T03a; window P7-T03b): blocking `load` lists
+  the pictures the course model's last export wrote, analyses them and makes thumbnails;
+  `save` writes `[components.course_model.textures]` through `persist_snapshot`. Rows and
+  override edits are Qt-free (`core/textures/rows.py`): only values that differ from the
+  recommendation are stored.
 - Settings (`settings_window.py`, one window): Tools (doctor report, tool paths, Re-check),
   Editors (built-in order, own programs, Wine prefixes), Build (project `[build]` choices;
   This computer: `build_jobs`), Appearance (`colour_scheme`), Advanced (`show_tool_commands`,

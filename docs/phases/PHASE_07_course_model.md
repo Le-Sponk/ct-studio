@@ -151,6 +151,34 @@ estimated size; multi-select bulk edit; "Reset to recommended"; total size foote
 overridden / only warnings". Only overrides are written to the manifest.
 **Acceptance:** pytest-qt: override persists, rebuild uses it (verified via `inspect`); thumbnails are
 generated off the UI thread and cached in `.ctstudio/thumbs/`.
+Split (agent, 2026-12-18; STATUS "Plan changes"). "Rebuild uses it (verified via `inspect`)"
+moves to P7-T05: no build step encodes course textures until the course-model node exists.
+Until P7-T04 reads material wrap modes, every texture counts as tiling (mipmaps recommended,
+as Wiimm's and ABMatt's defaults make them for every texture).
+
+#### [ ] P7-T03a — Texture rows, overrides and thumbnails (no widgets)
+`core/textures/rows.py`: one row per course texture (the picture files the last Blender export
+of the course model wrote, `blender_export.export_files`): analysis or read error,
+recommendation, the manifest override, the chosen format and mipmaps, estimated size,
+warnings, total and total warning; `set_override` / `reset` return the new override table,
+holding only what differs from the recommendation (unknown keys kept). A format the texture
+route cannot encode (palette C4/C8/C14X2) shows as unsupported, never crashes.
+`core/textures/thumbs.py`: a small PNG per picture in `.ctstudio/thumbs/`, named by content
+hash, made once. `gui/textures_service.py`: blocking load (rows + thumbnails) and save
+through Project details' stale-input checks (`persist_snapshot`).
+**Acceptance:** unit tests with generated pictures and a written export manifest: rows for
+every class, override round trip through `ctstudio.toml` (only overrides written, reset
+removes them, unknown keys kept), unsupported format row, missing/broken picture row,
+manual-mode and no-export cases, thumbnail cached by content (made once, remade after an
+edit), save refused on a changed project file.
+
+#### [ ] P7-T03b — Textures window
+The table above (thumbnail, name, dimensions, alpha class, recommended, chosen format
+dropdown, mipmaps spin, estimated size), multi-select bulk edit, "Reset to recommended",
+total size footer, filter "only overridden / only warnings"; opened from Project → "Course
+textures…"; load and save on a joined worker, thumbnails off the UI thread.
+**Acceptance:** pytest-qt: an override made in the window persists (re-opened window and
+`ctstudio.toml`), bulk edit and reset, filters, footer total, screenshots.
 
 ### [ ] P7-T04 — Material rules & Materials page
 Per material: transparency (auto/opaque/cutout/translucent; auto derives from the texture alpha
@@ -165,6 +193,13 @@ Pipeline: exported DAE → `import_model` (model name `course`; it also reapplie
 P7-T07) → texture formats → material rules → optional post-import ABMatt command file →
 (release profile) optimise if the backend supports it → stage `course_model.brres`. Card summary:
 materials, textures, BRRES size, facepoints (if known), warnings.
+From P7-T03 (split): the texture overrides the Textures window saves must reach the build:
+an integration test changes one texture's format and mipmaps in `ctstudio.toml`, rebuilds,
+and checks them with `inspect`.
+**Model check (owner decision 2026-12-18):** every build reads the staged `course_model.brres`
+with CT Studio's own reader (`formats.brres.read_model`) and refuses with its plain message
+when it cannot be read (`wszst check` does not look inside a BRRES; see P7-T01c note 2).
+Tested with a truncated BRRES and one with a damaged texture header.
 **Captured edits win (review R2):** because captured edits are reapplied by the import,
 the steps after it (texture formats, material rules, the post-import ABMatt command file)
 would otherwise overwrite them on every build. So rules and formats **skip every material

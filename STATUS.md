@@ -19,6 +19,12 @@ P6-T07 awaits the owner's decision)
   `.brres` files into `files/objects/` (or set up auto-add), rebuild, and retry the cannon.
   Later (agent): `--pt-dir` so the archive keeps the original's `./` folder (cosmetic;
   `wszst diff` lists every file as different without it).
+- P7-T03a — Texture rows, overrides and thumbnails (agent). Steps: (1) `core/textures/rows.py`
+  rows from the course model's last export + analysis + recommendation + overrides, and the
+  override edits; (2) `core/textures/thumbs.py` content-hash thumbnails in `.ctstudio/thumbs/`;
+  (3) `gui/textures_service.py` blocking load and save (`persist_snapshot`); (4) tests first,
+  review, mutation, gate. Acceptance: phase file P7-T03a. Risk: the export manifest lists
+  picture names that may not exist any more (row with a read error, not a crash).
 
 ## Done (newest first)
 - 2026-12-18 P7-T02 Texture analysis & recommendation (`bd6550b`): `core/textures/analyze.py`
@@ -2153,6 +2159,12 @@ P6-T07 awaits the owner's decision)
   Xvfb, no Python 3.12 yet. [ENVIRONMENT.md](docs/dev/ENVIRONMENT.md) — commit b69cc17
 
 ## Plan changes
+- 2026-12-18 P7-T03 split into P7-T03a (texture rows, overrides, thumbnails; no widgets) and
+  P7-T03b (the Textures window). Its acceptance "rebuild uses it (verified via `inspect`)"
+  moves to P7-T05, because no build step encodes course textures before the course-model
+  node exists. Agent decision (owner may overrule, see the P7-T02 question): until P7-T04
+  reads material wrap modes, every course texture counts as tiling, so mipmaps are
+  recommended for all of them, as Wiimm's and ABMatt's defaults do.
 - 2026-12-14 P7-T01d, decided by the agent (owner may overrule): (1) the ABMatt backend
   changes texture formats through the P7-T01c Wiimm route instead of refusing (measured on
   one ABMatt conversion: MDL0 byte-identical, reader and ABMatt read it, `wszst check`
@@ -2868,6 +2880,11 @@ RiiStudio" warns before launching on a non-ASCII path (PHASE_02 P2-T05/P2-T08). 
   gradient 5 %/75 %) are tuned at HC2. (4) the resize hint rounds sides up to a power of two
   (as ABMatt resizes); rounding to the nearest would save memory. Agent's recommendation:
   keep all four for now and judge them on real tracks at HC2.
+- ~~Blender range and a reader-based model check~~ **answered 2026-12-18:** the supported
+  Blender range 4.5 ≤ version < 6.0 is confirmed as built (P6); every build checks the
+  course model with CT Studio's own BRRES reader (`formats.brres.read_model` on the staged
+  `course_model.brres`, refusing with its plain message), because `wszst check` does not look
+  inside a BRRES. Recorded in PHASE_07 P7-T05.
 - **S8 game-file unknowns for HC3** (added 2026-09-22, nothing to answer now — they need your
   own game copy): whether an installed SZS actually loads (a `Booting from disc:` line proves the
   disc mounted, not that your track is in it); whether a Riivolution-route patch really lands,

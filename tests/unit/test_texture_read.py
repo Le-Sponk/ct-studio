@@ -192,3 +192,19 @@ def test_analyze_all_bounds_its_threads(
     assert len(TextureAnalyzer().analyze_all([path])) == 1
     assert TextureAnalyzer().analyze_all([path], workers=2)
     assert sizes == [expected, 2]
+
+
+def test_unreadable_and_unsearchable(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Neither the file nor its folder may be looked at: still a read error, not a crash."""
+    path = tmp_path / "locked" / "road.png"
+
+    def denied(self: Path, *_args: object, **_kwargs: object) -> object:
+        raise PermissionError(13, "Permission denied", str(self))
+
+    monkeypatch.setattr(Path, "read_bytes", denied)
+    monkeypatch.setattr(Path, "stat", denied)
+    raised = refused(path)
+    assert (
+        raised.user_message
+        == f"The picture road.png could not be read: {path} (Permission denied)."
+    )
