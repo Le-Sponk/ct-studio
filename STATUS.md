@@ -19,6 +19,12 @@ P6-T07 awaits the owner's decision)
   `.brres` files into `files/objects/` (or set up auto-add), rebuild, and retry the cannon.
   Later (agent): `--pt-dir` so the archive keeps the original's `./` folder (cosmetic;
   `wszst diff` lists every file as different without it).
+- P7-T02 — Texture analysis & recommendation (agent, uncommitted, paused 2026-12-14 at a
+  session limit). Done: `core/textures/analyze.py` (alpha/grayscale/gradient classes,
+  content-hash cache, thread pool) and `recommend.py` (rules table, mipmaps only for tiling
+  textures, sizes matched to wimgt), 82 unit tests, speed benchmark ~1.2 s / 3 s, 76 mutants
+  caught (re-checked). Remaining: independent review, real-tool + full local gate, commit,
+  CI, closeout. Backup of the diff and notes: `C:/Users/admin/ct-studio-handoff/p7-t02/`.
 
 ## Done (newest first)
 - 2026-12-14 P7-T01d ABMatt fallback backend (`17060c5`), closing P7-T01: `AbmattBackend`

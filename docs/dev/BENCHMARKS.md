@@ -148,6 +148,23 @@
   `python -m ctstudio --version` 400–437 ms per process, of which a bare Python start is
   104–109 ms.
 
+## P7-T02 — texture analysis (Windows)
+
+- Command: `uv run pytest -m "slow and benchmark" -q -s tests/benchmarks/test_texture_analysis_speed.py`
+- Machine: same workstation as P4-T08 (Ryzen 7 4800H, 8 cores / 16 threads, Windows 11 Pro),
+  Python 3.12.14, Pillow 12.3.0, numpy 2.5.3.
+- Input: 100 generated, all different 1024 x 1024 RGBA PNGs (colour ramps with noise, about
+  1 MB each), written before the clock starts (OS cache).
+- Result (4 runs): **1.38–1.42 s** for all 100 through `TextureAnalyzer.analyze_all` (read,
+  BLAKE2b, decode and measure on its thread pool, at most 8 threads); the second pass,
+  answered from the content-hash cache, **97–114 ms**. Limit (phase file) 3 s, asserted.
+  (Before review round 1: 1.12–1.20 s on Python's default pool of 20 threads, measuring
+  brightness only. The 8-thread cap bounds memory: each thread holds one decoded picture,
+  and a picture larger than 1024 px is sampled down before it is converted or measured.)
+- Found while measuring: a first version measured in int16 copies of the pixels (~105 ms per
+  picture, ~3 s for 100 on 8 threads). Whole-array uint8 operations and Pillow's own
+  brightness (`L`) conversion take ~11 ms per picture; decoding (~19 ms) is the rest.
+
 ## Reproducing and comparing a baseline
 
 Run the command above from the repo root with `uv sync --locked` first. The test writes a fresh

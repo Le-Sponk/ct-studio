@@ -68,7 +68,8 @@ src/ctstudio/
     formats/     magic.py brres.py   # brres: models/textures for inspect; planned: kcl.py kmp.py
     validation/  issues.py wszst_check.py report.py issue_parts.py   # planned: kmp_rules.py
     pipelines/   brres_backend.py   # BrresBackend interface + choose_backend (ADR-004)
-    (planned: more pipelines/ auto-mode stages, textures/)
+    textures/    analyze.py recommend.py   # picture analysis, TEX0 format advice (P7-T02)
+    (planned: more pipelines/ auto-mode stages)
   cli/           __init__.py (COMMANDS)  new.py status.py open_file.py doctor.py setup.py build.py
   gui/           app.py main_window.py window_dialogs.py settings_window.py services.py
                  crash.py watchdog.py gc_policy.py joined_worker.py offscreen_font.py

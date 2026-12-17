@@ -130,6 +130,20 @@ opaque grayscale → CMPR (offer I8); mipmaps: on for tiling surface textures, c
 (tune after HC2); estimated encoded size per format. Warnings: non-POT, > 1024, huge total size.
 **Acceptance:** tests with generated images for every class; 100 × 1024² textures analysed in < 3 s
 (benchmark, parallel via thread pool — Pillow/numpy release the GIL for heavy ops).
+Decided while implementing (agent, 2026-12-14; owner may overrule): **tiling** is told by the
+caller (`recommend(name, analysis, tiling=...)`): a texture a material repeats (wrap repeat or
+mirror in U or V, which P7-T04 reads); pixels alone cannot tell. The analysis cache is in
+memory, per `TextureAnalyzer`, keyed by the BLAKE2b of the file's bytes (LRU, 4096 results):
+a 1024 px picture takes ~30 ms and the build cache already skips an unchanged step, so nothing
+is stored in `.ctstudio/`. Thresholds (alpha within 8 of 0/255, 2 % soft edge pixels still a
+cut-out, gray within 4, smooth gradient) and the 4 MiB "huge total" are first guesses for HC2.
+Encoded sizes follow wimgt's measured block rule (TOOLS.md, "wkmpt/wimgt conversions").
+Review round 1: a gradient is measured on visible pixels only, and on the alpha of a picture
+with transparency (fades, shadows: RGB5A3's 3-bit alpha bands them); pictures over 8192 x 8192
+are refused from their header, larger-than-1024 ones measured on a sample of every n-th pixel
+(memory stays bounded; no averaging, so cut-outs stay cut-outs); the resize hint keeps the
+picture's shape (2000x1000 → 1024x512), one warning per picture. Round 2: only translucent
+pictures' alpha counts towards a gradient (a cut-out's in-tolerance wobble does not).
 
 ### [ ] P7-T03 — Textures page
 Table: thumbnail, name, dimensions, alpha class, recommended, chosen format (dropdown), mipmaps (spin),

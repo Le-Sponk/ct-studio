@@ -969,6 +969,14 @@ exercises the conservative fake and recorded parser contract, not native diagnos
   IA8 3, RGB565 4, RGB5A3 5, RGBA32 6, CMPR 14. Without `-x`, an 8-bit RGBA PNG becomes
   RGB5A3. Default mipmaps: 64x64 → 4 images, 48x40 → 3. `--n-mipmaps N` gives N+1
   images (N 0–20; 21 exits 108). `-x TEX.BOGUS` exits 110. The 48x40 PNG stays 48x40.
+- TEX0 image data size (P7-T02, measured 2026-12-14 on Windows 2.42a; generated 64x64,
+  32x64, 128x32, 100x60 and 20x12 PNGs, the eight formats above, 0 and 2 mipmaps, 80 cases,
+  all matched): every image is stored in whole blocks, 8x8 pixels for I4 and CMPR (4 bits per
+  pixel), 8x4 for I8 and IA4 (8), 4x4 for IA8, RGB565 and RGB5A3 (16) and RGBA32 (32); each
+  mipmap halves both sides, down to 1 px. The data follows the 0x40-byte header (header size
+  field = 0x40 + data). Pictures whose sides are not powers of two (100x60, 20x12) are encoded
+  at their own size, padded to whole blocks. `core/textures/recommend.encoded_size` is this
+  rule; `tests/unit/test_texture_recommend.py` holds the measured sizes.
 - `core.tools.wiimm_convert`: `kmp_to_text`, `kmp_from_text`, `img_encode(png, dest,
   format, mipmaps=None)`. Each refuses an existing `dest` itself unless `overwrite=True`,
   raises `WiimmError` on `ERROR #` or a `! tool:` stderr line at any exit, requires that
