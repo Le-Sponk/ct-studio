@@ -457,9 +457,24 @@ Wiimm tools need no workaround on Linux.
   `brres-to-json` `samplers` (`tests/integration/test_brres_reader_real.py`). On an rszst
   model, `set layer:<material> uwrap:clamp|repeat|mirror for ^<material>$ in model
   ^<model>$` (and `vwrap`, `lodbias:0.5`, `magfilter:nearest`) changed exactly the named
-  material, read back the same by rszst and the reader. `set layer:road minfilter:linear for
-  ^road$ …` instead changed **fence**'s min filter (road kept `lin_mip_lin`): filter edits
-  through ABMatt are not trusted (P7-T04 leaves filters read-only). Without wimgt on PATH
+  material, read back the same by rszst and the reader. Min filter (corrected in P7-T04c2,
+  measured 2026-12-18 by patching each GX value into an rszst model and saving with an
+  unrelated `set material xlu` edit; ABMatt's own config sets `minfilter_auto=True`): **every
+  ABMatt save** rewrites min filters to match the texture's mipmaps — on a texture without
+  mipmaps the four mipmap filters become `linear` (`near`/`linear` stay), on a texture with
+  mipmaps `near`/`linear` become `lin_mip_lin` (the mipmap filters stay). So
+  `set layer:road minfilter:linear` on a texture with mipmaps applies and the same save puts
+  `lin_mip_lin` back. (P7-T04b had read the first effect as "minfilter edits another
+  material": fence's texture had no mipmaps.) Filters stay read-only (P7-T04). Wrap is applied this way
+  by `abmatt_edit.edit_materials` (`MaterialEdit.wrap_u`/`wrap_v`, P7-T04c2) on every layer of
+  the material, and confirmed with the reader: all layers of all materials must read as
+  expected afterwards, the save's min-filter rewrite included
+  (`tests/integration/test_material_rules_real.py`, both backends, with and without mipmaps).
+  A `layer:` id is matched by exact name first (case ignored); a number is read as a layer
+  position, so numeric picture names are refused, and a layer whose picture is not in the
+  archive is refused before ABMatt runs (ABMatt would rename or drop it:
+  `rename_unknown_refs`/`remove_unknown_refs`; for cull/transparency-only edits this is a
+  PHASE_13 item). Without wimgt on PATH
   ABMatt prints "ERROR: wimgt not found" but still edits layers (exit 0). Not measured:
   BrawlCrate-saved and retail layers (palette name at +4, anisotropy and clamp bias after
   +0x28; the reader ignores those fields).

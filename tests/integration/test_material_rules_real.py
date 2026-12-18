@@ -222,3 +222,58 @@ def test_rszst_names_with_spaces_and_dots(dae: Path) -> None:
     assert isinstance(edited, ModelInfo), edited
     culls = {name: cull for name, _, cull in materials(edited)}
     assert (culls["Road Main"], culls["grass.v2"]) == ("inside", "outside")
+
+
+@pytest.mark.parametrize("make", BACKENDS)
+def test_wrap_reaches_the_model(dae: Path, make: Callable[[], BrresBackend]) -> None:
+    """P7-T04c2: clamp and mirror set through ABMatt ``set layer``, checked with the reader."""
+    backend = make()
+    brres = dae.parent / "course_model.brres"
+    imported = backend.import_model(dae, brres, "course", ImportOptions(2, 8))
+    overrides = {
+        "fence": MaterialOverride(wrap_u="clamp", wrap_v="mirror"),
+        "water": MaterialOverride(wrap_v="clamp", cull="none"),
+    }
+    naming = NAMING[backend.id]
+    rules = material_rules(material_textures(dae), {}, overrides, naming=naming)
+    found = changes(rules, imported, "course", naming)
+    assert found.settings == (
+        MaterialSettings("course", "fence", wrap_u="clamp", wrap_v="mirror"),
+        MaterialSettings("course", "water", cull="none", wrap_v="clamp"),
+    )
+    edited = outcome(lambda: backend.apply_material_settings(brres, found.settings))
+    assert isinstance(edited, ModelInfo), edited
+    model = read_model(brres)
+    [mdl0] = model.models
+    wraps = {m.name: [(x.texture, x.wrap_s, x.wrap_t) for x in m.layers] for m in mdl0.materials}
+    assert wraps == {
+        "fence": [("fence", "clamp", "mirror")],
+        "grass": [("grass", "repeat", "repeat")],
+        "road": [("road", "repeat", "repeat")],
+        "water": [("water", "repeat", "clamp")],
+    }
+    assert {m.name: m.cull for m in mdl0.materials}["water"] == "none"
+    assert changes(rules, model, "course", naming) == Changes((), (), ())  # nothing left
+
+
+@pytest.mark.parametrize("make", BACKENDS)
+def test_clamp_on_textures_without_mipmaps(dae: Path, make: Callable[[], BrresBackend]) -> None:
+    """P7-T04c2 review R1: a clamped texture gets no mipmaps (P7-T04c1), and every ABMatt save
+    then writes its layers' min filter as linear (measured); the wrap must still apply."""
+    backend = make()
+    brres = dae.parent / "course_model.brres"
+    imported = backend.import_model(dae, brres, "course", ImportOptions(0, 8))
+    assert {t.mipmaps for t in imported.textures} == {0}
+    overrides = {"fence": MaterialOverride(wrap_u="clamp", wrap_v="clamp")}
+    naming = NAMING[backend.id]
+    rules = material_rules(material_textures(dae), {}, overrides, naming=naming)
+    found = changes(rules, imported, "course", naming)
+    assert found.settings == (MaterialSettings("course", "fence", wrap_u="clamp", wrap_v="clamp"),)
+    edited = outcome(lambda: backend.apply_material_settings(brres, found.settings))
+    assert isinstance(edited, ModelInfo), edited
+    [mdl0] = read_model(brres).models
+    layers = {
+        m.name: [(x.wrap_s, x.wrap_t, x.min_filter) for x in m.layers] for m in mdl0.materials
+    }
+    assert layers["fence"] == [("clamp", "clamp", "linear")]
+    assert {x[0][2] for x in layers.values()} == {"linear"}  # no mipmaps anywhere

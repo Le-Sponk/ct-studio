@@ -45,7 +45,7 @@ def apply_settings(
 def _edits(settings: Sequence[MaterialSettings]) -> list[MaterialEdit]:
     """ABMatt edits for the settings that set something (``None`` leaves a setting as is)."""
     return [
-        MaterialEdit(s.material, s.model, xlu=s.translucent, cull=s.cull)
+        MaterialEdit(s.material, s.model, s.translucent, s.cull, s.wrap_u, s.wrap_v)
         for s in settings
-        if s.translucent is not None or s.cull is not None
+        if any(v is not None for v in (s.translucent, s.cull, s.wrap_u, s.wrap_v))
     ]

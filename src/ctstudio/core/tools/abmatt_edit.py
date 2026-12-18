@@ -8,8 +8,16 @@ Measured on Windows (P2-T05e3; docs/reference/TOOLS.md):
 * A material that matches nothing fails ("No items found", exit 1), but an edit that
   changes nothing prints a blank line, writes nothing and exits 0. No-op edits are not
   run; any other edit must change the archive.
-* Only ``xlu`` and ``cullmode`` are shown by ``-c info``, so only they are offered: after
-  every run the whole info table must equal the expected one.
+* Only ``xlu`` and ``cullmode`` are shown by ``-c info``: after every run the whole info
+  table must equal the expected one. Texture wrap (P7-T04c2) is set per layer with ``set
+  layer:<layer> uwrap|vwrap:<mode>`` (measured in P7-T04b, TOOLS.md) and, as ``-c info``
+  cannot show it, confirmed with CT Studio's BRRES reader: every layer of every material must
+  read as expected afterwards, so an edit that reaches another material is refused. A layer
+  id is matched by exact name first (case ignored), else as a pattern, always inside the one
+  selected material; an id made of digits is read as a layer position, so such names are
+  refused. Every ABMatt save (``minfilter_auto`` in ABMatt's config, measured 2026-12-18)
+  sets a mipmap min filter to ``linear`` when the texture has no mipmaps, and ``near`` or
+  ``linear`` to ``lin_mip_lin`` when it has; the expected layers include that.
 * Paste copies settings and layers and removes target textures nothing uses any more
   ("Unused textures: {...} / (FIXED): Remove textures"); those names are reported. The
   copy source is never rewritten.
@@ -23,11 +31,13 @@ from collections.abc import Sequence
 from dataclasses import dataclass, replace
 from pathlib import Path
 
+from ctstudio.core.formats.brres import BrresLayer, ModelInfo, read_brres
 from ctstudio.core.tools.abmatt import AbmattError, AbmattRunner, MaterialInfo, runner
 from ctstudio.core.tools.process import CancelToken
 from ctstudio.core.tools.staging import deliver, stage
 
 CULL_MODES = ("none", "outside", "inside", "all")
+WRAP_MODES = ("clamp", "repeat", "mirror")
 _NAME = re.compile(r"[!-~]{1,64}")  # printable ASCII without spaces; always fullmatch
 _REMOVED = re.compile(r"^Unused textures: \{(.*)\}$", re.MULTILINE)
 _WARN = re.compile(r"^WARN: (.*)$", re.MULTILINE)
@@ -39,6 +49,12 @@ class MaterialEdit:
     model: str
     xlu: bool | None = None
     cull: str | None = None
+    wrap_u: str | None = None  # every texture layer's wrap across (S) and down (T)
+    wrap_v: str | None = None
+
+    @property
+    def wraps(self) -> bool:
+        return self.wrap_u is not None or self.wrap_v is not None
 
 
 @dataclass(frozen=True)
@@ -84,13 +100,20 @@ def _check_edits(path: Path, edits: Sequence[MaterialEdit]) -> None:
     seen: set[tuple[str, str]] = set()
     for edit in edits:
         _check_names(path, edit.material, edit.model)
-        if edit.xlu is None and edit.cull is None:
-            raise AbmattError(path, f"nothing to change on {edit.material!r}")
-        if edit.cull is not None and edit.cull not in CULL_MODES:
-            raise AbmattError(path, f"cull mode {edit.cull!r} is not one of {CULL_MODES}")
+        _check_values(path, edit)
         if (edit.model, edit.material) in seen:
             raise AbmattError(path, f"{edit.material!r} is edited twice")
         seen.add((edit.model, edit.material))
+
+
+def _check_values(path: Path, edit: MaterialEdit) -> None:
+    if edit.xlu is None and edit.cull is None and not edit.wraps:
+        raise AbmattError(path, f"nothing to change on {edit.material!r}")
+    if edit.cull is not None and edit.cull not in CULL_MODES:
+        raise AbmattError(path, f"cull mode {edit.cull!r} is not one of {CULL_MODES}")
+    for wrap in (edit.wrap_u, edit.wrap_v):
+        if wrap is not None and wrap not in WRAP_MODES:
+            raise AbmattError(path, f"wrap mode {wrap!r} is not one of {WRAP_MODES}")
 
 
 def _find(source: Path, table: tuple[MaterialInfo, ...], model: str, material: str) -> MaterialInfo:
@@ -120,6 +143,85 @@ def _expected(
         if new.cull != row.cull:
             lines.append(f"set material cullmode:{new.cull} {where}\n")
     return tuple(after), lines
+
+
+type Layers = dict[tuple[str, str], tuple[BrresLayer, ...]]
+
+
+def _layer_edits(
+    path: Path, before: bytes, edits: Sequence[MaterialEdit]
+) -> tuple[Layers, list[str]]:
+    """Every material's layers after the wrap edits, and the command lines that change one."""
+    layers = _saved_layers(info := read_brres(before, path.name))
+    pictures = {t.name for t in info.textures}
+    lines: list[str] = []
+    for edit in (edit for edit in edits if edit.wraps):
+        key = (edit.model, edit.material)
+        if not layers.get(key):
+            raise AbmattError(path, f"material {edit.material!r} has no picture to wrap")
+        layers[key] = tuple(_wrapped(path, edit, layer, pictures, lines) for layer in layers[key])
+    return layers, list(dict.fromkeys(lines))  # one line edits every layer with that name
+
+
+def _saved_layers(info: ModelInfo) -> Layers:
+    """Every material's layers as an ABMatt save writes them."""
+    mipmaps = {t.name: t.mipmaps for t in info.textures}
+    return {
+        (m.name, x.name): tuple(_saved(layer, mipmaps.get(layer.texture)) for layer in x.layers)
+        for m in info.models
+        for x in m.materials
+    }
+
+
+def _saved(layer: BrresLayer, mipmaps: int | None) -> BrresLayer:
+    """``layer`` as any ABMatt save writes it (``minfilter_auto``, measured): a mipmap filter
+    without mipmaps becomes ``linear``, ``near``/``linear`` with mipmaps ``lin_mip_lin``."""
+    plain = layer.min_filter in ("near", "linear")
+    if mipmaps == 0 and not plain:
+        return replace(layer, min_filter="linear")
+    if mipmaps and plain:
+        return replace(layer, min_filter="lin_mip_lin")
+    return layer
+
+
+def layer_name_usable(name: str) -> bool:
+    """An ABMatt ``layer:`` id can name it: a command-safe name that is not a number (ABMatt
+    reads a number as a layer position)."""
+    return _name_problem(name) is None
+
+
+def _name_problem(name: str) -> str | None:
+    try:
+        int(name)
+    except ValueError:
+        return None if editable_name(name) else "has a space or a character ABMatt cannot use"
+    return "is only a number, which ABMatt reads as a position"
+
+
+def _wrapped(
+    path: Path, edit: MaterialEdit, layer: BrresLayer, pictures: set[str], lines: list[str]
+) -> BrresLayer:
+    picture = f"the picture {layer.texture!r} (material {edit.material!r})"
+    if problem := _name_problem(layer.texture):
+        raise AbmattError(path, f"{picture} {problem}; rename the picture in Blender")
+    if layer.texture not in pictures:
+        raise AbmattError(path, f"{picture} is not in the model")
+    new = replace(layer, wrap_s=edit.wrap_u or layer.wrap_s, wrap_t=edit.wrap_v or layer.wrap_t)
+    where = _selector(edit.material, edit.model)
+    for key, old, value in (
+        ("uwrap", layer.wrap_s, new.wrap_s),
+        ("vwrap", layer.wrap_t, new.wrap_t),
+    ):
+        if value != old:
+            lines.append(f"set layer:{layer.texture} {key}:{value} {where}\n")
+    return new
+
+
+def _confirm_layers(source: Path, data: bytes, expected: Layers) -> None:
+    info = read_brres(data, source.name)
+    found = {(m.name, x.name): x.layers for m in info.models for x in m.materials}
+    if found != expected:
+        raise AbmattError(source, "it did not set the picture wrap as asked; nothing was changed")
 
 
 def _written(work: Path, source: Path, name: str, before: bytes) -> bytes:
@@ -156,21 +258,27 @@ def edit_materials(
     timeout: float = 300,
     cancel: CancelToken | None = None,
 ) -> EditResult:
-    """Set translucency and/or cull mode on named materials; the original is backed up."""
+    """Set translucency, cull mode and/or texture wrap on named materials; the original is
+    backed up."""
     _check_edits(archive, edits)
     path = _existing(archive)
     tool = runner(executable, wimgt, timeout, cancel)
     with stage("abmatt") as work:
         before = path.read_bytes()
         (work / "in.brres").write_bytes(before)
+        wraps = any(edit.wraps for edit in edits)
+        layers, layer_lines = _layer_edits(path, before, edits) if wraps else ({}, [])
         table = tool.info(work, path, "in.brres")
         expected, lines = _expected(path, table, edits)
-        if not lines:
+        if not lines + layer_lines:
             return EditResult(path, changed=False, materials=table)
-        (work / "edit.txt").write_text("".join(lines), encoding="ascii", newline="\n")
+        commands = "".join(lines + layer_lines)
+        (work / "edit.txt").write_text(commands, encoding="ascii", newline="\n")
         tool.run(work, path, ["-b", "in.brres", "-f", "edit.txt", "-o"])
         data = _written(work, path, "in.brres", before)
         materials = _confirm(tool, work, path, "in.brres", expected)
+        if wraps:
+            _confirm_layers(path, data, layers)
         return EditResult(deliver(path, data), changed=True, materials=materials)
 
 

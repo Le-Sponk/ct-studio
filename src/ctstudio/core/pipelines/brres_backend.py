@@ -25,7 +25,7 @@ from pathlib import Path
 from typing import Literal, Protocol, get_args
 
 from ctstudio.core.errors import CTStudioError
-from ctstudio.core.formats.brres import CullMode, ModelInfo
+from ctstudio.core.formats.brres import CullMode, ModelInfo, WrapMode
 from ctstudio.core.tools.wiimm_convert import ImageFormat
 
 BackendId = Literal["rszst", "abmatt"]
@@ -125,6 +125,8 @@ class MaterialSettings:
     material: str
     translucent: bool | None = None
     cull: CullMode | None = None
+    wrap_u: WrapMode | None = None  # every texture layer's wrap across / down (P7-T04c2)
+    wrap_v: WrapMode | None = None
 
 
 @dataclass(frozen=True)

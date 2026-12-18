@@ -246,8 +246,8 @@ the Textures window does not pass tiling yet, because no course model is built b
 and both importers write repeat on every layer (measured), so the result would equal today's
 "every texture tiles". P7-T04c passes it, from the effective wrap (the override, else the
 importers' repeat; captured edits through P7-T05), with a service test where a clamped
-material's texture gets no mipmaps. Filters are read only: ABMatt 1.3.2 `set layer ...
-minfilter` changed another material (TOOLS.md).
+material's texture gets no mipmaps. Filters are read only: every ABMatt save sets the min
+filter to match the texture's mipmaps (TOOLS.md; corrected in P7-T04c2).
 
 ### [ ] P7-T04c — Applying wrap U/V (split c1/c2)
 Split (agent, 2026-12-18; STATUS "Plan changes"): over the leaf budget as one change.
@@ -274,7 +274,10 @@ read-only, hints; "Open in BrawlCrate/RiiStudio" through the existing open-in di
 **Acceptance:** pytest-qt: an override made in the window persists (reopened window and
 `ctstudio.toml`); hints shown; screenshots. The Textures window computes tiling when it opens
 (P7-T04c1): after the Materials window saves a wrap, an open Textures window reloads (or the
-two cannot be open together), with a test for it.
+two cannot be open together), with a test for it. Wherever an `unnamable` rule is shown (this
+window or the P7-T05 build warnings), the text names what to rename: the material, or for a
+wrap rule the picture with the unusable name (P7-T04c2 review; `Changes` may need to carry
+the reason).
 
 ### [ ] P7-T05 — Course model node
 Pipeline: exported DAE → `import_model` (model name `course`; it also reapplies captured edits,

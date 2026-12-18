@@ -122,6 +122,11 @@ From the Deep Clean #1 consistency audit (docs/reviews/DEEP_CLEAN_1.md):
   ABMatt 1.3.2 exits -1 importing a DAE whose material id is non-ASCII, and cannot open a
   BRRES holding such a material. The ABMatt route then fails with "abmatt exited 4294967295";
   add a preflight that names the material and says to rename it in Blender.
+- Layers whose picture is missing from the archive (P7-T04c2 review; from ABMatt's source,
+  not measured): ABMatt's `rename_unknown_refs`/`remove_unknown_refs` rename or drop such a
+  layer on any save. Wrap edits refuse it first; cull/transparency-only edits (and pastes) do
+  not re-read layers, so the change goes unnoticed. Measure it, then refuse or report it the
+  same way.
 
 ### [ ] P13-T05 — Dependency & size audit
 Remove unused dependencies; check licences; package size budget; exclude unused Qt plugins/translations.

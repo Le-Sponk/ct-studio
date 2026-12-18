@@ -22,6 +22,7 @@ P6-T07 awaits the owner's decision)
 - P7-T04c2 — Applying wrap through the backends (agent). `MaterialSettings` and
   `abmatt_edit` set layer wrap with ABMatt `set layer`, confirmed with the reader; `changes`
   includes wrap from the imported layers.
+
 ## Done (newest first)
 - 2026-12-18 P7-T04c1 Wrap in the project file; texture tiling in the Textures window
   (`1f6cf49`): `wrap_u`/`wrap_v` material overrides (clamp, repeat, mirror; missing = repeat);

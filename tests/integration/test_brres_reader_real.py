@@ -224,7 +224,8 @@ def test_rszst_cannot_read_a_model_abmatt_converted(dae: Path, tmp_path: Path) -
 @needs_abmatt
 def test_wrap_and_bias_set_by_abmatt_read_as_rszst_reads_them(dae: Path, tmp_path: Path) -> None:
     """P7-T04b: clamp and mirror on an rszst model (ABMatt ``set layer``, measured 2026-12-18;
-    ``minfilter`` is left out: ABMatt 1.3.2 applied it to another material)."""
+    ``minfilter`` is left out: every ABMatt save sets it to match the texture's mipmaps,
+    TOOLS.md)."""
     model = import_brres(
         dae, tmp_path / "course_model.brres", model_name="course", executable=tp.RSZST
     )

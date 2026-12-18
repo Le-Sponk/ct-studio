@@ -33,7 +33,7 @@ from ctstudio.core.materials.dae_map import DaeMaterial
 from ctstudio.core.pipelines.brres_backend import BackendId, MaterialSettings
 from ctstudio.core.project.manifest import Cull, MaterialOverride, Wrap
 from ctstudio.core.textures.analyze import AlphaClass
-from ctstudio.core.tools.abmatt_edit import editable_name
+from ctstudio.core.tools.abmatt_edit import editable_name, layer_name_usable
 
 type Effective = Literal["opaque", "cutout", "translucent"]
 type Source = Literal["yours", "textures", "default"]
@@ -196,7 +196,9 @@ def changes(rules: Sequence[MaterialRule], info: ModelInfo, model: str, naming: 
     A BRRES name with spaces or non-ASCII letters (rszst keeps Blender's; the add-on's ids
     keep non-ASCII letters) cannot be named in an ABMatt command (measured 2026-12-18): such
     rules are ``unnamable`` and get no settings; renaming the material in Blender (letters,
-    digits, ``_``) fixes it. ABMatt 1.3.2 cannot open a BRRES holding a material with a
+    digits, ``_``) fixes it. A rule that changes wrap is also ``unnamable`` when one of the
+    material's pictures has such a name or is only a number; then the picture is what to
+    rename. ABMatt 1.3.2 cannot open a BRRES holding a material with a
     non-ASCII name at all (measured: exit -1): then every rule needing settings is
     ``unnamable`` and ``blocking`` names the materials to rename."""
     current = _current(info, model)
@@ -235,7 +237,7 @@ def _plan(
     if material is None:
         return _Absent()
     setting = _setting(rule, material, model)
-    if setting is not None and (blocked or not editable_name(setting.material)):
+    if setting is not None and (blocked or not _addressable(setting, material)):
         return _Unnamable()
     return setting
 
@@ -250,14 +252,26 @@ def _setting(rule: MaterialRule, material: BrresMaterial, model: str) -> Materia
     """What ``material`` (as imported) lacks to follow ``rule``; None when nothing."""
     translucent = rule.transparency == "translucent"
     cull = TO_BACKEND[rule.cull]
-    if (material.translucent, material.cull) == (translucent, cull):
+    wrap_u = rule.wrap_u if any(x.wrap_s != rule.wrap_u for x in material.layers) else None
+    wrap_v = rule.wrap_v if any(x.wrap_t != rule.wrap_v for x in material.layers) else None
+    same = (material.translucent, material.cull) == (translucent, cull)
+    if same and wrap_u is None and wrap_v is None:
         return None
     return MaterialSettings(
         model,
         material.name,
         translucent=None if material.translucent == translucent else translucent,
         cull=None if material.cull == cull else cull,
+        wrap_u=wrap_u,
+        wrap_v=wrap_v,
     )
+
+
+def _addressable(setting: MaterialSettings, material: BrresMaterial) -> bool:
+    """An ABMatt command can name the material and, for a wrap, each of its layers."""
+    wraps = setting.wrap_u is not None or setting.wrap_v is not None
+    layers = (x.texture for x in material.layers) if wraps else ()
+    return editable_name(setting.material) and all(layer_name_usable(name) for name in layers)
 
 
 def _transparency(

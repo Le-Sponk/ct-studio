@@ -806,7 +806,9 @@ interrupts arrive as one `LaunchResult`; `edit_action`, `editor_action` (with `d
   matches by the backend's naming (`NAMING`: rszst keeps Blender's names, ABMatt uses the
   DAE id; TOOLS.md). Captured materials keep their edits. Effective wrap (P7-T04c1): the
   override's `wrap_u`/`wrap_v`, else repeat; `picture_tiling` gives the Textures window which
-  pictures some material repeats or mirrors (mipmaps only for those).
+  pictures some material repeats or mirrors (mipmaps only for those). `changes` also sets
+  the wrap of every layer that differs (P7-T04c2), applied with ABMatt `set layer` and
+  confirmed with the reader, since ABMatt's info cannot show wrap.
 - Settings (`settings_window.py`, one window): Tools (doctor report, tool paths, Re-check),
   Editors (built-in order, own programs, Wine prefixes), Build (project `[build]` choices;
   This computer: `build_jobs`), Appearance (`colour_scheme`), Advanced (`show_tool_commands`,
