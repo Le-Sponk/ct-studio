@@ -19,8 +19,14 @@ P6-T07 awaits the owner's decision)
   `.brres` files into `files/objects/` (or set up auto-add), rebuild, and retry the cannon.
   Later (agent): `--pt-dir` so the archive keeps the original's `./` folder (cosmetic;
   `wszst diff` lists every file as different without it).
-- P7-T04d — Materials window (agent): service and table model first (d1), then the window
-  (d2).
+- P7-T04d1 — Materials data and saving (agent). Plan: (1) `core/materials/overrides.py`
+  `set_material` ("auto" clears a field, an empty override without unknown keys is dropped);
+  (2) `gui/materials_service.py` `MaterialsService.load` → `MaterialsSnapshot` (DAE
+  materials, alpha classes from the analyzer, rules via `material_rules`, unknown overrides,
+  a note when there are no rows) and `save` via `persist_snapshot`; (3) tests first:
+  `tests/unit/test_material_overrides.py`, `tests/gui/test_materials_service.py`.
+  Risks: a DAE that cannot be read must give a note, not an error; the rules' captured
+  materials stay empty until P7-T07.
 
 ## Done (newest first)
 - 2026-12-18 P7-T04c2 Applying wrap through the backends (`f4daadf`): material settings
@@ -2234,6 +2240,9 @@ P6-T07 awaits the owner's decision)
   Xvfb, no Python 3.12 yet. [ENVIRONMENT.md](docs/dev/ENVIRONMENT.md) — commit b69cc17
 
 ## Plan changes
+- 2026-12-18 P7-T04d split into d1 (materials service), d2 (table model) and d3 (window), as
+  P7-T03a–c; filter and LOD bias move to P7-T05, which builds the course model they are read
+  from (agent, owner may overrule; phase file P7-T04d).
 - 2026-12-18 P7-T04c split into P7-T04c1 (wrap in the project file and the material rules;
   texture tiling in the Textures window) and P7-T04c2 (applying wrap through the backends,
   confirmed with the reader): one change would pass the leaf budget (agent).

@@ -142,7 +142,7 @@ def test_unknown_overrides() -> None:
         "Road_Main": MaterialOverride(),
         "x": MaterialOverride(),
     }
-    assert r.unknown_overrides(renamed, by_both) == ("x",)
+    assert r.unknown_overrides(renamed, by_both) == ("Road_Main", "x")  # the name's hides the id's
 
 
 RENAMED = (

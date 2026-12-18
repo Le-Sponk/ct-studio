@@ -70,7 +70,7 @@ src/ctstudio/
     pipelines/   brres_backend.py   # BrresBackend interface + choose_backend (ADR-004)
     textures/    analyze.py recommend.py   # picture analysis, TEX0 format advice (P7-T02)
                  rows.py thumbs.py         # Textures window rows + overrides, thumbnails (P7-T03a)
-    materials/   rules.py dae_map.py       # effective material settings, DAE material map (P7-T04a)
+    materials/   rules.py dae_map.py overrides.py  # effective material settings, DAE material map (P7-T04a), override edits (P7-T04d1)
     (planned: more pipelines/ auto-mode stages)
   cli/           __init__.py (COMMANDS)  new.py status.py open_file.py doctor.py setup.py build.py
   gui/           app.py main_window.py window_dialogs.py settings_window.py services.py
@@ -83,6 +83,7 @@ src/ctstudio/
                  component_modes.py assign_text.py launch_text.py
                  mapping_service.py mapping_text.py mapping_prompt.py project_menu.py
                  export_on_save.py source_text.py textures_service.py textures_model.py
+                 materials_service.py
     views/       welcome_page.py new_project.py new_project_pages.py project_details.py
                  dashboard.py dashboard_page.py dashboard_follow.py dashboard_watch.py
                  header_buttons.py component_card.py card_files.py card_text.py
@@ -797,6 +798,12 @@ interrupts arrive as one `LaunchResult`; `edit_action`, `editor_action` (with `d
   model holding the unsaved override table (edits for one or several rows, reset) and a
   filter (all / changed / with notes). `views/textures_dialog.py` (P7-T03c, Project → Course
   textures…) follows the Project details lifecycle: load and save on its joined worker.
+- Course materials (`gui/materials_service.py`, P7-T04d1; table P7-T04d2, window P7-T04d3):
+  blocking `load` lists the materials of the last export's DAE with the alpha class of each
+  picture, so `MaterialsSnapshot.rules(overrides)` gives the effective settings of saved or
+  unsaved overrides; `save` writes `[components.course_model.materials]` through
+  `persist_snapshot`. Override edits are Qt-free (`core/materials/overrides.py`): "auto"
+  clears a setting and an override left empty is dropped; unknown keys stay.
 - Material rules (`core/materials/rules.py`, P7-T04a): each course-model material's
   transparency and cull from its override, else from the alpha classes of the pictures it uses
   (the exported DAE's material → picture map, `dae_map.py`), else opaque / cull front (ABMatt

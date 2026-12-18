@@ -150,9 +150,17 @@ def picture_tiling(
 def _entry(
     material: DaeMaterial, overrides: Mapping[str, MaterialOverride], names: Collection[str]
 ) -> MaterialOverride:
-    """The material's override: by its name, else by its id unless that is another's name."""
-    by_id = overrides.get(material.id) if material.id not in names else None
-    return overrides.get(material.name) or by_id or MaterialOverride()
+    return overrides.get(override_key(material, overrides, names)) or MaterialOverride()
+
+
+def override_key(
+    material: DaeMaterial, overrides: Mapping[str, MaterialOverride], names: Collection[str]
+) -> str:
+    """The key of ``material``'s override: its name, else its id when only the id has one and
+    no material (of ``names``) is named that; the name when it has none (a new one's key)."""
+    if material.name not in overrides and material.id not in names and material.id in overrides:
+        return material.id
+    return material.name
 
 
 def repeats(wrap_u: str, wrap_v: str) -> bool:
@@ -182,9 +190,11 @@ def texture_tiling(models: Iterable[BrresModel]) -> dict[str, bool]:
 def unknown_overrides(
     materials: Sequence[DaeMaterial], overrides: Mapping[str, MaterialOverride]
 ) -> tuple[str, ...]:
-    """Overrides for materials the model does not have (kept: the material may come back)."""
-    known = {n for m in materials for n in (m.name, m.id)}
-    return tuple(name for name in overrides if name not in known)
+    """Overrides for materials the model does not have (kept: the material may come back), and
+    those keyed by a material's id that its name's override hides."""
+    names = {m.name for m in materials}
+    used = {override_key(m, overrides, names) for m in materials}
+    return tuple(name for name in overrides if name not in used)
 
 
 def changes(rules: Sequence[MaterialRule], info: ModelInfo, model: str, naming: Naming) -> Changes:

@@ -83,9 +83,15 @@ def export_files(root: Path, part: str) -> tuple[Path, ...]:
     A step reading the export must list all of them as inputs. A texture the ``.blend``
     starts using shows up here only after the export that writes it.
     """
+    return recorded_files(root, part, _last(export_file(root, part).parent))
+
+
+def recorded_files(root: Path, part: str, manifest: ExportManifest | None) -> tuple[Path, ...]:
+    """``export_files`` from an export record already read (one read: a build finishing in
+    between cannot mix two exports); only the main file when ``manifest`` is None or did not
+    write ``part``."""
     main = export_file(root, part)
-    last = _last(main.parent)
-    done = next((r for r in last.exports if r.file == main.name), None) if last else None
+    done = next((r for r in manifest.exports if r.file == main.name), None) if manifest else None
     textures = () if done is None else done.textures
     return (main, *dict.fromkeys(main.parent / t for t in textures if t != main.name))
 

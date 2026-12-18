@@ -1,0 +1,134 @@
+"""The Materials window's data on disk (P7-T04d1); blocking, call from a joined worker.
+
+``load`` reads the project file the way Project details does, lists the materials of the
+DAE the course model's last Blender export wrote (``dae_map.material_textures``) and the
+alpha class of each picture they use (the analyzer's thread pool), so ``rules`` gives every
+material's effective transparency, cull and wrap with their sources. The course model in
+manual mode is the user's own BRRES, so nothing is listed and ``note`` says why, as it does
+before the first export and when the export cannot be read. Overrides for materials the
+export no longer has are kept (the material may come back) and listed by ``unknown``.
+
+No course model is built yet (P7-T05), so captured BrawlCrate edits (P7-T07) and the built
+model's filters are not known here: every rule is uncaptured.
+
+``save`` writes the override table into ``[components.course_model.materials]`` through
+Project details' stale-input checks (``persist_snapshot``). The service never publishes the
+manifest: the window does that on the GUI thread after joining.
+"""
+
+from __future__ import annotations
+
+import logging
+from collections.abc import Mapping
+from dataclasses import dataclass, replace
+from pathlib import Path
+
+from ctstudio.core.bridge.files import BridgeFileError
+from ctstudio.core.build.blender_export import last_export, recorded_files
+from ctstudio.core.errors import ProjectError
+from ctstudio.core.materials.dae_map import DaeMaterial, DaeReadError, material_textures
+from ctstudio.core.materials.overrides import Table
+from ctstudio.core.materials.rules import MaterialRule, material_rules, unknown_overrides
+from ctstudio.core.project.project import Project
+from ctstudio.core.textures.analyze import AlphaClass, TextureAnalysis, TextureAnalyzer
+from ctstudio.gui.project_details import DetailsSnapshot, ProjectDetailsService, persist_snapshot
+
+_log = logging.getLogger(__name__)
+
+NO_EXPORT = (
+    "No course materials yet. CT Studio lists them after the course model is exported from "
+    "Blender (Build test)."
+)
+DAMAGED = (
+    "The record of the last Blender export cannot be read, so the course materials are not "
+    "known. Export again (Build test) to list them."
+)
+MANUAL = (
+    "The course model is your own file (manual mode), so CT Studio does not change its "
+    "materials. Switch the course model to auto to choose material settings here."
+)
+
+
+@dataclass(frozen=True)
+class MaterialsSnapshot:
+    details: DetailsSnapshot
+    materials: tuple[DaeMaterial, ...]
+    alpha: Mapping[str, AlphaClass]  # picture file name → alpha class; unreadable left out
+    note: str | None  # why there are no rows
+
+    @property
+    def overrides(self) -> Table:
+        return self.details.manifest.components.course_model.materials
+
+    def rules(self, overrides: Table | None = None) -> tuple[MaterialRule, ...]:
+        """The rules with the saved overrides, or with ``overrides`` (unsaved edits)."""
+        chosen = self.overrides if overrides is None else overrides
+        # Nothing is captured before P7-T07, so the backend's naming changes nothing here.
+        return material_rules(self.materials, self.alpha, chosen, naming="name")
+
+    def unknown(self, overrides: Table | None = None) -> tuple[str, ...]:
+        """Overrides for materials the last export does not have, and those under a
+        material's id that the override under its name hides."""
+        if self.note is not None:
+            return ()
+        chosen = self.overrides if overrides is None else overrides
+        return unknown_overrides(self.materials, chosen)
+
+
+class MaterialsService:
+    """Blocking reads and saves; the caller owns the worker and the project's lifetime."""
+
+    def __init__(self, analyzer: TextureAnalyzer | None = None) -> None:
+        self._analyzer = analyzer if analyzer is not None else TextureAnalyzer()
+
+    def load(self, project: Project) -> MaterialsSnapshot:
+        details = ProjectDetailsService().load(project)
+        if details.manifest.components.course_model.mode != "auto":
+            return MaterialsSnapshot(details, (), {}, MANUAL)
+        try:
+            last = last_export(details.root)
+            manifest = last.manifest if last is not None else None
+            dae, *pictures = recorded_files(details.root, "course_model", manifest)
+        except BridgeFileError:
+            return MaterialsSnapshot(details, (), {}, DAMAGED)
+        except OSError as exc:
+            raise ProjectError(
+                "Could not list the course materials.",
+                hint="Check the project folder's permissions, then open the window again.",
+                details=str(exc),
+            ) from exc
+        if manifest is None or all(r.file != dae.name for r in manifest.exports):
+            return MaterialsSnapshot(details, (), {}, NO_EXPORT)
+        try:
+            materials = material_textures(dae)
+        except DaeReadError as exc:
+            _log.warning("Course materials unknown: %s (%s)", exc.user_message, exc.details)
+            return MaterialsSnapshot(details, (), {}, f"{exc.user_message} {exc.hint}")
+        return MaterialsSnapshot(details, materials, self._alpha(pictures), None)
+
+    def _alpha(self, pictures: list[Path]) -> dict[str, AlphaClass]:
+        outcomes = self._analyzer.analyze_all(pictures)
+        return {
+            path.name: found.alpha
+            for path, found in zip(pictures, outcomes, strict=True)
+            if isinstance(found, TextureAnalysis)
+        }
+
+    def save(
+        self, project: Project, snapshot: MaterialsSnapshot, overrides: Table
+    ) -> MaterialsSnapshot:
+        """Save ``overrides`` over ``snapshot``; the same overrides write nothing."""
+        manifest = snapshot.details.manifest
+        course = replace(manifest.components.course_model, materials=dict(overrides))
+        manifest = replace(manifest, components=replace(manifest.components, course_model=course))
+        try:
+            details = persist_snapshot(
+                project, snapshot.details, manifest, what="material settings"
+            )
+        except (OSError, ValueError, RuntimeError) as exc:
+            raise ProjectError(
+                "Could not save the material settings.",
+                hint="Check the project folder's permissions and free disk space, then try again.",
+                details=str(exc),
+            ) from exc
+        return replace(snapshot, details=details)

@@ -201,10 +201,10 @@ def test_save_on_a_disk_error(project: Project, monkeypatch: pytest.MonkeyPatch)
 
 
 def test_listing_failure(project: Project, monkeypatch: pytest.MonkeyPatch) -> None:
-    def denied(_root: Path, _part: str) -> object:
+    def denied(_root: Path) -> object:
         raise PermissionError(13, "Access is denied")
 
-    monkeypatch.setattr(service_module, "export_files", denied)
+    monkeypatch.setattr(service_module, "last_export", denied)
     refused = outcome(lambda: TexturesService().load(project))
     assert isinstance(refused, ProjectError), refused
     assert refused.user_message == "Could not list the course textures."

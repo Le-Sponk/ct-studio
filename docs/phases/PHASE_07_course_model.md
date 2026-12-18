@@ -267,10 +267,43 @@ measured in P7-T04b), confirmed with the reader (ABMatt's info cannot show wrap)
 **Acceptance:** integration test on both backends sets clamp and mirror and checks them
 through `inspect`.
 
-#### [ ] P7-T04d — Materials window
-Service and table model first (d1), then the window (d2), as P7-T03a–c: material → textures,
-transparency, cull and wrap with their effective values and sources, filter and LOD bias
-read-only, hints; "Open in BrawlCrate/RiiStudio" through the existing open-in dispatch.
+#### [ ] P7-T04d — Materials window (split d1–d3)
+Split (agent, 2026-12-18; STATUS "Plan changes"), as P7-T03a–c: the service (d1), the table
+model (d2) and the window (d3) are each about one reviewable change. Material → textures,
+transparency, cull and wrap with their effective values and sources, hints; "Open in
+BrawlCrate/RiiStudio" through the existing open-in dispatch. Filter and LOD bias move to
+P7-T05 (agent decision, owner may overrule): they are read from the built course model, and
+no course model is built before P7-T05; the window says so.
+
+##### [ ] P7-T04d1 — Materials data and saving (no widgets)
+`gui/materials_service.py`: `load` lists the course model's materials from the last export's
+DAE with each picture's alpha class (the analyzer's thread pool), the saved overrides and the
+material rules; notes (and no rows) for manual mode, no export yet, an unreadable export
+record or DAE. Overrides for materials the export no longer has are kept and listed.
+`save` writes `[components.course_model.materials]` through Project details' stale-input
+checks, keeping each override's unknown keys. `core/materials/overrides.py`: setting a
+material's transparency, cull or wrap ("auto" clears it; an override left empty is dropped).
+**Acceptance:** service tests on synthetic projects (rows, notes, unsaved overrides, save
+writes only overrides and keeps unknown keys and other sections, same overrides write
+nothing, stale file refused, disk error); unit tests for the override edits; mutants caught.
+
+##### [ ] P7-T04d2 — Materials table model (no window)
+`gui/materials_model.py`: one row per material: name, pictures, transparency, sides drawn,
+wrap across and down (effective value, bold when yours, the source in the tooltip), hints;
+transparency, cull and wrap editable with "auto"; a captured material is read-only.
+**Acceptance:** pytest-qt model tests (texts, edits recompute the rules, reset, changed,
+captured rows not editable); mutants caught. Two Blender materials such as "Road" and
+"Road.001" export with the same DAE name and different ids, so they share one override: the
+model says so on both rows (P7-T04d1 review), and a test edits one and checks the other,
+also starting from an override under one of their ids (editing either moves it to the shared
+name, review 2). Overrides listed as unknown include an id's override hidden by the name's.
+When an edit through one row would move an override to the shared name and so hide the
+other row's own (id) override, both rows say so before it is saved (P7-T04d1 review 5).
+
+##### [ ] P7-T04d3 — Materials window
+The window over d1/d2, opened from the course model card like the Textures window: table,
+hints for the selected material, "cutout" explained (applied as not see-through), Save /
+Revert, "Open in BrawlCrate/RiiStudio".
 **Acceptance:** pytest-qt: an override made in the window persists (reopened window and
 `ctstudio.toml`); hints shown; screenshots. The Textures window computes tiling when it opens
 (P7-T04c1): after the Materials window saves a wrap, an open Textures window reloads (or the
@@ -284,6 +317,9 @@ Pipeline: exported DAE → `import_model` (model name `course`; it also reapplie
 P7-T07) → texture formats → material rules → optional post-import ABMatt command file →
 (release profile) optimise if the backend supports it → stage `course_model.brres`. Card summary:
 materials, textures, BRRES size, facepoints (if known), warnings.
+From P7-T04d (split): the Materials window's filter and LOD bias, read-only, come from the
+course model this node builds (the reader's material layers); until a build, the window
+says they are known after the first build.
 From P7-T03 (split): the texture overrides the Textures window saves must reach the build:
 an integration test changes one texture's format and mipmaps in `ctstudio.toml`, rebuilds,
 and checks them with `inspect`.

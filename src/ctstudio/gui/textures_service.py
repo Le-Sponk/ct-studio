@@ -25,7 +25,7 @@ from functools import partial
 from pathlib import Path
 
 from ctstudio.core.bridge.files import BridgeFileError
-from ctstudio.core.build.blender_export import export_files, last_export
+from ctstudio.core.build.blender_export import last_export, recorded_files
 from ctstudio.core.errors import ProjectError
 from ctstudio.core.materials.dae_map import DaeReadError, material_textures
 from ctstudio.core.materials.rules import picture_tiling
@@ -87,8 +87,9 @@ class TexturesService:
         if details.manifest.components.course_model.mode != "auto":
             return TexturesSnapshot(details, (), (), {}, MANUAL)
         try:
-            last_export(details.root)
-            dae, *found = export_files(details.root, "course_model")
+            last = last_export(details.root)
+            manifest = last.manifest if last is not None else None
+            dae, *found = recorded_files(details.root, "course_model", manifest)
             paths = tuple(found)
         except BridgeFileError:
             return TexturesSnapshot(details, (), (), {}, DAMAGED)
