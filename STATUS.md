@@ -5,9 +5,9 @@
 
 **Current phase:** 6 — Blender bridge (P6 gate passed, tag `phase-06-done`; HC1 pending;
 P6-T07 awaits the owner's decision)
-**Next task:** P5-HC1 — Human checkpoint 1 (owner); agent: P7-T04c2
+**Next task:** P5-HC1 — Human checkpoint 1 (owner); agent: P7-T04d
 **Name:** CT Studio · package/CLI `ctstudio` · project data `.ctstudio/` (ADR-015)
-**Last green commit:** `1f6cf49` (Check, Windows + Ubuntu; Integration run 50242658321, Windows + Ubuntu)
+**Last green commit:** `f4daadf` (Check, Windows + Ubuntu; Integration run 50264602467, Windows + Ubuntu)
 
 ## In progress
 - P5-HC1 — Human checkpoint 1 (owner, on the Mint host): see "Needs human — BLOCKING".
@@ -19,11 +19,21 @@ P6-T07 awaits the owner's decision)
   `.brres` files into `files/objects/` (or set up auto-add), rebuild, and retry the cannon.
   Later (agent): `--pt-dir` so the archive keeps the original's `./` folder (cosmetic;
   `wszst diff` lists every file as different without it).
-- P7-T04c2 — Applying wrap through the backends (agent). `MaterialSettings` and
-  `abmatt_edit` set layer wrap with ABMatt `set layer`, confirmed with the reader; `changes`
-  includes wrap from the imported layers.
+- P7-T04d — Materials window (agent): service and table model first (d1), then the window
+  (d2).
 
 ## Done (newest first)
+- 2026-12-18 P7-T04c2 Applying wrap through the backends (`f4daadf`): material settings
+  carry wrap; ABMatt `set layer` lines change every layer of the edited material, and CT
+  Studio's own reader confirms every material's layers afterwards (an edit reaching another
+  material is refused, the model left unchanged). The expectation includes ABMatt's save
+  rewrite of min filters to match each texture's mipmaps (measured both ways; corrects the
+  P7-T04b note in TOOLS.md). Picture names ABMatt cannot address (spaces, non-ASCII, only a
+  number) and pictures missing from the model are refused first, in plain words. Review:
+  three rounds, APPROVE (round 1: clamp on textures without mipmaps refused; round 2: the
+  other direction of the min-filter rewrite). 33 mutants caught. Gate 7,069 / 11. CI at
+  `f4daadf`: Check Windows 155031378461 / Ubuntu 155031378884 (7,064/16 and 7,065/15); Integration run 50264602467, Windows + Ubuntu. PHASE_13:
+  missing-picture layers on cull/transparency-only edits (unmeasured).
 - 2026-12-18 P7-T04c1 Wrap in the project file; texture tiling in the Textures window
   (`1f6cf49`): `wrap_u`/`wrap_v` material overrides (clamp, repeat, mirror; missing = repeat);
   the material rules give each material's effective wrap with a source per direction;

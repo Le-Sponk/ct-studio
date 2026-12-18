@@ -249,7 +249,7 @@ importers' repeat; captured edits through P7-T05), with a service test where a c
 material's texture gets no mipmaps. Filters are read only: every ABMatt save sets the min
 filter to match the texture's mipmaps (TOOLS.md; corrected in P7-T04c2).
 
-### [ ] P7-T04c — Applying wrap U/V (split c1/c2)
+### [x] P7-T04c — Applying wrap U/V (c1 and c2 done; last commit f4daadf)
 Split (agent, 2026-12-18; STATUS "Plan changes"): over the leaf budget as one change.
 
 #### [x] P7-T04c1 — Wrap in the project file; texture tiling in the Textures window (commit 1f6cf49)
@@ -260,7 +260,7 @@ for textures some material repeats or mirrors (DAE material → pictures, P7-T04
 **Acceptance:** unit tests for the manifest round trip and the effective wrap; a service test
 where a texture only clamped materials use gets no mipmaps.
 
-#### [ ] P7-T04c2 — Applying wrap through the backends
+#### [x] P7-T04c2 — Applying wrap through the backends (commit f4daadf)
 `MaterialSettings` and `abmatt_edit` set layer wrap (`set layer:<texture> uwrap/vwrap`,
 measured in P7-T04b), confirmed with the reader (ABMatt's info cannot show wrap);
 `rules.changes` includes wrap from the imported layers.
