@@ -5,9 +5,9 @@
 
 **Current phase:** 6 — Blender bridge (P6 gate passed, tag `phase-06-done`; HC1 pending;
 P6-T07 awaits the owner's decision)
-**Next task:** P5-HC1 — Human checkpoint 1 (owner); agent: P7-T04a
+**Next task:** P5-HC1 — Human checkpoint 1 (owner); agent: P7-T04b
 **Name:** CT Studio · package/CLI `ctstudio` · project data `.ctstudio/` (ADR-015)
-**Last green commit:** `9990fa0` (Check, Windows + Ubuntu; Integration last at `17060c5`)
+**Last green commit:** `9c6ff29` (Check, Windows + Ubuntu; Integration run 50229047507, Windows + Ubuntu)
 
 ## In progress
 - P5-HC1 — Human checkpoint 1 (owner, on the Mint host): see "Needs human — BLOCKING".
@@ -19,14 +19,19 @@ P6-T07 awaits the owner's decision)
   `.brres` files into `files/objects/` (or set up auto-add), rebuild, and retry the cannon.
   Later (agent): `--pt-dir` so the archive keeps the original's `./` folder (cosmetic;
   `wszst diff` lists every file as different without it).
-- P7-T04a — Material rules (agent). Steps: (1) `core/materials/dae_map.py` material → textures
-  from the exported DAE; (2) `core/materials/rules.py` effective transparency and cull per
-  material (override, else auto from texture alpha classes, else defaults) with sources and
-  hints, `MaterialSettings` for the backend, captured materials skipped; (3) unit tests, then an
-  integration test on both backends checked through `inspect`; (4) review, mutation, gate.
-  Acceptance: phase file P7-T04a. Risk: material names in the DAE vs the BRRES after import.
 
 ## Done (newest first)
+- 2026-12-18 P7-T04a Material rules (`9c6ff29`): `core/materials/dae_map.py` (DAE material →
+  name, id, pictures) and `rules.py` (effective transparency and cull with sources, hints,
+  unread pictures; `changes` gives only what the imported model lacks plus absent, unnamable
+  and blocking materials). Measured: rszst names BRRES materials after the DAE name, ABMatt
+  after the id; ABMatt commands cannot name a material with a space; ABMatt cannot open a
+  BRRES (or import a DAE) with a non-ASCII material name (TOOLS.md; PHASE_13 note).
+  `abmatt.parse_info` reads names with spaces; `abmatt_edit.editable_name` public. Reviews:
+  round 1 NEEDS_REVISION (name vs id unproven, silent misses, order untested), round 2 (a
+  name equal to another's id mixed up), rounds 3-4 (test gaps), round 5 APPROVE. 66 mutants
+  caught. Gate 6,998 / 11. CI at `9c6ff29`: Check Windows 154914434416 / Ubuntu 154914434617 (6,993/16 and 6,994/15);
+  Integration run 50229047507, Windows + Ubuntu.
 - 2026-12-18 P7-T03c Textures window (`9990fa0`): `gui/views/textures_dialog.py` under Project →
   "Course textures…" on the Project details lifecycle (load and save on the joined worker):
   thumbnails, in-cell format list with each format's size and mipmap box, a "Selected

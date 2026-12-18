@@ -212,7 +212,7 @@ reader reads them) and lightmap/fog flags (no backend applies them: "only if the
 supports them"). `cutout` applies as not translucent; a real alpha test (`ref0/comp0`,
 `--auto-transparency`) is unverified and unreadable, so the window says so.
 
-#### [ ] P7-T04a — Material rules (core)
+#### [x] P7-T04a — Material rules (core) (commit 9c6ff29)
 `core/materials/rules.py`: the effective transparency and cull of each course-model material,
 from its override, else "auto" from the alpha class of its textures (none → opaque, binary →
 cutout, translucent → translucent; the most transparent texture wins), else the defaults
@@ -224,6 +224,13 @@ gains `core/materials/**`.
 **Acceptance:** unit tests for every alpha class, override and default; override names not
 in the model reported; integration test on both backends applies rules computed from the
 fixture DAE and a manifest and checks translucency and cull through `inspect`.
+Found while doing it (TOOLS.md "BRRES material names after import"): rszst names a BRRES
+material after the DAE `name`, ABMatt after the `id`, so `changes` takes the backend's naming
+(`rules.NAMING`); a name with a space cannot be edited through ABMatt (reported as
+`unnamable`), and a non-ASCII name stops ABMatt opening the model (`blocking`). P7-T05 calls
+`changes(..., naming=NAMING[backend.id])` after the import, stores the capturing backend with
+captured names, and shows absent / unnamable / blocking to the owner; the ABMatt route's
+non-ASCII import failure needs a preflight message (PHASE_13).
 
 #### [ ] P7-T04b — Material layers in the reader; tiling for textures
 `formats/brres.py` reads each material's texture layers (texture name, wrap S/T, min/mag
