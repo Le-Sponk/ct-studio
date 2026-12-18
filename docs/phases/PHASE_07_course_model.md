@@ -233,7 +233,7 @@ material after the DAE `name`, ABMatt after the `id`, so `changes` takes the bac
 captured names, and shows absent / unnamable / blocking to the owner; the ABMatt route's
 non-ASCII import failure needs a preflight message (PHASE_13).
 
-#### [ ] P7-T04b — Material layers in the reader; tiling for textures
+#### [x] P7-T04b — Material layers in the reader; tiling for textures (commit fc09b8c)
 `formats/brres.py` reads each material's texture layers (texture name, wrap S/T, min/mag
 filter, LOD bias), measured against rszst `brres-to-json` and recorded in TOOLS.md; the
 texture recommendation's tiling flag (`core/textures/rows.py` `TILING`) comes from the
@@ -249,10 +249,21 @@ importers' repeat; captured edits through P7-T05), with a service test where a c
 material's texture gets no mipmaps. Filters are read only: ABMatt 1.3.2 `set layer ...
 minfilter` changed another material (TOOLS.md).
 
-#### [ ] P7-T04c — Applying wrap U/V
-Measure ABMatt `set layer` wrap on 1.3.2 (TOOLS.md); `wrap_u` / `wrap_v` in
-`MaterialOverride`, `MaterialSettings` and `abmatt_edit`, confirmed with the reader (ABMatt's
-info cannot show them); PROJECT_FILE.md.
+### [ ] P7-T04c — Applying wrap U/V (split c1/c2)
+Split (agent, 2026-12-18; STATUS "Plan changes"): over the leaf budget as one change.
+
+#### [ ] P7-T04c1 — Wrap in the project file; texture tiling in the Textures window
+`wrap_u` / `wrap_v` (clamp | repeat | mirror) in `MaterialOverride` and its reader,
+PROJECT_FILE.md; material rules give each material's effective wrap (override, else repeat,
+the importers' measured default) with its source; the Textures window recommends mipmaps only
+for textures some material repeats or mirrors (DAE material → pictures, P7-T04b's note).
+**Acceptance:** unit tests for the manifest round trip and the effective wrap; a service test
+where a texture only clamped materials use gets no mipmaps.
+
+#### [ ] P7-T04c2 — Applying wrap through the backends
+`MaterialSettings` and `abmatt_edit` set layer wrap (`set layer:<texture> uwrap/vwrap`,
+measured in P7-T04b), confirmed with the reader (ABMatt's info cannot show wrap);
+`rules.changes` includes wrap from the imported layers.
 **Acceptance:** integration test on both backends sets clamp and mirror and checks them
 through `inspect`.
 

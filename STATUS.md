@@ -5,9 +5,9 @@
 
 **Current phase:** 6 — Blender bridge (P6 gate passed, tag `phase-06-done`; HC1 pending;
 P6-T07 awaits the owner's decision)
-**Next task:** P5-HC1 — Human checkpoint 1 (owner); agent: P7-T04b
+**Next task:** P5-HC1 — Human checkpoint 1 (owner); agent: P7-T04c1
 **Name:** CT Studio · package/CLI `ctstudio` · project data `.ctstudio/` (ADR-015)
-**Last green commit:** `9c6ff29` (Check, Windows + Ubuntu; Integration run 50229047507, Windows + Ubuntu)
+**Last green commit:** `fc09b8c` (Check, Windows + Ubuntu; Integration run 50236424579, Windows + Ubuntu)
 
 ## In progress
 - P5-HC1 — Human checkpoint 1 (owner, on the Mint host): see "Needs human — BLOCKING".
@@ -19,11 +19,18 @@ P6-T07 awaits the owner's decision)
   `.brres` files into `files/objects/` (or set up auto-add), rebuild, and retry the cannon.
   Later (agent): `--pt-dir` so the archive keeps the original's `./` folder (cosmetic;
   `wszst diff` lists every file as different without it).
-- P7-T04b — Material layers in the reader; tiling for textures (agent). Reader reads each
-  material's texture layers (texture, wrap, filters, LOD bias), checked against rszst's JSON;
-  `rules.texture_tiling` and `texture_rows(tiling=...)`; the window is wired in P7-T04c.
 
 ## Done (newest first)
+- 2026-12-18 P7-T04b Material layers in the reader; tiling for textures (`fc09b8c`): the BRRES
+  reader reads each material's texture layers (texture, wrap S/T, min/mag filter, LOD bias),
+  equal to rszst's `brres-to-json` on rszst output and on an rszst model ABMatt edited with
+  `set layer`; damaged layers refused (count, bounds, enums, non-finite LOD bias).
+  `rules.texture_tiling` and `texture_rows(tiling=...)`: a texture only clamped layers use gets
+  no mipmaps; the window passes it from P7-T04c (Plan changes). Measured: ABMatt `set layer`
+  wrap/lodbias/magfilter work, `minfilter` edits another material (filters stay read-only).
+  Review NEEDS_REVISION (NaN LOD bias broke the texture-swap check; real-tool runs of the
+  dependent suites; plan note), fixed; round 2 APPROVE. 35 mutants caught. Gate 7,025 / 11.
+  CI at `fc09b8c`: Check Windows 154938439285 / Ubuntu 154938439509 (7,020/16 and 7,021/15); Integration run 50236424579, Windows + Ubuntu.
 - 2026-12-18 P7-T04a Material rules (`9c6ff29`): `core/materials/dae_map.py` (DAE material →
   name, id, pictures) and `rules.py` (effective transparency and cull with sources, hints,
   unread pictures; `changes` gives only what the imported model lacks plus absent, unnamable
@@ -2206,6 +2213,9 @@ P6-T07 awaits the owner's decision)
   Xvfb, no Python 3.12 yet. [ENVIRONMENT.md](docs/dev/ENVIRONMENT.md) — commit b69cc17
 
 ## Plan changes
+- 2026-12-18 P7-T04c split into P7-T04c1 (wrap in the project file and the material rules;
+  texture tiling in the Textures window) and P7-T04c2 (applying wrap through the backends,
+  confirmed with the reader): one change would pass the leaf budget (agent).
 - 2026-12-18 P7-T04b keeps the Textures window's tiling unwired: no course model is built
   before P7-T05 and both importers repeat every layer, so passing it changes nothing yet;
   P7-T04c passes it from the effective wrap (agent; phase file P7-T04b).
