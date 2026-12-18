@@ -5,9 +5,9 @@
 
 **Current phase:** 6 — Blender bridge (P6 gate passed, tag `phase-06-done`; HC1 pending;
 P6-T07 awaits the owner's decision)
-**Next task:** P5-HC1 — Human checkpoint 1 (owner); agent: P7-T04d
+**Next task:** P5-HC1 — Human checkpoint 1 (owner); agent: P7-T04d2
 **Name:** CT Studio · package/CLI `ctstudio` · project data `.ctstudio/` (ADR-015)
-**Last green commit:** `f4daadf` (Check, Windows + Ubuntu; Integration run 50264602467, Windows + Ubuntu)
+**Last green commit:** `4f267d3` (Check, Windows + Ubuntu; Integration run 50281478760, Windows + Ubuntu)
 
 ## In progress
 - P5-HC1 — Human checkpoint 1 (owner, on the Mint host): see "Needs human — BLOCKING".
@@ -19,16 +19,21 @@ P6-T07 awaits the owner's decision)
   `.brres` files into `files/objects/` (or set up auto-add), rebuild, and retry the cannon.
   Later (agent): `--pt-dir` so the archive keeps the original's `./` folder (cosmetic;
   `wszst diff` lists every file as different without it).
-- P7-T04d1 — Materials data and saving (agent). Plan: (1) `core/materials/overrides.py`
-  `set_material` ("auto" clears a field, an empty override without unknown keys is dropped);
-  (2) `gui/materials_service.py` `MaterialsService.load` → `MaterialsSnapshot` (DAE
-  materials, alpha classes from the analyzer, rules via `material_rules`, unknown overrides,
-  a note when there are no rows) and `save` via `persist_snapshot`; (3) tests first:
-  `tests/unit/test_material_overrides.py`, `tests/gui/test_materials_service.py`.
-  Risks: a DAE that cannot be read must give a note, not an error; the rules' captured
-  materials stay empty until P7-T07.
-
+- P7-T04d2 — Materials table model (agent). `gui/materials_model.py`: rows over the
+  material rules, edits through `core/materials/overrides.py`, notes (hints, shared names,
+  hidden older choices), choices for the window's editor, `edited` signal.
 ## Done (newest first)
+- 2026-12-18 P7-T04d1 Materials data and saving (`4f267d3`): `gui/materials_service.py`
+  lists the course model's materials from the last export's DAE with each picture's alpha
+  class and gives the material rules for saved or unsaved overrides; notes instead of rows
+  for manual mode, no export, an unreadable record or DAE; `save` through Project details'
+  checks. `core/materials/overrides.py` edits the table ("auto" clears, empty overrides
+  dropped, unknown keys kept); an override under a material's id moves to its name, and
+  what the name's hid goes with it, so no other material's choice is hidden or lost (Blender
+  "Road"/"Road.001" share a name). The export record is read once (`recorded_files`, also
+  for the Textures window). Review: five rounds, APPROVE; 5.7M-case edit/reset probe clean.
+  42 mutants caught. Gate 7,108 / 11. CI at `4f267d3`: Check Windows 155088602852 / Ubuntu 155088602401
+  (7,103/16 and 7,104/15); Integration run 50281478760, Windows + Ubuntu.
 - 2026-12-18 P7-T04c2 Applying wrap through the backends (`f4daadf`): material settings
   carry wrap; ABMatt `set layer` lines change every layer of the edited material, and CT
   Studio's own reader confirms every material's layers afterwards (an edit reaching another

@@ -275,7 +275,7 @@ BrawlCrate/RiiStudio" through the existing open-in dispatch. Filter and LOD bias
 P7-T05 (agent decision, owner may overrule): they are read from the built course model, and
 no course model is built before P7-T05; the window says so.
 
-##### [ ] P7-T04d1 — Materials data and saving (no widgets)
+##### [x] P7-T04d1 — Materials data and saving (no widgets) (commit 4f267d3)
 `gui/materials_service.py`: `load` lists the course model's materials from the last export's
 DAE with each picture's alpha class (the analyzer's thread pool), the saved overrides and the
 material rules; notes (and no rows) for manual mode, no export yet, an unreadable export
