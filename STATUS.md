@@ -5,9 +5,9 @@
 
 **Current phase:** 6 — Blender bridge (P6 gate passed, tag `phase-06-done`; HC1 pending;
 P6-T07 awaits the owner's decision)
-**Next task:** P5-HC1 — Human checkpoint 1 (owner); agent: P7-T04c1
+**Next task:** P5-HC1 — Human checkpoint 1 (owner); agent: P7-T04c2
 **Name:** CT Studio · package/CLI `ctstudio` · project data `.ctstudio/` (ADR-015)
-**Last green commit:** `fc09b8c` (Check, Windows + Ubuntu; Integration run 50236424579, Windows + Ubuntu)
+**Last green commit:** `1f6cf49` (Check, Windows + Ubuntu; Integration run 50242658321, Windows + Ubuntu)
 
 ## In progress
 - P5-HC1 — Human checkpoint 1 (owner, on the Mint host): see "Needs human — BLOCKING".
@@ -19,11 +19,18 @@ P6-T07 awaits the owner's decision)
   `.brres` files into `files/objects/` (or set up auto-add), rebuild, and retry the cannon.
   Later (agent): `--pt-dir` so the archive keeps the original's `./` folder (cosmetic;
   `wszst diff` lists every file as different without it).
-- P7-T04c1 — Wrap in the project file; texture tiling in the Textures window (agent).
-  `wrap_u`/`wrap_v` overrides, effective wrap in the material rules, the Textures window
-  recommends mipmaps only for textures some material repeats or mirrors.
-
+- P7-T04c2 — Applying wrap through the backends (agent). `MaterialSettings` and
+  `abmatt_edit` set layer wrap with ABMatt `set layer`, confirmed with the reader; `changes`
+  includes wrap from the imported layers.
 ## Done (newest first)
+- 2026-12-18 P7-T04c1 Wrap in the project file; texture tiling in the Textures window
+  (`1f6cf49`): `wrap_u`/`wrap_v` material overrides (clamp, repeat, mirror; missing = repeat);
+  the material rules give each material's effective wrap with a source per direction;
+  `picture_tiling` lets the Textures window recommend mipmaps only for textures some material
+  repeats or mirrors (an unreadable DAE logs a warning and every texture tiles). Review
+  APPROVE; its optional points taken (per-direction source, one `repeats` check, wording,
+  P7-T04d note on refreshing the Textures window). 21 mutants caught. Gate 7,034 / 11. CI at
+  `1f6cf49`: Check Windows 154958698753 / Ubuntu 154958698392 (7,029/16 and 7,030/15); Integration run 50242658321, Windows + Ubuntu.
 - 2026-12-18 P7-T04b Material layers in the reader; tiling for textures (`fc09b8c`): the BRRES
   reader reads each material's texture layers (texture, wrap S/T, min/mag filter, LOD bias),
   equal to rszst's `brres-to-json` on rszst output and on an rszst model ABMatt edited with

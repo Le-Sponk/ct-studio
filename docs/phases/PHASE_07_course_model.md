@@ -252,7 +252,7 @@ minfilter` changed another material (TOOLS.md).
 ### [ ] P7-T04c — Applying wrap U/V (split c1/c2)
 Split (agent, 2026-12-18; STATUS "Plan changes"): over the leaf budget as one change.
 
-#### [ ] P7-T04c1 — Wrap in the project file; texture tiling in the Textures window
+#### [x] P7-T04c1 — Wrap in the project file; texture tiling in the Textures window (commit 1f6cf49)
 `wrap_u` / `wrap_v` (clamp | repeat | mirror) in `MaterialOverride` and its reader,
 PROJECT_FILE.md; material rules give each material's effective wrap (override, else repeat,
 the importers' measured default) with its source; the Textures window recommends mipmaps only
