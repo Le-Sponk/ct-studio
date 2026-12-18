@@ -145,7 +145,7 @@ are refused from their header, larger-than-1024 ones measured on a sample of eve
 picture's shape (2000x1000 → 1024x512), one warning per picture. Round 2: only translucent
 pictures' alpha counts towards a gradient (a cut-out's in-tolerance wobble does not).
 
-### [ ] P7-T03 — Textures page
+### [x] P7-T03 — Textures page (T03a–T03c)
 Table: thumbnail, name, dimensions, alpha class, recommended, chosen format (dropdown), mipmaps (spin),
 estimated size; multi-select bulk edit; "Reset to recommended"; total size footer; filter "only
 overridden / only warnings". Only overrides are written to the manifest.
@@ -184,7 +184,7 @@ cannot encode).
 refused, edits to several rows and reset, unsaved edits start from the saved overrides,
 unsupported and unreadable rows, the three filters.
 
-#### [ ] P7-T03c — Textures window
+#### [x] P7-T03c — Textures window (commit 9990fa0)
 The table above (thumbnail, name, dimensions, alpha class, recommended, chosen format
 dropdown, mipmaps spin, estimated size), multi-select bulk edit, "Reset to recommended",
 total size footer, filter "only overridden / only warnings"; opened from Project → "Course
@@ -194,7 +194,9 @@ textures…"; load and save on a joined worker, thumbnails off the UI thread.
 Note (P7-T03b review): the mipmap box offers 0–10 for every picture, and the size estimate
 counts all of them, although a small picture has fewer halvings (a 1×1 picture with 10
 mipmaps is estimated at 352 B). Limit the box per row to the picture's possible count (as
-`recommend.mipmap_count` with `smallest=1`), here or when P7-T05 encodes them.
+`recommend.mipmap_count` with `smallest=1`), here or when P7-T05 encodes them. (Left for
+P7-T05.) From the P7-T03c review: Save stays off while the first change is still in an open
+cell editor (Enter or Tab commits it); left as is.
 
 ### [ ] P7-T04 — Material rules & Materials page
 Per material: transparency (auto/opaque/cutout/translucent; auto derives from the texture alpha
@@ -203,6 +205,47 @@ only if the backend supports them. Page shows material → textures, current eff
 hints: translucent → Harry Potter effect risk; double-sided → performance cost. Advanced link: "Open
 in BrawlCrate/RiiStudio".
 **Acceptance:** settings applied and verified via `inspect` in integration tests.
+Split (agent, 2026-12-18; STATUS "Plan changes"): rules, reading layers, applying wrap and the
+window are more than one reviewable change. Left out (agent decision, owner may overrule):
+min/mag filter and LOD bias as rules (no verified way to apply them; shown read-only once the
+reader reads them) and lightmap/fog flags (no backend applies them: "only if the backend
+supports them"). `cutout` applies as not translucent; a real alpha test (`ref0/comp0`,
+`--auto-transparency`) is unverified and unreadable, so the window says so.
+
+#### [ ] P7-T04a — Material rules (core)
+`core/materials/rules.py`: the effective transparency and cull of each course-model material,
+from its override, else "auto" from the alpha class of its textures (none → opaque, binary →
+cutout, translucent → translucent; the most transparent texture wins), else the defaults
+(cull front = front faces drawn, ABMatt `inside`), each with where it came from; hints
+(translucent → "Harry Potter" see-through risk, cull none → drawing cost); `MaterialSettings`
+for the backend; materials with captured edits skipped and reported. Material → texture map
+from the exported DAE (`core/materials/dae_map.py`, stdlib XML). `integration.yml` path filter
+gains `core/materials/**`.
+**Acceptance:** unit tests for every alpha class, override and default; override names not
+in the model reported; integration test on both backends applies rules computed from the
+fixture DAE and a manifest and checks translucency and cull through `inspect`.
+
+#### [ ] P7-T04b — Material layers in the reader; tiling for textures
+`formats/brres.py` reads each material's texture layers (texture name, wrap S/T, min/mag
+filter, LOD bias), measured against rszst `brres-to-json` and recorded in TOOLS.md; the
+texture recommendation's tiling flag (`core/textures/rows.py` `TILING`) comes from the
+effective wrap of the materials using the texture (repeat unless set otherwise).
+**Acceptance:** the reader matches rszst for every fixture material; a texture used only by
+clamped materials gets no mipmap recommendation.
+
+#### [ ] P7-T04c — Applying wrap U/V
+Measure ABMatt `set layer` wrap on 1.3.2 (TOOLS.md); `wrap_u` / `wrap_v` in
+`MaterialOverride`, `MaterialSettings` and `abmatt_edit`, confirmed with the reader (ABMatt's
+info cannot show them); PROJECT_FILE.md.
+**Acceptance:** integration test on both backends sets clamp and mirror and checks them
+through `inspect`.
+
+#### [ ] P7-T04d — Materials window
+Service and table model first (d1), then the window (d2), as P7-T03a–c: material → textures,
+transparency, cull and wrap with their effective values and sources, filter and LOD bias
+read-only, hints; "Open in BrawlCrate/RiiStudio" through the existing open-in dispatch.
+**Acceptance:** pytest-qt: an override made in the window persists (reopened window and
+`ctstudio.toml`); hints shown; screenshots.
 
 ### [ ] P7-T05 — Course model node
 Pipeline: exported DAE → `import_model` (model name `course`; it also reapplies captured edits,

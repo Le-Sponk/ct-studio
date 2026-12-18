@@ -5,9 +5,9 @@
 
 **Current phase:** 6 — Blender bridge (P6 gate passed, tag `phase-06-done`; HC1 pending;
 P6-T07 awaits the owner's decision)
-**Next task:** P5-HC1 — Human checkpoint 1 (owner); agent: P7-T03c
+**Next task:** P5-HC1 — Human checkpoint 1 (owner); agent: P7-T04a
 **Name:** CT Studio · package/CLI `ctstudio` · project data `.ctstudio/` (ADR-015)
-**Last green commit:** `c8f6f6e` (Check, Windows + Ubuntu; Integration last at `17060c5`)
+**Last green commit:** `9990fa0` (Check, Windows + Ubuntu; Integration last at `17060c5`)
 
 ## In progress
 - P5-HC1 — Human checkpoint 1 (owner, on the Mint host): see "Needs human — BLOCKING".
@@ -19,13 +19,28 @@ P6-T07 awaits the owner's decision)
   `.brres` files into `files/objects/` (or set up auto-add), rebuild, and retry the cannon.
   Later (agent): `--pt-dir` so the archive keeps the original's `./` folder (cosmetic;
   `wszst diff` lists every file as different without it).
-- P7-T03c — Textures window (agent). Steps: (1) `gui/views/textures_dialog.py` on the
-  Project details lifecycle (load/save on the joined worker) with the P7-T03b table, in-cell
-  format list and mipmap box, selected-rows edit and Reset, filter, footer total; (2) Project →
-  "Course textures…" (`project_menu.py`, `main_window.py` kept at 400 lines); (3) user guide;
-  (4) tests and pictures first, review, mutation, gate. Acceptance: phase file P7-T03c.
+- P7-T04a — Material rules (agent). Steps: (1) `core/materials/dae_map.py` material → textures
+  from the exported DAE; (2) `core/materials/rules.py` effective transparency and cull per
+  material (override, else auto from texture alpha classes, else defaults) with sources and
+  hints, `MaterialSettings` for the backend, captured materials skipped; (3) unit tests, then an
+  integration test on both backends checked through `inspect`; (4) review, mutation, gate.
+  Acceptance: phase file P7-T04a. Risk: material names in the DAE vs the BRRES after import.
 
 ## Done (newest first)
+- 2026-12-18 P7-T03c Textures window (`9990fa0`): `gui/views/textures_dialog.py` under Project →
+  "Course textures…" on the Project details lifecycle (load and save on the joined worker):
+  thumbnails, in-cell format list with each format's size and mipmap box, a "Selected
+  textures" row (Apply; "Keep" leaves a value) and Reset, Show filter, total with the
+  too-large warning. Save only with changes; Enter never saves; an open cell edit is
+  committed before saving; columns sized once per load (name capped, middle elided); the
+  table repaints only changed rows. `main_window.py` opens project editors through one
+  `_edit_with` (at the 400-line budget). User guide "Choosing course texture formats".
+  Review NEEDS_REVISION (Enter saved and closed the window), fixed with all optional points;
+  round 2 APPROVE, four optional tests taken (Save off during a first open cell edit left as
+  is). 54 mutants caught. Gate: one TD-018 instance (recorded), rerun 6,960 / 11. CI at
+  `9990fa0`: Check Windows 154864895598 (rerun once: the known Windows flake in
+  `test_force_forgets_what_was_built_before`, P13) / Ubuntu 154864898191 (6,955/16 and
+  6,956/15). P7-T03 (T03a–T03c) complete.
 - 2026-12-18 P7-T03b Textures table model (`c8f6f6e`): `gui/textures_model.py` — a Qt table
   over the P7-T03a rows (thumbnail and name, size, transparency, recommendation, format,
   mipmaps, estimated size, notes) with plain header tooltips; format and mipmaps editable for
@@ -2183,6 +2198,11 @@ P6-T07 awaits the owner's decision)
   Xvfb, no Python 3.12 yet. [ENVIRONMENT.md](docs/dev/ENVIRONMENT.md) — commit b69cc17
 
 ## Plan changes
+- 2026-12-18 P7-T04 split into P7-T04a (material rules, core, applied through the backend),
+  P7-T04b (material layers in the BRRES reader; texture tiling from wrap), P7-T04c (applying
+  wrap U/V) and P7-T04d (Materials window, d1 service/model + d2 window). Left out (agent
+  decision, owner may overrule): min/mag filter and LOD bias as rules (not verified to apply;
+  shown read-only) and lightmap/fog flags (no backend applies them). `cutout` = not translucent.
 - 2026-12-18 P7-T03b split again: the Qt table model with its edits and filters (`textures_model`,
   about 220 lines) stays P7-T03b; the window, its menu entry and pictures become P7-T03c
   (about 300 lines). Together they are over the ~400-line limit for one reviewable change.
@@ -3090,7 +3110,9 @@ RiiStudio" warns before launching on a non-ASCII path (PHASE_02 P2-T05/P2-T08). 
   once: `test_postwrite_canonical_failure_keeps_errors_bytes_and_real_ownership[both-
   KeyboardInterrupt-lock-relative]` got its joined result, then "dashboard did not return idle"
   within `settled`'s 5 s. That exact case passed 3/3 alone and its 48-case file passed 3/3;
-  4896 others passed. Nonreproduction, not a fix. Find which busy flag stays set (likely a
+  4896 others passed. Nonreproduction, not a fix. 2026-12-18 (P7-T03c gate): a >100 ms UI stall in
+  `test_end_to_end_open_in` during the New project wizard under full-suite load; 3/3 alone,
+  rerun green. Find which busy flag stays set (likely a
   queued watcher status refresh) before changing waits; do not just lengthen the timeout.
   Second instance (P5-T07d2 implementation gate, a different test):
   `test_build_dashboard_visual.py::test_result_reveal_waits_for_queued_footer_growth` failed
