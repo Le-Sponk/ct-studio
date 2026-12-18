@@ -153,8 +153,9 @@ overridden / only warnings". Only overrides are written to the manifest.
 generated off the UI thread and cached in `.ctstudio/thumbs/`.
 Split (agent, 2026-12-18; STATUS "Plan changes"). "Rebuild uses it (verified via `inspect`)"
 moves to P7-T05: no build step encodes course textures until the course-model node exists.
-Until P7-T04 reads material wrap modes, every texture counts as tiling (mipmaps recommended,
-as Wiimm's and ABMatt's defaults make them for every texture).
+Every texture counts as tiling (mipmaps recommended, as Wiimm's and ABMatt's defaults make
+them for every texture) until the Textures window gets each texture's tiling (P7-T04b reads
+it, P7-T04c passes it).
 
 #### [x] P7-T03a — Texture rows, overrides and thumbnails (no widgets) (commit d2f298c)
 `core/textures/rows.py`: one row per course texture (the picture files the last Blender export
@@ -239,6 +240,14 @@ texture recommendation's tiling flag (`core/textures/rows.py` `TILING`) comes fr
 effective wrap of the materials using the texture (repeat unless set otherwise).
 **Acceptance:** the reader matches rszst for every fixture material; a texture used only by
 clamped materials gets no mipmap recommendation.
+Decided while implementing (agent, owner may overrule; STATUS "Plan changes"): the reader and
+`rules.texture_tiling` (from a model's layers) plus `texture_rows(..., tiling=...)` land here;
+the Textures window does not pass tiling yet, because no course model is built before P7-T05
+and both importers write repeat on every layer (measured), so the result would equal today's
+"every texture tiles". P7-T04c passes it, from the effective wrap (the override, else the
+importers' repeat; captured edits through P7-T05), with a service test where a clamped
+material's texture gets no mipmaps. Filters are read only: ABMatt 1.3.2 `set layer ...
+minfilter` changed another material (TOOLS.md).
 
 #### [ ] P7-T04c — Applying wrap U/V
 Measure ABMatt `set layer` wrap on 1.3.2 (TOOLS.md); `wrap_u` / `wrap_v` in

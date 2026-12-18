@@ -23,11 +23,11 @@ get no settings, and ``captured`` marks them.
 
 from __future__ import annotations
 
-from collections.abc import Collection, Mapping, Sequence
+from collections.abc import Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Literal
 
-from ctstudio.core.formats.brres import BrresMaterial, CullMode, ModelInfo
+from ctstudio.core.formats.brres import BrresMaterial, BrresModel, CullMode, ModelInfo
 from ctstudio.core.materials.dae_map import DaeMaterial
 from ctstudio.core.pipelines.brres_backend import BackendId, MaterialSettings
 from ctstudio.core.project.manifest import Cull, MaterialOverride
@@ -119,6 +119,17 @@ def material_rules(
         )
         rules.append(rule)
     return tuple(rules)
+
+
+def texture_tiling(models: Iterable[BrresModel]) -> dict[str, bool]:
+    """Each texture the layers of ``models`` use → whether some layer repeats or mirrors it
+    (P7-T04b); a texture only clamped layers use needs no mipmaps."""
+    tiling: dict[str, bool] = {}
+    layers = (layer for m in models for material in m.materials for layer in material.layers)
+    for layer in (layer for layer in layers if layer.texture):
+        repeats = layer.wrap_s != "clamp" or layer.wrap_t != "clamp"
+        tiling[layer.texture] = tiling.get(layer.texture, False) or repeats
+    return tiling
 
 
 def unknown_overrides(

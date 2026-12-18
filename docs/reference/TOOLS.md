@@ -450,6 +450,19 @@ Wiimm tools need no workaround on Linux.
   `warnings`). The copy source is never rewritten. `-d` with two `-b` files fails
   ("Multiple files for single destination"). `info tex0 for *` lists textures; `info
   texture` is a parse error.
+- **Material texture layers and `set layer` (P7-T04b, measured 2026-12-18, rszst 5.11.5 /
+  ABMatt 1.3.2, Windows 11):** both importers give every fixture layer wrap repeat/repeat,
+  min filter `lin_mip_lin` and mag filter linear; the LOD bias is -1.0 from rszst and 0.0
+  from ABMatt. The MDL0 layer layout is in `core/formats/brres.py`; the reader matches rszst
+  `brres-to-json` `samplers` (`tests/integration/test_brres_reader_real.py`). On an rszst
+  model, `set layer:<material> uwrap:clamp|repeat|mirror for ^<material>$ in model
+  ^<model>$` (and `vwrap`, `lodbias:0.5`, `magfilter:nearest`) changed exactly the named
+  material, read back the same by rszst and the reader. `set layer:road minfilter:linear for
+  ^road$ …` instead changed **fence**'s min filter (road kept `lin_mip_lin`): filter edits
+  through ABMatt are not trusted (P7-T04 leaves filters read-only). Without wimgt on PATH
+  ABMatt prints "ERROR: wimgt not found" but still edits layers (exit 0). Not measured:
+  BrawlCrate-saved and retail layers (palette name at +4, anisotropy and clamp bias after
+  +0x28; the reader ignores those fields).
 - **BRRES material names after import (P7-T04a, measured 2026-12-18, rszst 5.11.5 / ABMatt
   1.3.2, Windows 11):** the add-on's DAE gives each material a `name` (Blender's name without
   a `.001` suffix) and an `id` (`_safe_id`: spaces and dots made `_`, non-ASCII letters kept,

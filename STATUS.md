@@ -19,6 +19,9 @@ P6-T07 awaits the owner's decision)
   `.brres` files into `files/objects/` (or set up auto-add), rebuild, and retry the cannon.
   Later (agent): `--pt-dir` so the archive keeps the original's `./` folder (cosmetic;
   `wszst diff` lists every file as different without it).
+- P7-T04b — Material layers in the reader; tiling for textures (agent). Reader reads each
+  material's texture layers (texture, wrap, filters, LOD bias), checked against rszst's JSON;
+  `rules.texture_tiling` and `texture_rows(tiling=...)`; the window is wired in P7-T04c.
 
 ## Done (newest first)
 - 2026-12-18 P7-T04a Material rules (`9c6ff29`): `core/materials/dae_map.py` (DAE material →
@@ -2203,6 +2206,9 @@ P6-T07 awaits the owner's decision)
   Xvfb, no Python 3.12 yet. [ENVIRONMENT.md](docs/dev/ENVIRONMENT.md) — commit b69cc17
 
 ## Plan changes
+- 2026-12-18 P7-T04b keeps the Textures window's tiling unwired: no course model is built
+  before P7-T05 and both importers repeat every layer, so passing it changes nothing yet;
+  P7-T04c passes it from the effective wrap (agent; phase file P7-T04b).
 - 2026-12-18 P7-T04 split into P7-T04a (material rules, core, applied through the backend),
   P7-T04b (material layers in the BRRES reader; texture tiling from wrap), P7-T04c (applying
   wrap U/V) and P7-T04d (Materials window, d1 service/model + d2 window). Left out (agent

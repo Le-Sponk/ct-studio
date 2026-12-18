@@ -22,6 +22,15 @@ fixture model (tests/integration/test_brres_reader_real.py checks it against bot
   4), which shows the right section was read. A material's word 0x10 has the translucency
   bit 31; word 0x18 is the cull mode 0-3 (ABMatt's none/outside/inside/all; rszst's JSON
   calls them None/Front/Back/All).
+* Material texture layers (P7-T04b, measured 2026-12-18 against rszst ``brres-to-json``
+  ``samplers`` on rszst output, ABMatt output and an rszst model ABMatt edited with ``set
+  layer``): the layer count at material 0x2C and the first layer's offset (from the material)
+  at 0x30; layers of 0x34 bytes: texture name offset (from the layer) at 0, wrap S and T at
+  0x18/0x1C (0 clamp, 1 repeat, 2 mirror), min filter at 0x20 (GX: 0 near, 1 linear, 2-5
+  the mipmap filters; 1 and 5 measured), mag filter at 0x24 (0 near, 1 linear) and the LOD
+  bias (f32) at 0x28. Layers lie after the material's 0x40-byte fixed part and inside its
+  declared length; they are read only, never claimed (a damaged length may let two materials
+  read the same layers, at most eight each). BrawlCrate and retail files are not measured.
 * TEX0 version 3 (rszst, ABMatt) or 1 (retail Mario Kart Wii; the same header up to 0x2C
   per the Tockdom and wexos format notes, not measured here):
   width and height (u16) at 0x1C/0x1E, GX format at 0x20, images (the full-size one plus
@@ -42,6 +51,7 @@ declared size is read.
 
 from __future__ import annotations
 
+import math
 import struct
 from dataclasses import dataclass
 from pathlib import Path
@@ -50,6 +60,24 @@ from typing import Literal, NoReturn
 from ctstudio.core.errors import CTStudioError
 
 CullMode = Literal["none", "outside", "inside", "all"]
+WrapMode = Literal["clamp", "repeat", "mirror"]
+MinFilter = Literal[
+    "near", "linear", "near_mip_near", "lin_mip_near", "near_mip_lin", "lin_mip_lin"
+]
+MagFilter = Literal["near", "linear"]
+WRAP_MODES: tuple[WrapMode, ...] = ("clamp", "repeat", "mirror")
+MIN_FILTERS: tuple[MinFilter, ...] = (
+    "near",
+    "linear",
+    "near_mip_near",
+    "lin_mip_near",
+    "near_mip_lin",
+    "lin_mip_lin",
+)
+MAG_FILTERS: tuple[MagFilter, ...] = ("near", "linear")
+MAX_LAYERS = 8  # GX samples at most eight textures per material
+_LAYER_SIZE = 0x34
+_MATERIAL_HEAD = 0x40  # the material's fixed part; its layers come after it
 TextureFormat = Literal[
     "I4", "I8", "IA4", "IA8", "RGB565", "RGB5A3", "RGBA32", "C4", "C8", "C14X2", "CMPR"
 ]
@@ -106,10 +134,21 @@ class BrresReadError(CTStudioError):
 
 
 @dataclass(frozen=True)
+class BrresLayer:
+    texture: str
+    wrap_s: WrapMode
+    wrap_t: WrapMode
+    min_filter: MinFilter
+    mag_filter: MagFilter
+    lod_bias: float
+
+
+@dataclass(frozen=True)
 class BrresMaterial:
     name: str
     translucent: bool
     cull: CullMode
+    layers: tuple[BrresLayer, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -228,7 +267,33 @@ def _material(r: _Reader, model: str, start: int, name: str, block: int) -> Brre
     cull = r.u32(block + 0x18)
     if cull >= len(CULL_MODES):
         r.fail(f"material {name!r} has an unknown cull mode ({cull})")
-    return BrresMaterial(name, bool(r.u32(block + 0x10) & _TRANSLUCENT), CULL_MODES[cull])
+    translucent = bool(r.u32(block + 0x10) & _TRANSLUCENT)
+    return BrresMaterial(name, translucent, CULL_MODES[cull], _layers(r, name, block))
+
+
+def _layers(r: _Reader, name: str, block: int) -> tuple[BrresLayer, ...]:
+    count, first = r.u32(block + 0x2C), r.i32(block + 0x30)
+    if count > MAX_LAYERS:
+        r.fail(f"material {name!r} has {count} texture layers; at most {MAX_LAYERS} can be used")
+    if count and (first < _MATERIAL_HEAD or first + count * _LAYER_SIZE > r.u32(block)):
+        r.fail(f"the texture layers of material {name!r} lie outside it")
+    return tuple(_layer(r, name, block + first + i * _LAYER_SIZE) for i in range(count))
+
+
+def _layer(r: _Reader, name: str, at: int) -> BrresLayer:
+    wrap_s, wrap_t = r.u32(at + 0x18), r.u32(at + 0x1C)
+    low, high = r.u32(at + 0x20), r.u32(at + 0x24)
+    if wrap_s >= len(WRAP_MODES) or wrap_t >= len(WRAP_MODES):
+        r.fail(f"material {name!r} has an unknown texture wrap mode ({wrap_s}, {wrap_t})")
+    if low >= len(MIN_FILTERS) or high >= len(MAG_FILTERS):
+        r.fail(f"material {name!r} has an unknown texture filter ({low}, {high})")
+    texture = r.name(at + offset) if (offset := r.i32(at)) else ""
+    bias = struct.unpack_from(">f", r.data, r.inside(at + 0x28, 4))[0]
+    if not math.isfinite(bias):  # NaN would make a model unequal to itself
+        r.fail(f"material {name!r} has a damaged texture LOD bias")
+    return BrresLayer(
+        texture, WRAP_MODES[wrap_s], WRAP_MODES[wrap_t], MIN_FILTERS[low], MAG_FILTERS[high], bias
+    )
 
 
 def _model(r: _Reader, name: str, start: int) -> BrresModel:

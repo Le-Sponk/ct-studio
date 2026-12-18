@@ -18,6 +18,21 @@ MODELS = "3DModels(NW4R)"
 TEXTURES = "Textures(NW4R)"
 MDL0_SECTIONS = 14
 INFO = 0x4C  # the MDL0 info header, after 14 section offsets and the name offset
+LAYER = 0x34  # one material texture layer (P7-T04b)
+
+
+@dataclass(frozen=True)
+class Lay:
+    texture: str  # "": no texture name offset
+    wrap_s: int = 1
+    wrap_t: int = 1
+    min_filter: int = 5
+    mag_filter: int = 1
+    lod_bias: float = -1.0
+
+
+def _no_layers() -> tuple[Lay, ...]:
+    return ()
 
 
 @dataclass(frozen=True)
@@ -25,6 +40,7 @@ class Mat:
     name: str
     flags: int = 0
     cull: int = 2
+    layers: tuple[Lay, ...] = field(default_factory=_no_layers)
 
 
 def _no_mats() -> tuple[Mat, ...]:
@@ -65,7 +81,7 @@ class _Writer:
     def here(self) -> int:
         return len(self.buf)
 
-    def put(self, fmt: str, *values: int | bytes) -> int:
+    def put(self, fmt: str, *values: int | float | bytes) -> int:
         start = self.here()
         self.buf += struct.pack(">" + fmt, *values)
         return start
@@ -108,9 +124,14 @@ def _model(w: _Writer, model: Mdl) -> int:
         group, slots = w.group([m.name for m in model.materials], f"mats:{model.name}")
         w.link(sections + 4 * 8, start, group)
         for material, slot in zip(model.materials, slots, strict=True):
-            block = w.put("IiiII", 0x40, start - w.here(), 0, 0, material.flags)
+            size = 0x40 + LAYER * len(material.layers)
+            block = w.put("IiiII", size, start - w.here(), 0, 0, material.flags)
             w.put("III", 0x01010100, material.cull, 0x01FFFF00)
+            w.pad(block, 0x2C)
+            w.put("Ii", len(material.layers), 0x40 if material.layers else 0)
             w.pad(block, 0x40)
+            for index, layer in enumerate(material.layers):
+                _layer(w, layer, f"lay:{material.name}:{index}")
             w.link(slot, group, block)
             w.at[f"mat:{material.name}"] = block
     if model.polygons:
@@ -123,6 +144,16 @@ def _model(w: _Writer, model: Mdl) -> int:
             w.at[f"poly:{name}"] = block
     w.at[f"mdl:{model.name}"] = start
     return start
+
+
+def _layer(w: _Writer, layer: Lay, key: str) -> None:
+    start = w.put("i", 0)
+    if layer.texture:
+        w.names.append((start, start, layer.texture))
+    w.put("5i", 0, 0, 0, 0, 0)
+    w.put("4If", layer.wrap_s, layer.wrap_t, layer.min_filter, layer.mag_filter, layer.lod_bias)
+    w.pad(start, LAYER)
+    w.at[key] = start
 
 
 def _texture(w: _Writer, texture: Tex) -> int:

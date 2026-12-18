@@ -11,8 +11,10 @@ holds no unknown keys is left out. Overrides for textures the last export no lon
 kept (the picture may come back). Palette formats (C4, C8, C14X2) are valid in the manifest
 but the texture route cannot encode them: such a row is ``supported = False``, without a size.
 
-Until P7-T04 reads material wrap modes, every course texture counts as tiling
-(``TILING``): mipmaps are recommended for all of them, as Wiimm's and ABMatt's defaults do.
+Mipmaps are recommended for tiling textures only. ``tiling`` maps a texture name (the
+picture's file name without its last extension, as the importers name the TEX0) to whether a
+material repeats or mirrors it (``core.materials.rules.texture_tiling``, P7-T04b); a texture
+it does not list counts as tiling (``TILING``), as both importers repeat every texture.
 """
 
 from __future__ import annotations
@@ -34,7 +36,7 @@ from ctstudio.core.textures.recommend import (
 from ctstudio.core.textures.recommend import total_warning as huge_total
 from ctstudio.core.tools.wiimm_convert import ImageFormat
 
-TILING = True  # every course texture until P7-T04 reads wrap modes (P7-T03 plan change)
+TILING = True  # a texture no material is known to clamp: both importers repeat every texture
 
 type Overrides = Mapping[str, TextureOverride]
 
@@ -69,24 +71,29 @@ def texture_rows(
     paths: Sequence[Path],
     outcomes: Sequence[TextureAnalysis | TextureReadError],
     overrides: Overrides,
+    tiling: Mapping[str, bool] | None = None,
 ) -> tuple[TextureRow, ...]:
     """One row per picture, in order; ``outcomes`` is ``TextureAnalyzer.analyze_all``'s."""
     if len(paths) != len(outcomes):
         raise ValueError(f"{len(paths)} pictures but {len(outcomes)} analyses")
+    tiles = tiling or {}
     return tuple(
-        texture_row(path, outcome, overrides.get(path.name))
+        texture_row(path, outcome, overrides.get(path.name), tiles.get(path.stem, TILING))
         for path, outcome in zip(paths, outcomes, strict=True)
     )
 
 
 def texture_row(
-    path: Path, outcome: TextureAnalysis | TextureReadError, override: TextureOverride | None
+    path: Path,
+    outcome: TextureAnalysis | TextureReadError,
+    override: TextureOverride | None,
+    tiling: bool = TILING,
 ) -> TextureRow:
     if isinstance(outcome, TextureReadError):
         analysis, error, advice = None, outcome, None
     else:
         analysis, error = outcome, None
-        advice = recommend(path.name, outcome, tiling=TILING)
+        advice = recommend(path.name, outcome, tiling=tiling)
     format, mipmaps = _chosen(override if override is not None else TextureOverride(), advice)
     size = _size(analysis, format, mipmaps)
     return TextureRow(path.name, path, analysis, error, advice, override, format, mipmaps, size)
