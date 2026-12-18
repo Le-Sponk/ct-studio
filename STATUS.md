@@ -22,6 +22,7 @@ P6-T07 awaits the owner's decision)
 - P7-T04d2 — Materials table model (agent). `gui/materials_model.py`: rows over the
   material rules, edits through `core/materials/overrides.py`, notes (hints, shared names,
   hidden older choices), choices for the window's editor, `edited` signal.
+
 ## Done (newest first)
 - 2026-12-18 P7-T04d1 Materials data and saving (`4f267d3`): `gui/materials_service.py`
   lists the course model's materials from the last export's DAE with each picture's alpha

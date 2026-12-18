@@ -83,7 +83,7 @@ src/ctstudio/
                  component_modes.py assign_text.py launch_text.py
                  mapping_service.py mapping_text.py mapping_prompt.py project_menu.py
                  export_on_save.py source_text.py textures_service.py textures_model.py
-                 materials_service.py
+                 materials_service.py materials_model.py
     views/       welcome_page.py new_project.py new_project_pages.py project_details.py
                  dashboard.py dashboard_page.py dashboard_follow.py dashboard_watch.py
                  header_buttons.py component_card.py card_files.py card_text.py
@@ -804,6 +804,9 @@ interrupts arrive as one `LaunchResult`; `edit_action`, `editor_action` (with `d
   unsaved overrides; `save` writes `[components.course_model.materials]` through
   `persist_snapshot`. Override edits are Qt-free (`core/materials/overrides.py`): "auto"
   clears a setting and an override left empty is dropped; unknown keys stay.
+  `gui/materials_model.py` (P7-T04d2) is the window's table: a Qt model over the rules with
+  the unsaved override table (edits and resets for one or several rows), notes (hints,
+  shared names, hidden older choices), an editor choices role and an `edited` signal.
 - Material rules (`core/materials/rules.py`, P7-T04a): each course-model material's
   transparency and cull from its override, else from the alpha classes of the pictures it uses
   (the exported DAE's material → picture map, `dae_map.py`), else opaque / cull front (ABMatt
