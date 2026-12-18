@@ -27,6 +27,7 @@ forbidden_modules =
     ctstudio.core.pipelines
     ctstudio.core.project
     ctstudio.core.textures
+    ctstudio.core.materials
     ctstudio.core.tools
     ctstudio.core.validation
     ctstudio.core.logging

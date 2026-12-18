@@ -450,6 +450,29 @@ Wiimm tools need no workaround on Linux.
   `warnings`). The copy source is never rewritten. `-d` with two `-b` files fails
   ("Multiple files for single destination"). `info tex0 for *` lists textures; `info
   texture` is a parse error.
+- **BRRES material names after import (P7-T04a, measured 2026-12-18, rszst 5.11.5 / ABMatt
+  1.3.2, Windows 11):** the add-on's DAE gives each material a `name` (Blender's name without
+  a `.001` suffix) and an `id` (`_safe_id`: spaces and dots made `_`, non-ASCII letters kept,
+  `_1` added on a clash). rszst names the MDL0 material after the `name` (`Road Main`,
+  `grass.v2`, `Zaun ü`), ABMatt after the `id` (`Road_Main`, `grass_v2`);
+  `core/materials/rules.NAMING` records this and `changes` matches by that one name only, so
+  "Road Main" (id `Road_Main`) and "Road_Main" (id `Road_Main_1`) never mix.
+  - ABMatt edits: a name with a space cannot be written in a command-file selector
+    (`abmatt_edit.editable_name` refuses it), so on the rszst route that material gets no
+    settings (`Changes.unnamable`); the other materials are edited (`-c info` prints the
+    spaced row, which `parse_info` now reads up to the tab). A dotted name (`grass.v2`) is
+    addressed exactly (`^grass\.v2$`).
+  - Non-ASCII: ABMatt cannot open a BRRES holding a material with a non-ASCII name (exit -1),
+    so on the rszst route no material settings can be made for that model
+    (`Changes.blocking` names the materials); ABMatt cannot import a DAE with a non-ASCII
+    material id either (exit -1), so the ABMatt route fails the build for such a model
+    (preflight message: Phase 13). Renaming the material in Blender (letters, digits, `_`)
+    fixes both.
+  - Not measured: non-ASCII texture names (texture references must already be plain ASCII
+    names, see the ABMatt adapter above) and other models in the same BRRES. A material name
+    holding a tab or a line-break character makes `-c info` unreadable, so every edit is
+    refused with "unexpected line in the info report" (loud, not silent).
+  - Tests: `tests/integration/test_material_rules_real.py`; probes kept out of the repo.
 
 ## System file-manager folder dispatch (P5-T03h)
 - Windows 11 Explorer **[verified locally, 10.0.26100.8875]**: absolute

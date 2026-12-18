@@ -36,7 +36,8 @@ from ctstudio.core.tools.staging import (
 )
 
 MODEL_NAME = re.compile(r"^[A-Za-z0-9]{1,64}$")  # ABMatt cuts the name at the first "_"
-_INFO_ROW = re.compile(r"^>([^\s>-]+)->(\S+)\txlu:([01]) cull:(inside|outside|none|all)$")
+# A material name may hold spaces (rszst keeps Blender's names, P7-T04a); the tab ends it.
+_INFO_ROW = re.compile(r"^>([^\s>-]+)->([^\t]+)\txlu:([01]) cull:(inside|outside|none|all)$")
 _INFO_LAYER = re.compile(r"^  (\S+):\tScale:\(.*\) Rot:.* Trans:\(.*\)$")
 _FAILURE_TEXT = re.compile(
     r"^(?:ERROR:.*|WARN: Failed to find image .*|No texture matching .*)$", re.MULTILINE

@@ -70,6 +70,7 @@ src/ctstudio/
     pipelines/   brres_backend.py   # BrresBackend interface + choose_backend (ADR-004)
     textures/    analyze.py recommend.py   # picture analysis, TEX0 format advice (P7-T02)
                  rows.py thumbs.py         # Textures window rows + overrides, thumbnails (P7-T03a)
+    materials/   rules.py dae_map.py       # effective material settings, DAE material map (P7-T04a)
     (planned: more pipelines/ auto-mode stages)
   cli/           __init__.py (COMMANDS)  new.py status.py open_file.py doctor.py setup.py build.py
   gui/           app.py main_window.py window_dialogs.py settings_window.py services.py
@@ -796,6 +797,14 @@ interrupts arrive as one `LaunchResult`; `edit_action`, `editor_action` (with `d
   model holding the unsaved override table (edits for one or several rows, reset) and a
   filter (all / changed / with notes). `views/textures_dialog.py` (P7-T03c, Project → Course
   textures…) follows the Project details lifecycle: load and save on its joined worker.
+- Material rules (`core/materials/rules.py`, P7-T04a): each course-model material's
+  transparency and cull from its override, else from the alpha classes of the pictures it uses
+  (the exported DAE's material → picture map, `dae_map.py`), else opaque / cull front (ABMatt
+  `inside`); `changes` gives only the `MaterialSettings` the imported model lacks, so a model
+  that already follows the rules needs no tool, and reports rules whose material is absent,
+  materials ABMatt cannot name and non-ASCII names that stop ABMatt opening the model. It
+  matches by the backend's naming (`NAMING`: rszst keeps Blender's names, ABMatt uses the
+  DAE id; TOOLS.md). Captured materials keep their edits.
 - Settings (`settings_window.py`, one window): Tools (doctor report, tool paths, Re-check),
   Editors (built-in order, own programs, Wine prefixes), Build (project `[build]` choices;
   This computer: `build_jobs`), Appearance (`colour_scheme`), Advanced (`show_tool_commands`,

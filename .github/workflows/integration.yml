@@ -30,6 +30,8 @@ on:
       - src/ctstudio/core/components/**
       - src/ctstudio/core/formats/**
       - src/ctstudio/core/pipelines/** # the BRRES backends (P7-T01b)
+      - src/ctstudio/core/materials/** # material rules applied by the backends (P7-T04a)
+      - src/ctstudio/core/textures/** # picture alpha classes feed the material rules
       - src/ctstudio/gui/mapping_service.py # the mapping review's Blender run (P6-GATE)
       - src/ctstudio/gui/project_details.py # the mapping service loads and saves through it
       - src/ctstudio/gui/__init__.py

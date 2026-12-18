@@ -118,6 +118,10 @@ From the Deep Clean #1 consistency audit (docs/reviews/DEEP_CLEAN_1.md):
   issues so a repeat shows the error, then decide whether `_remove`/`_copy` should retry.
   Second instance: P7-T03c, Check windows-latest job 154859072118 on `9990fa0` (same stop
   after `stage:posteffect`); rerun green.
+- Non-ASCII material names (found in P7-T04a, TOOLS.md "BRRES material names after import"):
+  ABMatt 1.3.2 exits -1 importing a DAE whose material id is non-ASCII, and cannot open a
+  BRRES holding such a material. The ABMatt route then fails with "abmatt exited 4294967295";
+  add a preflight that names the material and says to rename it in Blender.
 
 ### [ ] P13-T05 — Dependency & size audit
 Remove unused dependencies; check licences; package size budget; exclude unused Qt plugins/translations.

@@ -28,7 +28,7 @@ from ctstudio.core.tools.process import CancelToken
 from ctstudio.core.tools.staging import deliver, stage
 
 CULL_MODES = ("none", "outside", "inside", "all")
-_NAME = re.compile(r"^[!-~]{1,64}$")  # printable ASCII without spaces
+_NAME = re.compile(r"[!-~]{1,64}")  # printable ASCII without spaces; always fullmatch
 _REMOVED = re.compile(r"^Unused textures: \{(.*)\}$", re.MULTILINE)
 _WARN = re.compile(r"^WARN: (.*)$", re.MULTILINE)
 
@@ -68,8 +68,13 @@ def _selector(material: str, model: str, archive: str = "") -> str:
     return f"for ^{re.escape(material)}$ {where} ^{re.escape(model)}$"
 
 
+def editable_name(name: str) -> bool:
+    """True when an ABMatt command can name ``name`` (1-64 printable ASCII, no spaces)."""
+    return _NAME.fullmatch(name) is not None
+
+
 def _check_names(source: Path, *names: str) -> None:
-    if (bad := next((name for name in names if not _NAME.match(name)), None)) is not None:
+    if (bad := next((name for name in names if not editable_name(name)), None)) is not None:
         raise AbmattError(source, f"name {bad!r} must be 1-64 printable ASCII without spaces")
 
 
