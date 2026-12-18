@@ -25,12 +25,13 @@ from __future__ import annotations
 
 from collections.abc import Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass
+from pathlib import PurePath
 from typing import Literal
 
 from ctstudio.core.formats.brres import BrresMaterial, BrresModel, CullMode, ModelInfo
 from ctstudio.core.materials.dae_map import DaeMaterial
 from ctstudio.core.pipelines.brres_backend import BackendId, MaterialSettings
-from ctstudio.core.project.manifest import Cull, MaterialOverride
+from ctstudio.core.project.manifest import Cull, MaterialOverride, Wrap
 from ctstudio.core.textures.analyze import AlphaClass
 from ctstudio.core.tools.abmatt_edit import editable_name
 
@@ -64,11 +65,20 @@ class MaterialRule:
     transparency_source: Source
     cull: Cull
     cull_source: Source
+    wrap_u: Wrap  # how the textures continue past their edge across (U) and down (V)
+    wrap_v: Wrap
+    wrap_u_source: Source  # "yours" when the override sets it; else the importers' repeat
+    wrap_v_source: Source
     captured: bool  # BrawlCrate edits were captured: the build keeps them
 
     def key(self, naming: Naming) -> str:
         """The BRRES material's name under ``naming``."""
         return self.name if naming == "name" else self.id
+
+    @property
+    def tiles(self) -> bool:
+        """Some direction repeats or mirrors, so the textures need mipmaps."""
+        return repeats(self.wrap_u, self.wrap_v)
 
     @property
     def hints(self) -> tuple[str, ...]:
@@ -102,8 +112,7 @@ def material_rules(
     names = {m.name for m in materials}
     rules: list[MaterialRule] = []
     for material in materials:
-        by_id = overrides.get(material.id) if material.id not in names else None
-        entry = overrides.get(material.name) or by_id or MaterialOverride()
+        entry = _entry(material, overrides, names)
         transparency, transparency_source = _transparency(entry, material.textures, alpha)
         cull, cull_source = (entry.cull, "yours") if entry.cull else ("front", "default")
         rule = MaterialRule(
@@ -115,10 +124,48 @@ def material_rules(
             transparency_source,
             cull,
             cull_source,
+            *_wrap(entry),
             (material.name if naming == "name" else material.id) in captured,
         )
         rules.append(rule)
     return tuple(rules)
+
+
+def picture_tiling(
+    materials: Sequence[DaeMaterial], overrides: Mapping[str, MaterialOverride]
+) -> dict[str, bool]:
+    """Each picture the DAE's materials use, by stem (the TEX0 name the importers give it),
+    → whether some material using it repeats or mirrors it (P7-T04c1): the Textures window
+    recommends mipmaps only for those."""
+    names = {m.name for m in materials}
+    tiling: dict[str, bool] = {}
+    for material in materials:
+        wrap_u, wrap_v, _, _ = _wrap(_entry(material, overrides, names))
+        for picture in material.textures:
+            stem = PurePath(picture).stem
+            tiling[stem] = tiling.get(stem, False) or repeats(wrap_u, wrap_v)
+    return tiling
+
+
+def _entry(
+    material: DaeMaterial, overrides: Mapping[str, MaterialOverride], names: Collection[str]
+) -> MaterialOverride:
+    """The material's override: by its name, else by its id unless that is another's name."""
+    by_id = overrides.get(material.id) if material.id not in names else None
+    return overrides.get(material.name) or by_id or MaterialOverride()
+
+
+def repeats(wrap_u: str, wrap_v: str) -> bool:
+    """A texture wrapped so repeats or mirrors in some direction (it needs mipmaps)."""
+    return wrap_u != "clamp" or wrap_v != "clamp"
+
+
+def _wrap(entry: MaterialOverride) -> tuple[Wrap, Wrap, Source, Source]:
+    """The effective wrap and its sources: the override's, else repeat (both importers'
+    default, measured)."""
+    u_source: Source = "yours" if entry.wrap_u else "default"
+    v_source: Source = "yours" if entry.wrap_v else "default"
+    return entry.wrap_u or "repeat", entry.wrap_v or "repeat", u_source, v_source
 
 
 def texture_tiling(models: Iterable[BrresModel]) -> dict[str, bool]:
@@ -127,8 +174,8 @@ def texture_tiling(models: Iterable[BrresModel]) -> dict[str, bool]:
     tiling: dict[str, bool] = {}
     layers = (layer for m in models for material in m.materials for layer in material.layers)
     for layer in (layer for layer in layers if layer.texture):
-        repeats = layer.wrap_s != "clamp" or layer.wrap_t != "clamp"
-        tiling[layer.texture] = tiling.get(layer.texture, False) or repeats
+        tiles = repeats(layer.wrap_s, layer.wrap_t)
+        tiling[layer.texture] = tiling.get(layer.texture, False) or tiles
     return tiling
 
 

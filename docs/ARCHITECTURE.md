@@ -804,7 +804,9 @@ interrupts arrive as one `LaunchResult`; `edit_action`, `editor_action` (with `d
   that already follows the rules needs no tool, and reports rules whose material is absent,
   materials ABMatt cannot name and non-ASCII names that stop ABMatt opening the model. It
   matches by the backend's naming (`NAMING`: rszst keeps Blender's names, ABMatt uses the
-  DAE id; TOOLS.md). Captured materials keep their edits.
+  DAE id; TOOLS.md). Captured materials keep their edits. Effective wrap (P7-T04c1): the
+  override's `wrap_u`/`wrap_v`, else repeat; `picture_tiling` gives the Textures window which
+  pictures some material repeats or mirrors (mipmaps only for those).
 - Settings (`settings_window.py`, one window): Tools (doctor report, tool paths, Re-check),
   Editors (built-in order, own programs, Wine prefixes), Build (project `[build]` choices;
   This computer: `build_jobs`), Appearance (`colour_scheme`), Advanced (`show_tool_commands`,

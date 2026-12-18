@@ -60,6 +60,7 @@ computer, the same for every project (Settings → Build → This computer).
 | `[components.course_model]` `backend` | Which tool turns the model into a BRRES. | `default`, `rszst`, `abmatt` |
 | `[components.course_model.textures."<name>.png"]` `format`, `mipmaps` | Your choice for one texture, instead of CT Studio's. | `CMPR`, `RGB5A3`, `RGBA32`, `RGB565`, `IA8`, `IA4`, `I8`, `I4`, `C4`, `C8`, `C14X2`; mipmaps `0` to `10` |
 | `[components.course_model.materials."<name>"]` `transparency`, `cull` | Your choice for one material. | `auto`, `opaque`, `cutout`, `translucent`; cull `front`, `back`, `none` |
+| `[components.course_model.materials."<name>"]` `wrap_u`, `wrap_v` | How the material's textures continue past their edge, across (`u`) and down (`v`): repeated, stretched from the last pixel (`clamp`), or mirrored. Missing means `repeat`. If every material using a texture clamps it in both directions, CT Studio recommends no mipmaps for it (smaller pictures for far away), since it never repeats; your own `mipmaps` choice still wins. | `repeat`, `clamp`, `mirror` |
 | `[components.minimap]` `source` | Where the minimap shape comes from. | `kcl`, `blender`, `file` |
 | `[components.kmp]` `editor` | Which KMP editor CT Studio opens. | `lorenzi`, `kmp_cloud` |
 | `[components.posteffect]` `template_track` | The original track whose lighting and effects to copy. | an original track or arena file name |

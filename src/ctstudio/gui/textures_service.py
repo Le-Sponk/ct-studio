@@ -2,7 +2,9 @@
 
 ``load`` reads the project file the way Project details does, lists the pictures the course
 model's last Blender export wrote (``blender_export.export_files``), analyses them on the
-analyzer's thread pool and makes their thumbnails (``core/textures/thumbs.py``). The course
+analyzer's thread pool and makes their thumbnails (``core/textures/thumbs.py``). Which
+textures tile comes from the exported DAE's materials and their wrap settings
+(``rules.picture_tiling``, P7-T04c1); an unreadable DAE counts every texture as tiling. The course
 model in manual mode is the user's own BRRES: nothing is listed, and ``note`` says why, as it
 does before the first export.
 
@@ -18,13 +20,16 @@ import logging
 import os
 from collections.abc import Mapping
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from functools import partial
 from pathlib import Path
 
 from ctstudio.core.bridge.files import BridgeFileError
 from ctstudio.core.build.blender_export import export_files, last_export
 from ctstudio.core.errors import ProjectError
+from ctstudio.core.materials.dae_map import DaeReadError, material_textures
+from ctstudio.core.materials.rules import picture_tiling
+from ctstudio.core.project.manifest import MaterialOverride
 from ctstudio.core.project.project import Project
 from ctstudio.core.textures.analyze import (
     MAX_WORKERS,
@@ -59,6 +64,7 @@ class TexturesSnapshot:
     outcomes: tuple[TextureAnalysis | TextureReadError, ...]
     thumbs: Mapping[str, Path]  # picture file name → thumbnail; left out when none was made
     note: str | None  # why there are no rows
+    tiling: Mapping[str, bool] = field(default_factory=dict[str, bool])  # picture stem → tiles
 
     @property
     def overrides(self) -> Overrides:
@@ -67,7 +73,7 @@ class TexturesSnapshot:
     def rows(self, overrides: Overrides | None = None) -> tuple[TextureRow, ...]:
         """The rows with the saved overrides, or with ``overrides`` (unsaved edits)."""
         chosen = self.overrides if overrides is None else overrides
-        return texture_rows(self.paths, self.outcomes, chosen)
+        return texture_rows(self.paths, self.outcomes, chosen, self.tiling)
 
 
 class TexturesService:
@@ -82,7 +88,8 @@ class TexturesService:
             return TexturesSnapshot(details, (), (), {}, MANUAL)
         try:
             last_export(details.root)
-            paths = export_files(details.root, "course_model")[1:]
+            dae, *found = export_files(details.root, "course_model")
+            paths = tuple(found)
         except BridgeFileError:
             return TexturesSnapshot(details, (), (), {}, DAMAGED)
         except OSError as exc:
@@ -94,7 +101,9 @@ class TexturesService:
         if not paths:
             return TexturesSnapshot(details, (), (), {}, NO_EXPORT)
         outcomes = tuple(self._analyzer.analyze_all(paths))
-        return TexturesSnapshot(details, paths, outcomes, _thumbs(details.root, paths), None)
+        thumbs = _thumbs(details.root, paths)
+        tiling = _tiling(dae, details.manifest.components.course_model.materials)
+        return TexturesSnapshot(details, paths, outcomes, thumbs, None, tiling)
 
     def save(
         self, project: Project, snapshot: TexturesSnapshot, overrides: Overrides
@@ -112,6 +121,14 @@ class TexturesService:
                 details=str(exc),
             ) from exc
         return replace(snapshot, details=details)
+
+
+def _tiling(dae: Path, overrides: Mapping[str, MaterialOverride]) -> dict[str, bool]:
+    try:
+        return picture_tiling(material_textures(dae), overrides)
+    except DaeReadError as exc:  # every texture then counts as tiling, as before P7-T04c1
+        _log.warning("Texture tiling unknown: %s (%s)", exc.user_message, exc.details)
+        return {}
 
 
 def _thumbs(root: Path, paths: tuple[Path, ...]) -> dict[str, Path]:

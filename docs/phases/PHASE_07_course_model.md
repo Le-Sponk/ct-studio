@@ -272,7 +272,9 @@ Service and table model first (d1), then the window (d2), as P7-T03a–c: materi
 transparency, cull and wrap with their effective values and sources, filter and LOD bias
 read-only, hints; "Open in BrawlCrate/RiiStudio" through the existing open-in dispatch.
 **Acceptance:** pytest-qt: an override made in the window persists (reopened window and
-`ctstudio.toml`); hints shown; screenshots.
+`ctstudio.toml`); hints shown; screenshots. The Textures window computes tiling when it opens
+(P7-T04c1): after the Materials window saves a wrap, an open Textures window reloads (or the
+two cannot be open together), with a test for it.
 
 ### [ ] P7-T05 — Course model node
 Pipeline: exported DAE → `import_model` (model name `course`; it also reapplies captured edits,

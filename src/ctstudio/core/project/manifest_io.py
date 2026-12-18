@@ -184,6 +184,8 @@ def _material(t: Table) -> m.MaterialOverride:
     return m.MaterialOverride(
         transparency=t.optional_choice("transparency", m.TRANSPARENCIES),
         cull=t.optional_choice("cull", m.CULLS),
+        wrap_u=t.optional_choice("wrap_u", m.WRAPS),
+        wrap_v=t.optional_choice("wrap_v", m.WRAPS),
         extra=t.rest(),
     )
 

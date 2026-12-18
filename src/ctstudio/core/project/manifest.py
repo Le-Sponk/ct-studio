@@ -30,6 +30,7 @@ type TextureFormat = Literal[
 ]
 type Transparency = Literal["auto", "opaque", "cutout", "translucent"]
 type Cull = Literal["front", "back", "none"]
+type Wrap = Literal["clamp", "repeat", "mirror"]
 
 COMPRESSIONS: tuple[Compression, ...] = ("best", "fast", "none")
 GENERATED_MODES: tuple[GeneratedMode, ...] = ("auto", "manual")
@@ -44,6 +45,7 @@ TEXTURE_FORMATS: tuple[TextureFormat, ...] = (
 )  # fmt: skip
 TRANSPARENCIES: tuple[Transparency, ...] = ("auto", "opaque", "cutout", "translucent")
 CULLS: tuple[Cull, ...] = ("front", "back", "none")
+WRAPS: tuple[Wrap, ...] = ("clamp", "repeat", "mirror")
 MAX_MIPMAPS = 10
 
 MINIMAP_KCL_TYPES = ("road", "slippery_road", "boost_panel", "boost_ramp", "jump_pad")
@@ -113,6 +115,8 @@ class TextureOverride:
 class MaterialOverride:
     transparency: Transparency | None = None
     cull: Cull | None = None
+    wrap_u: Wrap | None = None  # how the material's textures continue past their edge (P7-T04c1)
+    wrap_v: Wrap | None = None
     extra: Mapping[str, object] = field(default_factory=_extra)
 
 

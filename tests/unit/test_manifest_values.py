@@ -136,6 +136,16 @@ def _load(tmp_path: Path, text: str) -> ManifestError:
             'expected one of "front", "back", "none"; found "both"',
         ),
         (
+            HEAD + '[components.course_model.materials.fence]\nwrap_u = "wrap"\n',
+            "components.course_model.materials.fence.wrap_u",
+            'expected one of "clamp", "repeat", "mirror"; found "wrap"',
+        ),
+        (
+            HEAD + "[components.course_model.materials.fence]\nwrap_v = true\n",
+            "components.course_model.materials.fence.wrap_v",
+            'expected one of "clamp", "repeat", "mirror"; found true',
+        ),
+        (
             HEAD + "[components.course_model.materials.fence]\ntransparency = 1\n",
             "components.course_model.materials.fence.transparency",
             'expected one of "auto", "opaque", "cutout", "translucent"; found 1',

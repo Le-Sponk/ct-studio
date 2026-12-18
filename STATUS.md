@@ -19,6 +19,9 @@ P6-T07 awaits the owner's decision)
   `.brres` files into `files/objects/` (or set up auto-add), rebuild, and retry the cannon.
   Later (agent): `--pt-dir` so the archive keeps the original's `./` folder (cosmetic;
   `wszst diff` lists every file as different without it).
+- P7-T04c1 — Wrap in the project file; texture tiling in the Textures window (agent).
+  `wrap_u`/`wrap_v` overrides, effective wrap in the material rules, the Textures window
+  recommends mipmaps only for textures some material repeats or mirrors.
 
 ## Done (newest first)
 - 2026-12-18 P7-T04b Material layers in the reader; tiling for textures (`fc09b8c`): the BRRES
