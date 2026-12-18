@@ -172,7 +172,7 @@ removes them, unknown keys kept), unsupported format row, missing/broken picture
 manual-mode and no-export cases, thumbnail cached by content (made once, remade after an
 edit), save refused on a changed project file.
 
-#### [ ] P7-T03b — Textures table model (no window)
+#### [x] P7-T03b — Textures table model (no window) (commit c8f6f6e)
 Split from the window (agent, 2026-12-18; STATUS "Plan changes": the model and the window
 together are over ~400 changed lines). `gui/textures_model.py`: a Qt table model over the
 P7-T03a rows (thumbnail, name, size, transparency, recommended, chosen format, mipmaps,

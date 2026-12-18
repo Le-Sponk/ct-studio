@@ -5,9 +5,9 @@
 
 **Current phase:** 6 — Blender bridge (P6 gate passed, tag `phase-06-done`; HC1 pending;
 P6-T07 awaits the owner's decision)
-**Next task:** P5-HC1 — Human checkpoint 1 (owner); agent: P7-T03b
+**Next task:** P5-HC1 — Human checkpoint 1 (owner); agent: P7-T03c
 **Name:** CT Studio · package/CLI `ctstudio` · project data `.ctstudio/` (ADR-015)
-**Last green commit:** `d2f298c` (Check, Windows + Ubuntu; Integration last at `17060c5`)
+**Last green commit:** `c8f6f6e` (Check, Windows + Ubuntu; Integration last at `17060c5`)
 
 ## In progress
 - P5-HC1 — Human checkpoint 1 (owner, on the Mint host): see "Needs human — BLOCKING".
@@ -19,13 +19,24 @@ P6-T07 awaits the owner's decision)
   `.brres` files into `files/objects/` (or set up auto-add), rebuild, and retry the cannon.
   Later (agent): `--pt-dir` so the archive keeps the original's `./` folder (cosmetic;
   `wszst diff` lists every file as different without it).
-- P7-T03b — Textures table model (agent). Steps: (1) `gui/textures_model.py` table model
-  over the P7-T03a rows (columns, roles, bold own choices); (2) edits for one or several rows
-  and reset through `set_override` / `reset`; (3) filter model (all / changed / with notes);
-  (4) tests first, review, mutation, gate. Acceptance: phase file P7-T03b. Risk: Qt roles
-  and flags that the window (P7-T03c) relies on; the window is already drafted and uses it.
+- P7-T03c — Textures window (agent). Steps: (1) `gui/views/textures_dialog.py` on the
+  Project details lifecycle (load/save on the joined worker) with the P7-T03b table, in-cell
+  format list and mipmap box, selected-rows edit and Reset, filter, footer total; (2) Project →
+  "Course textures…" (`project_menu.py`, `main_window.py` kept at 400 lines); (3) user guide;
+  (4) tests and pictures first, review, mutation, gate. Acceptance: phase file P7-T03c.
 
 ## Done (newest first)
+- 2026-12-18 P7-T03b Textures table model (`c8f6f6e`): `gui/textures_model.py` — a Qt table
+  over the P7-T03a rows (thumbnail and name, size, transparency, recommendation, format,
+  mipmaps, estimated size, notes) with plain header tooltips; format and mipmaps editable for
+  readable pictures; `edit_rows` / `reset_rows` for one or several rows keep only differences
+  from the recommendation; own choices bold; wrong edits refused with `ValueError` (setData:
+  False); filter all / changed / with notes. Review NEEDS_REVISION twice (missing tests for
+  multi-row reset, every kind of note, bold mipmaps and the one-mipmap wording; header jargon;
+  "1 mipmaps"; mipmaps checked only for readable rows), fixed; round 3 APPROVE, optional
+  points taken. 55 mutants caught. First gate stopped on vulture (unused Qt parameter), fixed;
+  gate 6,938 passed / 11 skipped. CI at `c8f6f6e`: Check Windows 154778286116 / Ubuntu 154778285645
+  (6,933/16 and 6,934/15).
 - 2026-12-18 P7-T03a Texture rows, overrides and thumbnails (`d2f298c`): `core/textures/rows.py`
   (one row per picture the course model's last export wrote: analysis or read error,
   recommendation, override, chosen format/mipmaps, estimated size, warnings; total and total
