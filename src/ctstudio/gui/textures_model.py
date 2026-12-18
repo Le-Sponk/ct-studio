@@ -137,10 +137,14 @@ class TexturesModel(QAbstractTableModel):
     def _update(self, table: dict[str, TextureOverride]) -> None:
         if self._snapshot is None or table == self._overrides:
             return
-        self._overrides = table
+        old, self._overrides = self._rows, table
         self._rows = self._snapshot.rows(table)
-        last = self.index(len(self._rows) - 1, len(COLUMNS) - 1)
-        self.dataChanged.emit(self.index(0, 0), last)
+        changed = [
+            at for at, (was, now) in enumerate(zip(old, self._rows, strict=True)) if was != now
+        ]
+        if changed:  # only the rows whose cells differ: a large table repaints less
+            first, last = self.index(changed[0], 0), self.index(changed[-1], len(COLUMNS) - 1)
+            self.dataChanged.emit(first, last)
 
     @override
     def rowCount(self, parent: Index = QModelIndex()) -> int:  # noqa: B008 - Qt's signature

@@ -12,7 +12,7 @@ from pathlib import Path
 
 import pytest
 from mapping_helpers import WORKING, GatedBlender, mapping, plain
-from PySide6.QtWidgets import QApplication, QLabel
+from PySide6.QtWidgets import QApplication, QDialog, QLabel
 from pytestqt.qtbot import QtBot
 from test_component_mode_visual import dark_palette
 from waits import settled
@@ -21,13 +21,13 @@ from wizard_fakes import shot
 from ctstudio.core.bridge.mapping_names import Part
 from ctstudio.core.bridge.run import BridgeRunError
 from ctstudio.core.errors import ToolNotFound
-from ctstudio.gui.views.mapping_dialog import ASKING, MappingDialog
+from ctstudio.gui.views.mapping_dialog import ASKING
 
 pytestmark = [pytest.mark.gui, pytest.mark.timeout(60)]
 SCREEN_WIDTH = 800
 
 
-def _fits(dialog: MappingDialog) -> bool:
+def _fits(dialog: QDialog) -> bool:
     """Every shown wrapped label has the height its text needs, inside the window."""
     QApplication.processEvents()
     labels = [label for label in dialog.findChildren(QLabel) if label.isVisible() and label.text()]
@@ -39,7 +39,7 @@ def _fits(dialog: MappingDialog) -> bool:
     )
 
 
-def picture(qtbot: QtBot, dialog: MappingDialog, folder: Path, name: str) -> None:
+def picture(qtbot: QtBot, dialog: QDialog, folder: Path, name: str) -> None:
     assert settled(qtbot, lambda: _fits(dialog)), f"{name}: a label is cut short"
     assert dialog.width() <= SCREEN_WIDTH and dialog.minimumSizeHint().width() <= SCREEN_WIDTH
     shot(dialog, name)

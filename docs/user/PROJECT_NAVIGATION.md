@@ -224,6 +224,32 @@ project details. While saving, the window cannot be closed. Save is off for a re
 project and while a build runs. If Blender, the settings file or the project cannot be read,
 the window says what went wrong and what to do next; close it, fix that, and open it again.
 
+## Choosing course texture formats
+
+Choose Project → Course textures… to see every picture the course model's last Blender export
+wrote, with CT Studio's recommendation for each: a texture format (how the Wii stores it;
+CMPR is the smallest for colour pictures, RGBA32 keeps every colour but is 8 times larger)
+and a mipmap count (smaller copies the Wii shows from far away). It is available when
+Project details is. Before the first export, or when the course model is your own file
+(manual mode), the window says so and lists nothing.
+
+Each row shows a small picture, the size, the transparency (None, Cut-out or See-through),
+the recommendation, the format and mipmaps that will be used, the estimated size in the track
+file, and any note (a picture that is not a power of two or larger than 1024 pixels, one that
+cannot be read, or a format CT Studio cannot make). Double-click a format or mipmap count to
+change it; the format list shows each format's estimated size. To change several textures at
+once, select their rows, choose a format and/or a mipmap count under the table ("Keep" leaves
+that value as it is) and press Apply (or Enter in those boxes). Reset to recommended forgets your choices for the
+selected rows. Your own choices are shown in bold. Show lists all textures, only the ones you
+changed, or only those with a note. Under the table, the total estimated size warns when the
+textures together are very large.
+
+Save writes only your own choices into the project file
+(`[components.course_model.textures]`), with the same backup and outside-edit checks as
+project details; Save is off until something changed, and Enter never saves (press Save).
+Cancel forgets changes you have not saved. Builds start using these choices
+once CT Studio builds the course model itself, which is not finished yet.
+
 ## Opening Blender and component folders
 
 Open in Blender starts Blender with the project's source file. It needs a writable project

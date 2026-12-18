@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+from functools import partial
 from pathlib import Path
 
 from PySide6.QtGui import QAction, QCloseEvent, QKeySequence
@@ -20,7 +21,13 @@ from ctstudio.core.components.registry import COMPONENT_BY_ID
 from ctstudio.core.errors import CTStudioError
 from ctstudio.core.project.project import Project
 from ctstudio.gui.mapping_prompt import MappingPrompt
-from ctstudio.gui.project_menu import MakeMapping, mapping_dialog, project_menu
+from ctstudio.gui.project_menu import (
+    MakeEditor,
+    details_dialog,
+    mapping_dialog,
+    project_menu,
+    textures_dialog,
+)
 from ctstudio.gui.recent_projects import RecentProjects
 from ctstudio.gui.services import AppServices
 from ctstudio.gui.settings_window import SettingsWindow
@@ -32,7 +39,6 @@ from ctstudio.gui.views.welcome_page import WelcomePage, choose_project
 from ctstudio.gui.window_dialogs import EditorsWindow, ToolsWindow, about_dialog
 
 MakeWizard = Callable[["MainWindow"], NewProjectWizard]
-MakeDetails = Callable[[AppServices, QWidget], ProjectDetailsDialog]
 MakeMode = Callable[[AppServices, str, str, QWidget], ProjectDetailsDialog]
 _SHUTDOWN_WAIT = 10.0  # seconds a running build gets to stop when the window closes
 TOOLS_LATER = "Close the other window first, then choose Settings → Tools…."
@@ -40,10 +46,6 @@ TOOLS_LATER = "Close the other window first, then choose Settings → Tools…."
 
 def _new_project_wizard(parent: MainWindow) -> NewProjectWizard:
     return NewProjectWizard(default_location=Path.home(), parent=parent)
-
-
-def _project_details_dialog(services: AppServices, parent: QWidget) -> ProjectDetailsDialog:
-    return ProjectDetailsDialog(services, parent=parent)
 
 
 def _component_mode_dialog(
@@ -62,9 +64,10 @@ class MainWindow(QMainWindow):
         services: AppServices | None = None,
         *,
         new_project: MakeWizard = _new_project_wizard,
-        edit_project: MakeDetails = _project_details_dialog,
+        edit_project: MakeEditor = details_dialog,
         edit_component: MakeMode = _component_mode_dialog,
-        edit_mapping: MakeMapping = mapping_dialog,
+        edit_mapping: MakeEditor = mapping_dialog,
+        edit_textures: MakeEditor = textures_dialog,
         recent_projects: RecentProjects | None = None,
         choose_folder: Callable[[QWidget], Path | None] = choose_project,
     ) -> None:
@@ -77,6 +80,7 @@ class MainWindow(QMainWindow):
         self._make_details = edit_project
         self._make_mode = edit_component
         self._make_mapping = edit_mapping
+        self._make_textures = edit_textures
         self._details: ProjectDetailsDialog | None = None
         self.setWindowTitle("CT Studio")
         self.resize(960, 600)
@@ -128,7 +132,9 @@ class MainWindow(QMainWindow):
         self.open_project_action.setToolTip("Open a CT Studio project folder.")
         self.open_project_action.triggered.connect(self._browse)
         file_menu.addAction(self.open_project_action)
-        self.mapping_action = project_menu(self.menuBar(), self, self._can_edit, self._edit_mapping)
+        textures = partial(self._edit_with, self._make_textures)
+        actions = project_menu(self.menuBar(), self, self._can_edit, self._edit_mapping, textures)
+        self.mapping_action, self.textures_action = actions
         self.mapping_prompt = MappingPrompt(self.services, self._can_edit, self._edit_mapping, self)
         self.welcome.busy_changed.connect(self.mapping_prompt.sync)
         self.welcome.busy_changed.connect(self._navigation)
@@ -200,10 +206,9 @@ class MainWindow(QMainWindow):
         return self.welcome.busy or busy
 
     def _browse(self) -> None:
-        if self._blocked():
-            return
-        self._home()
-        self.welcome.browse()
+        if not self._blocked():
+            self._home()
+            self.welcome.browse()
 
     def _new_project(self) -> None:
         """File → New project…: a fresh wizard each time; the new project becomes current."""
@@ -308,14 +313,14 @@ class MainWindow(QMainWindow):
         return self.dashboard_page
 
     def _edit_project(self) -> None:
-        if not self._can_edit():
-            return
-        self._open_editor(self._make_details(self.services, self))
+        self._edit_with(self._make_details)
 
     def _edit_mapping(self) -> None:
-        """Project → Blender collections…, under the same conditions as Project details."""
+        self._edit_with(self._make_mapping)
+
+    def _edit_with(self, make: MakeEditor) -> None:
         if self._can_edit():
-            self._open_editor(self._make_mapping(self.services, self))
+            self._open_editor(make(self.services, self))
 
     def _can_edit(self) -> bool:
         project = self.services.project

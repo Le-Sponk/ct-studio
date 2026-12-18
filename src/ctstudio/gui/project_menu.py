@@ -1,4 +1,5 @@
-"""The Project menu: windows about the open project (P6-T02c2: Blender collections)."""
+"""The Project menu: windows about the open project (P6-T02c2: Blender collections;
+P7-T03c: course textures)."""
 
 from __future__ import annotations
 
@@ -10,23 +11,44 @@ from PySide6.QtWidgets import QMenuBar, QWidget
 from ctstudio.gui.services import AppServices
 from ctstudio.gui.views.mapping_dialog import MappingDialog
 from ctstudio.gui.views.project_details import ProjectDetailsDialog
+from ctstudio.gui.views.textures_dialog import TexturesDialog
 
-MakeMapping = Callable[[AppServices, QWidget], ProjectDetailsDialog]
+MakeEditor = Callable[[AppServices, QWidget], ProjectDetailsDialog]
+
+
+def details_dialog(services: AppServices, parent: QWidget) -> ProjectDetailsDialog:
+    return ProjectDetailsDialog(services, parent=parent)
 
 
 def mapping_dialog(services: AppServices, parent: QWidget) -> ProjectDetailsDialog:
     return MappingDialog(services, parent=parent)
 
 
+def textures_dialog(services: AppServices, parent: QWidget) -> ProjectDetailsDialog:
+    return TexturesDialog(services, parent=parent)
+
+
 def project_menu(
-    bar: QMenuBar, owner: QWidget, can_open: Callable[[], bool], open_mapping: Callable[[], None]
-) -> QAction:
-    """Add the menu; its Blender collections… action is on when ``can_open()`` says so."""
+    bar: QMenuBar,
+    owner: QWidget,
+    can_open: Callable[[], bool],
+    open_mapping: Callable[[], None],
+    open_textures: Callable[[], None],
+) -> tuple[QAction, QAction]:
+    """Add the menu; its actions are on when ``can_open()`` says so."""
     menu = bar.addMenu("&Project")
-    action = QAction("&Blender collections…", owner)
-    action.setObjectName("mappingAction")
-    action.setToolTip("Choose which Blender collection is each part of the track.")
-    action.triggered.connect(open_mapping)
-    menu.addAction(action)
-    menu.aboutToShow.connect(lambda: action.setEnabled(can_open()))
+    mapping = _action(owner, "&Blender collections…", "mappingAction", open_mapping)
+    mapping.setToolTip("Choose which Blender collection is each part of the track.")
+    textures = _action(owner, "Course &textures…", "texturesAction", open_textures)
+    textures.setToolTip("Choose the format and mipmap count of each course texture.")
+    for action in (mapping, textures):
+        menu.addAction(action)
+    menu.aboutToShow.connect(lambda: [a.setEnabled(can_open()) for a in (mapping, textures)])
+    return mapping, textures
+
+
+def _action(owner: QWidget, text: str, name: str, triggered: Callable[[], None]) -> QAction:
+    action = QAction(text, owner)
+    action.setObjectName(name)
+    action.triggered.connect(triggered)
     return action

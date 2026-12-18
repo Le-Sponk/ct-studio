@@ -155,9 +155,17 @@ def test_an_edit_signals_every_cell(qapp: QApplication, tmp_path: Path) -> None:
     assert len(signalled) == 1
     first, last = signalled.pop()[:2]
     assert isinstance(first, QModelIndex) and isinstance(last, QModelIndex)
-    assert (first.row(), first.column(), last.row(), last.column()) == (0, 0, 2, len(COLUMNS) - 1)
+    assert (first.row(), first.column(), last.row(), last.column()) == (1, 0, 1, len(COLUMNS) - 1)
+    model.edit_rows([0, 2], format="IA8")
+    first, last = signalled.pop()[:2]
+    assert isinstance(first, QModelIndex) and isinstance(last, QModelIndex)
+    assert (first.row(), last.row(), last.column()) == (0, 2, len(COLUMNS) - 1)
     model.edit_rows([1], mipmaps=0)  # the same again: nothing changes
-    assert signalled == [] and model.overrides == {"glass.png": TextureOverride(mipmaps=0)}
+    assert signalled == [] and model.overrides == {
+        "glass.png": TextureOverride(mipmaps=0),
+        "road.png": TextureOverride(format="IA8"),
+        "fence.png": TextureOverride(format="IA8"),
+    }
 
 
 type Edit = tuple[list[int], str | None, int | None]  # rows, format, mipmaps; None, None: reset

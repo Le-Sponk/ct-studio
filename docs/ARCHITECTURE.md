@@ -91,6 +91,7 @@ src/ctstudio/
                  tools_page.py machine_choice.py editors_page.py editors_parts.py
                  custom_tool_dialog.py advanced_page.py appearance_section.py
                  wine_prefix_section.py mapping_dialog.py source_card.py card_focus.py
+                 textures_dialog.py
     (planned: viewport/ for the 3D preview, Phase 9)
   blender_bridge/ runner.py blender_scene.py run_job.py preview_mesh.py scene_checks.py
                  # inside Blender: stdlib, bpy and core/bridge's file modules (§2, BRIDGE.md)
@@ -793,7 +794,8 @@ interrupts arrive as one `LaunchResult`; `edit_action`, `editor_action` (with `d
   override edits are Qt-free (`core/textures/rows.py`): only values that differ from the
   recommendation are stored. `gui/textures_model.py` (P7-T03b) is the window's table: a Qt
   model holding the unsaved override table (edits for one or several rows, reset) and a
-  filter (all / changed / with notes).
+  filter (all / changed / with notes). `views/textures_dialog.py` (P7-T03c, Project → Course
+  textures…) follows the Project details lifecycle: load and save on its joined worker.
 - Settings (`settings_window.py`, one window): Tools (doctor report, tool paths, Re-check),
   Editors (built-in order, own programs, Wine prefixes), Build (project `[build]` choices;
   This computer: `build_jobs`), Appearance (`colour_scheme`), Advanced (`show_tool_commands`,
