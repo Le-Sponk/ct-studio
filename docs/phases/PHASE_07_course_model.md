@@ -484,6 +484,8 @@ material. Backups always.
   provides it. The report is a **visible warning** in the Issues panel and the build log,
   naming the orphaned material and the fix (rename back, or re-capture/forget) — never
   a debug-only log line. Verified by a test here and by HC2 step 6 (explicit item).
+  The course model run already makes this note (`material_orphan`, P7-T05a3); when "Forget
+  captured edits" lands, name that control in its text (P7-T05a3 review 2).
 - Do **not** use ABMatt copy/paste as the reapply path: its autofix deletes the
   orphaned texture on a name miss and cannot be disabled in 1.3.2.
 - If a JSON diff is used for the summary, keep the `<stem>.bin` sidecar with the

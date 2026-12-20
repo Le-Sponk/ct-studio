@@ -2272,6 +2272,11 @@ P6-T07 awaits the owner's decision)
   Xvfb, no Python 3.12 yet. [ENVIRONMENT.md](docs/dev/ENVIRONMENT.md) — commit b69cc17
 
 ## Plan changes
+- 2026-12-21 P7-T05a3 (course model pipeline run): the real-tool test moves to P7-T05b, as
+  the phase file allowed, and the leaf stays one piece at about 570 changed lines with tests
+  (the notes belong with the run that makes them); the run also builds without material
+  settings when ABMatt is missing (the P7-T05 plan's warning) and reports captured edits for
+  materials the model no longer has (agent, owner may overrule; phase file P7-T05a3).
 - 2026-12-20 P7-T05 split into a1 (preparing the export: rszst silently swaps JPG/TGA and
   pictures over 1024 px for a stand-in, measured), a2 (texture specs), a3 (pipeline run:
   import, formats, rules, model check, staging without `.bak`), b (build graph, backend choice, caching), c (card),
