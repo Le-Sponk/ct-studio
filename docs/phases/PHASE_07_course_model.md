@@ -407,7 +407,7 @@ assemble → validate`; the cache key changes with overrides, backend and pictur
 `only="course_model"` works; a named backend not found stops the plan; notes become
 warnings; the work folder is gone after success, failure and cancel.
 
-#### [ ] P7-T05b2 — Component status lists the chosen backend's tools
+#### [x] P7-T05b2 — Component status lists the chosen backend's tools (commit c1385c7)
 The course model card and `ctstudio status` list the tools of the backend the build would
 choose (no RiiStudio CLI error when the ABMatt route is complete; wszst listed; optional tools
 as optional). `ctstudio doctor` checks tools without a project, so it cannot know a project's

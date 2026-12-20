@@ -5,9 +5,9 @@
 
 **Current phase:** 6 — Blender bridge (P6 gate passed, tag `phase-06-done`; HC1 pending;
 P6-T07 awaits the owner's decision)
-**Next task:** P5-HC1 — Human checkpoint 1 (owner); agent: P7-T05b2
+**Next task:** P5-HC1 — Human checkpoint 1 (owner); agent: P7-T05b3
 **Name:** CT Studio · package/CLI `ctstudio` · project data `.ctstudio/` (ADR-015)
-**Last green commit:** `b2ffa57` (Check, Windows + Ubuntu; Integration in CI run 50643867555, Windows + Ubuntu)
+**Last green commit:** `c1385c7` (Check, Windows + Ubuntu; Integration in CI run 50656208191, Windows + Ubuntu)
 
 ## In progress
 - P5-HC1 — Human checkpoint 1 (owner, on the Mint host): see "Needs human — BLOCKING".
@@ -19,9 +19,19 @@ P6-T07 awaits the owner's decision)
   `.brres` files into `files/objects/` (or set up auto-add), rebuild, and retry the cannon.
   Later (agent): `--pt-dir` so the archive keeps the original's `./` folder (cosmetic;
   `wszst diff` lists every file as different without it).
-- P7-T05b2 — The course model card names the chosen backend's tools (agent).
+- P7-T05b3 — Real-tool course model builds (agent): the fixture project builds with the
+  real tools on both backends, passes `wszst check` and skips on the second build.
 
 ## Done (newest first)
+- 2026-12-21 P7-T05b2 Course model status names the chosen backend's tools (`c1385c7`): the
+  course model card and `ctstudio status` list Blender plus the tools of the backend the build
+  would choose (`pipelines/backends.py`, shared with the build plan): RiiStudio CLI or ABMatt,
+  with wimgt and wszst on both routes; ABMatt optional on the RiiStudio route ("without ABMatt,
+  material settings … are not applied"). A part's status counts only tools a build can start
+  (not through Wine). Plan change: `ctstudio doctor` unchanged (no project). Review: three
+  rounds, APPROVE (all 96 tool sets checked against the plan). 18 mutants caught. Gate
+  7,257 / 11. CI run 50656208191: Check Windows 7,252/16 (job 156308576254), Ubuntu 7,253/15
+  (job 156308576543); Integration Windows + Ubuntu green.
 - 2026-12-21 P7-T05b1 The course model step and its planning (`b2ffa57`):
   `core/build/course_model_step.py` builds a course model in auto mode as `stage:course_model`
   right after the Blender export. The backend is chosen when the build is planned (the
