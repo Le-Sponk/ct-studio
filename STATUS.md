@@ -5,9 +5,9 @@
 
 **Current phase:** 6 — Blender bridge (P6 gate passed, tag `phase-06-done`; HC1 pending;
 P6-T07 awaits the owner's decision)
-**Next task:** P5-HC1 — Human checkpoint 1 (owner); agent: P7-T05b1
+**Next task:** P5-HC1 — Human checkpoint 1 (owner); agent: P7-T05b2
 **Name:** CT Studio · package/CLI `ctstudio` · project data `.ctstudio/` (ADR-015)
-**Last green commit:** `aa12fb6` (Check, Windows + Ubuntu; Integration run 50633851484 at `631e0b5`, Windows + Ubuntu)
+**Last green commit:** `b2ffa57` (Check, Windows + Ubuntu; Integration in CI run 50643867555, Windows + Ubuntu)
 
 ## In progress
 - P5-HC1 — Human checkpoint 1 (owner, on the Mint host): see "Needs human — BLOCKING".
@@ -19,10 +19,20 @@ P6-T07 awaits the owner's decision)
   `.brres` files into `files/objects/` (or set up auto-add), rebuild, and retry the cannon.
   Later (agent): `--pt-dir` so the archive keeps the original's `./` folder (cosmetic;
   `wszst diff` lists every file as different without it).
-- P7-T05b1 — The course model step and its planning (agent): the course model built in
-  auto mode as the step `stage:course_model`.
+- P7-T05b2 — The course model card names the chosen backend's tools (agent).
 
 ## Done (newest first)
+- 2026-12-21 P7-T05b1 The course model step and its planning (`b2ffa57`):
+  `core/build/course_model_step.py` builds a course model in auto mode as `stage:course_model`
+  right after the Blender export. The backend is chosen when the build is planned (the
+  project file's, else RiiStudio CLI when found, else ABMatt with wimgt); its optional tools
+  are used when found (Wine-only counts as not found), each tool looked for once. The cache
+  key follows the exported model, captured edits, the pictures the export wrote (read after
+  the export ran: `Node.late_inputs`), the overrides (without unknown keys), the backend and
+  the model name. Review: round 1 found a rebuild after the first export and a TOML date that
+  broke planning; both fixed; round 2 APPROVE (whole builds through `run_build`, jobs 1 and
+  2). 30 mutants caught. Gate 7,245 / 11. CI run 50643867555: Check Windows 7,240/16 (job
+  156269954003), Ubuntu 7,241/15 (job 156269953770); Integration Windows + Ubuntu green.
 - 2026-12-21 P7-T05a3 Course model pipeline run (`631e0b5`): `core/pipelines/course_model.py`
   builds the course model from the export in a work folder: prepared pictures, only the
   captured `*.rspreset` edits, import as `course`, texture formats, material rules (captured

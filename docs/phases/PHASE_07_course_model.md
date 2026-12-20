@@ -392,7 +392,7 @@ moves to b for the budget.
 Split (2026-12-21, agent, owner may overrule) into b1–b3: the step and its planning alone pass
 the leaf budget, and the real-tool tests (with a3's) need their own review.
 
-#### [ ] P7-T05b1 — The course model step and its planning (core, fake tools)
+#### [x] P7-T05b1 — The course model step and its planning (core, fake tools) (commit b2ffa57)
 Node `stage:course_model` (inputs: the export's files and the captured folder
 `overrides/captured/course_model/`; params: the course model table and the backend; tools
 from the backend chosen when the build is planned), made for the course model in auto mode
