@@ -132,6 +132,12 @@ From the Deep Clean #1 consistency audit (docs/reviews/DEEP_CLEAN_1.md):
   on another row removes the edited row before the click is placed; the click lands on the
   row below (or none). Fix by re-filtering after the event (a deferred filter refresh) and
   test with a real mouse click on the next row.
+- Course model texture plan, a picture named `.png` that is not PNG data and could not be
+  converted (P7-T05a2 review 2): when `course_pictures` cannot save the PNG (a write error
+  in the work folder), the copy keeps the original bytes under the `.png` name, so
+  `course_textures.texture_plan` plans it and `set_formats` refuses the build with "not a
+  PNG file" (a clear message). Mark such copies in `PreparedPicture` (converted or left)
+  and skip them in the plan; test by forcing the save to fail for a JPEG named `x.png`.
 
 ### [ ] P13-T05 — Dependency & size audit
 Remove unused dependencies; check licences; package size budget; exclude unused Qt plugins/translations.

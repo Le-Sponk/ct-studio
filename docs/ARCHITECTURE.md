@@ -69,6 +69,7 @@ src/ctstudio/
     validation/  issues.py wszst_check.py report.py issue_parts.py   # planned: kmp_rules.py
     pipelines/   brres_backend.py   # BrresBackend interface + choose_backend (ADR-004)
                  course_pictures.py # the export copy the course model import reads (P7-T05a1)
+                 course_textures.py # which course textures are re-encoded, notes (P7-T05a2)
     textures/    analyze.py recommend.py   # picture analysis, TEX0 format advice (P7-T02)
                  rows.py thumbs.py         # Textures window rows + overrides, thumbnails (P7-T03a)
     materials/   rules.py dae_map.py overrides.py  # effective material settings, DAE material map (P7-T04a), override edits (P7-T04d1)
