@@ -287,7 +287,7 @@ material's transparency, cull or wrap ("auto" clears it; an override left empty 
 writes only overrides and keeps unknown keys and other sections, same overrides write
 nothing, stale file refused, disk error); unit tests for the override edits; mutants caught.
 
-##### [ ] P7-T04d2 — Materials table model (no window)
+##### [x] P7-T04d2 — Materials table model (no window) (commit aa06bdd)
 `gui/materials_model.py`: one row per material: name, pictures, transparency, sides drawn,
 wrap across and down (effective value, bold when yours, the source in the tooltip), hints;
 transparency, cull and wrap editable with "auto"; a captured material is read-only.

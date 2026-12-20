@@ -5,9 +5,9 @@
 
 **Current phase:** 6 — Blender bridge (P6 gate passed, tag `phase-06-done`; HC1 pending;
 P6-T07 awaits the owner's decision)
-**Next task:** P5-HC1 — Human checkpoint 1 (owner); agent: P7-T04d2
+**Next task:** P5-HC1 — Human checkpoint 1 (owner); agent: P7-T04d3
 **Name:** CT Studio · package/CLI `ctstudio` · project data `.ctstudio/` (ADR-015)
-**Last green commit:** `4f267d3` (Check, Windows + Ubuntu; Integration run 50281478760, Windows + Ubuntu)
+**Last green commit:** `aa06bdd` (Check, Windows + Ubuntu; Integration run 50468841771, Windows + Ubuntu)
 
 ## In progress
 - P5-HC1 — Human checkpoint 1 (owner, on the Mint host): see "Needs human — BLOCKING".
@@ -19,11 +19,18 @@ P6-T07 awaits the owner's decision)
   `.brres` files into `files/objects/` (or set up auto-add), rebuild, and retry the cannon.
   Later (agent): `--pt-dir` so the archive keeps the original's `./` folder (cosmetic;
   `wszst diff` lists every file as different without it).
-- P7-T04d2 — Materials table model (agent). `gui/materials_model.py`: rows over the
-  material rules, edits through `core/materials/overrides.py`, notes (hints, shared names,
-  hidden older choices), choices for the window's editor, `edited` signal.
+- P7-T04d3 — Materials window (agent): Project → Course materials… over d1/d2.
 
 ## Done (newest first)
+- 2026-12-18 P7-T04d2 Materials table model (`aa06bdd`): `gui/materials_model.py`, a Qt
+  table over the material rules with the unsaved override table: name, pictures,
+  see-through, sides, wrap across and down in plain words (your choices bold, the source in
+  each tooltip); edits and resets for one or several rows; notes for hints, cut-out, unread
+  pictures, Blender materials sharing a name and an older choice the shared one hides (both
+  rows); BrawlCrate-edited rows read-only; editor choices with "Auto (what it gives)"; an
+  `edited` signal for the Save button. Review: three rounds, APPROVE. 39 mutants caught.
+  Gate 7,140 / 11. CI at `aa06bdd`: Check Windows 155115710454 / Ubuntu 155115710066
+  (7,135/16 and 7,136/15), run 50289479705; Integration run 50468841771, Windows + Ubuntu.
 - 2026-12-18 P7-T04d1 Materials data and saving (`4f267d3`): `gui/materials_service.py`
   lists the course model's materials from the last export's DAE with each picture's alpha
   class and gives the material rules for saved or unsaved overrides; notes instead of rows
