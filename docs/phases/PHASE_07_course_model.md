@@ -439,7 +439,7 @@ failed run delivers nothing, ABMatt refuses, cancel starts nothing); integration
 rszst optimises the fixture model keeping what the reader reads and the captured edits, and
 cannot optimise an ABMatt conversion.
 
-#### [ ] P7-T05e1 — The Materials window reads the built model
+#### [x] P7-T05e1 — The Materials window reads the built model (commit 6502a08)
 The Materials window's filter and LOD bias, read-only, from the course model CT Studio last
 built (the reader's material layers); before a build, the window says they are known after
 it. The Textures window's tiling stays from the export and the overrides, as the build decides

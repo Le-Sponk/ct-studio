@@ -5,9 +5,9 @@
 
 **Current phase:** 6 — Blender bridge (P6 gate passed, tag `phase-06-done`; HC1 pending;
 P6-T07 awaits the owner's decision)
-**Next task:** P5-HC1 — Human checkpoint 1 (owner); agent: P7-T05e1
+**Next task:** P5-HC1 — Human checkpoint 1 (owner); agent: P7-T06
 **Name:** CT Studio · package/CLI `ctstudio` · project data `.ctstudio/` (ADR-015)
-**Last green commit:** `89784f7` (Check, Windows + Ubuntu; Integration run 50685757690, Windows + Ubuntu)
+**Last green commit:** `6502a08` (Check, Windows + Ubuntu; Integration run 50694079424, Windows + Ubuntu)
 
 ## In progress
 - P5-HC1 — Human checkpoint 1 (owner, on the Mint host): see "Needs human — BLOCKING".
@@ -19,9 +19,21 @@ P6-T07 awaits the owner's decision)
   `.brres` files into `files/objects/` (or set up auto-add), rebuild, and retry the cannon.
   Later (agent): `--pt-dir` so the archive keeps the original's `./` folder (cosmetic;
   `wszst diff` lists every file as different without it).
-- P7-T05e1 — The Materials window reads the built model (agent).
+- P7-T06 — Power-user hooks and advanced Wiimm options (agent; P7-T05e2 waits for the
+  owner's two build-run answers, Needs human).
 
 ## Done (newest first)
+- 2026-12-21 P7-T05e1 The Materials window reads the built model (`6502a08`): read-only
+  Filter ("Smooth, blended mipmaps", "Smooth; blocky up close") and LOD bias columns from the
+  course model CT Studio last built ("Varies" with each picture in the tooltip; "After a
+  build" before one or when changed outside CT Studio; "Not in the build"); a setting saved
+  since keeps them (no setting changes a filter); only the "course" model is read; Blender
+  name or DAE id, whichever names more. Textures tiling stays from export and overrides
+  (Plan changes). brres_build moved to tests/fakes; the dark test palette greys disabled
+  text. Review NEEDS_REVISION (a saved setting hid the values), fixed with the optional
+  points. 16 mutants caught. Gate 7,293 / 11. CI run 50694079428: Check Windows 7,288/16
+  (job 156427732230), Ubuntu 7,289/15 (job 156427731922); Integration run 50694079424
+  Windows + Ubuntu green.
 - 2026-12-21 P7-T05d1 Measure `rszst optimize`; the backends' optimise operation
   (`89784f7`): measured and recorded in TOOLS.md (keeps materials, textures and captured
   edits, rszst reads the result; no facepoints gained on models rszst made, the fixture or
