@@ -5,7 +5,7 @@
 
 **Current phase:** 6 — Blender bridge (P6 gate passed, tag `phase-06-done`; HC1 pending;
 P6-T07 awaits the owner's decision)
-**Next task:** P5-HC1 — Human checkpoint 1 (owner); agent: P7-T05d
+**Next task:** P5-HC1 — Human checkpoint 1 (owner); agent: P7-T05d1
 **Name:** CT Studio · package/CLI `ctstudio` · project data `.ctstudio/` (ADR-015)
 **Last green commit:** `9521d8b` (Check, Windows + Ubuntu; Integration run 50678031357, Windows + Ubuntu)
 
@@ -19,7 +19,7 @@ P6-T07 awaits the owner's decision)
   `.brres` files into `files/objects/` (or set up auto-add), rebuild, and retry the cannon.
   Later (agent): `--pt-dir` so the archive keeps the original's `./` folder (cosmetic;
   `wszst diff` lists every file as different without it).
-- P7-T05d — Release optimise (agent).
+- P7-T05d1 — Measure `rszst optimize`; the backends' optimise operation (agent).
 
 ## Done (newest first)
 - 2026-12-21 P7-T05c Course model card shows the last build (`9521d8b`): under its summary,
@@ -2330,6 +2330,15 @@ P6-T07 awaits the owner's decision)
   Xvfb, no Python 3.12 yet. [ENVIRONMENT.md](docs/dev/ENVIRONMENT.md) — commit b69cc17
 
 ## Plan changes
+- 2026-12-21 P7-T05d2 (release builds optimise the course model) moved to Phase 13: the
+  d1 measurement found `rszst optimize` gains nothing on models rszst makes (no fewer
+  facepoints, same size) and grows with the square of the size, so running it in every
+  release build costs time and risk for nothing; Phase 13 runs it only if real tracks show
+  a gain (agent, owner may overrule; P7-T05d1 review).
+- 2026-12-21 P7-T05d split into d1 (measure `rszst optimize`, record it, the adapter and the
+  backends' operation) and d2 (release builds run it; ABMatt warns; the release-build
+  integration test): together they pass the leaf budget (agent, owner may overrule; phase
+  file P7-T05d).
 - 2026-12-21 P7-T05b2: `ctstudio doctor` keeps checking tools without a project (it cannot
   know a project's backend); the course model card and `ctstudio status` list the chosen
   backend's tools instead (agent, owner may overrule; review 1 of P7-T05b2).

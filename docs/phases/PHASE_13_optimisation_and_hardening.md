@@ -151,6 +151,15 @@ From the Deep Clean #1 consistency audit (docs/reviews/DEEP_CLEAN_1.md):
   already names it. Skip that note when the export step needs ABMatt; test with the minimap
   in auto mode and every tool but ABMatt. Also: a unit test that checks the card against the
   build plan for every set of tools (review 3's probe), so the two cannot drift apart.
+- Release optimise (was P7-T05d2; deferred after P7-T05d1's measurement): `rszst optimize`
+  gained no facepoints on any model rszst made (fixture, 7,200 and 28,800 triangles), grows
+  about with the square of the size and leaves a backup beside the model it replaces. Run it
+  in release builds only if a measurement on real tracks (the owner's, or one saved by
+  BrawlCrate) shows a gain: optimise in the step's work folder before the model is staged
+  (no `.bak` in the stage, which the pack step would put in the SZS), scale its timeout with
+  the facepoints, warn on the ABMatt route; acceptance as planned: a release build of the
+  fixture optimises and passes the reader and `wszst check`, a test build does not, ABMatt
+  warns, no backup in `wszst list`. The backends' `optimize` (P7-T05d1) is ready.
 - Course model card read during a build (P7-T05c review 1): a status refresh while a build
   runs can open the staged `course_model.brres` (the card's counts) just as the step replaces
   it, and on Windows `os.replace` fails while the file is open. The window is short and the

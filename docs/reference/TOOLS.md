@@ -123,8 +123,8 @@ input sizes/magic and created/changed files. Observed details:
   `../` references are read and named `../fence`.
 
 ### Adapter (P2-T05e, verified Alpha 5.11.5 Windows 11)
-`ctstudio.core.tools.riistudio` exposes `import_brres`, `brres_to_json`, `json_to_brres`
-and `dump_presets`. Every call copies its inputs into a private `ctstudio-rszst-*` temp
+`ctstudio.core.tools.riistudio` exposes `import_brres`, `brres_to_json`, `json_to_brres`,
+`dump_presets` and `optimize` (P7-T05d1, below). Every call copies its inputs into a private `ctstudio-rszst-*` temp
 folder under fixed ASCII names (`model.dae`, `in.brres`, `in.json`/`in.bin`, `presets/`),
 runs rszst there with bare names, then copies the checked outputs to the destination
 (existing files need `overwrite=True` and keep a timestamped `.bak`). It refuses, before
@@ -149,6 +149,37 @@ show its banner and program name
 differ while the text is otherwise equivalent; they do NOT verify Linux operation output.
 A native `linux-ops.json` is still needed before claiming the real Linux CLI's progress,
 paths and file effects match the Windows operation recording.
+
+### optimize (P7-T05d1, measured Alpha 5.11.5, Windows 11, 2026-12-21)
+`rszst optimize [-v] <FROM> [TO]` ("Optimize a BRRES or BMD file"; `-v` is its only option).
+Measured on CT Studio's course model of the rszst fixture (4 materials, 4 textures, 320
+facepoints; texture override and material rules applied, ABMatt-edited):
+
+- It runs a "facepoint" reduction strategy (single-core) mesh by mesh, 0.1-0.3 s here.
+  On the fixture the facepoints stay 320 and the file grows by 64 bytes; `brres-to-json`
+  shows the only change: the model's one envelope matrix is dropped and each mesh's
+  `current_matrix` goes from 0 to -1.
+- On larger models rszst made, it gains nothing either (P7-T05d1 review, generated flat
+  grids textured with the fixture's `road.png`, imported with `import-brres`; rszst prints
+  "Reduction of 0.00%"): 7,200 triangles in order or shuffled, 7,320 → 7,320 facepoints,
+  125,056 bytes unchanged, 0.3-0.5 s; 28,800 shuffled triangles, 29,040 → 29,040, 473,856
+  bytes unchanged, 3.4 s. `import-brres` already writes near-optimal strips (60 strips of
+  122 points). The time grows about with the square of the size (4x the triangles, 11x
+  the time), so a model of some 250,000 triangles would pass the adapter's 300 s timeout.
+  A model saved by another tool (BrawlCrate) was not measured.
+- Materials (cull, translucency), textures (format, size, mipmaps) and model names stay as
+  CT Studio's reader reads them; `dump-presets` after it gives byte-identical presets
+  (captured edits are kept); rszst reads the result (`brres-to-json`); optimising again
+  writes a different file that reads the same.
+- Without `TO` it overwrites `FROM` (exit 0, "will be overwritten" on stderr). A non-ASCII
+  `TO` is written under a mangled name (ANSI argv), so the adapter stages `in.brres` →
+  `out.brres` like every other call.
+- An ABMatt conversion (the ABMatt backend's model) fails: exit -1, "Failed to read MDL0
+  course: Invalid quantization for normal data: U16", nothing written. A non-BRRES input:
+  exit -1, "Bounds error". So the ABMatt backend cannot optimise (`BackendUnsupported`).
+- Pinned by `tests/integration/test_rszst_optimize_real.py` (Windows; Linux CI through the
+  Wine copy). Whether the game draws the optimised model the same is not verified (a
+  human check in Dolphin, with the release build of P7-T05d2).
 
 ### Verified conversion commands (S3b, rszst Alpha 5.11.5 / ABMatt 1.3.2, Linux)
 

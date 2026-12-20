@@ -12,6 +12,8 @@
   source picture, wszst swaps the TEX0 files into the model; the materials are untouched.
 * ``capture_material_state``: ``riistudio.dump_presets``, replacing earlier presets of the
   same materials (each kept as a backup).
+* ``optimize``: ``riistudio.optimize`` in place (the model before it kept as a backup);
+  materials, textures and captured edits stay as they were (measured P7-T05d1).
 
 Without ABMatt and wimgt the backend is still chosen and imports, inspects and captures;
 a material change then raises ``BackendUnsupported`` before any tool runs, and so does a
@@ -37,7 +39,7 @@ from ctstudio.core.pipelines.material_settings import apply_settings
 from ctstudio.core.pipelines.texture_formats import set_formats
 from ctstudio.core.tools.discovery import ToolLocation
 from ctstudio.core.tools.process import CancelToken
-from ctstudio.core.tools.riistudio import dump_presets, import_brres
+from ctstudio.core.tools.riistudio import dump_presets, import_brres, optimize
 
 
 @dataclass(frozen=True)
@@ -96,3 +98,7 @@ class RszstBackend:
             brres, dest_dir, overwrite=True, executable=self._rszst(), cancel=self.cancel
         )
         return tuple(presets)
+
+    def optimize(self, brres: Path) -> ModelInfo:
+        optimize(brres, brres, overwrite=True, executable=self._rszst(), cancel=self.cancel)
+        return self.inspect(brres)

@@ -118,6 +118,10 @@ class AbmattBackend:
     def capture_material_state(self, brres: Path, dest_dir: Path) -> tuple[Path, ...]:
         raise BackendUnsupported(self.id, "capture_material_state", hint=SET_UP_RSZST)
 
+    def optimize(self, brres: Path) -> ModelInfo:
+        """ABMatt has no optimiser, and rszst cannot read an ABMatt conversion (P7-T05d1)."""
+        raise BackendUnsupported(self.id, "optimize", hint=SET_UP_RSZST)
+
 
 def mipmaps_for(texture: BrresTexture, options: ImportOptions) -> int:
     """rszst's rule (measured on 5.11.5, TOOLS.md): at most ``options.mipmaps`` smaller

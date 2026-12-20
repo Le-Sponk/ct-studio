@@ -116,6 +116,9 @@ class FakeBackend:
     def capture_material_state(self, brres: Path, dest_dir: Path) -> tuple[Path, ...]:
         raise AssertionError("the pipeline never captures")
 
+    def optimize(self, brres: Path) -> ModelInfo:
+        raise AssertionError("the pipeline does not optimise yet (P7-T05d2)")
+
 
 def export(tmp_path: Path) -> CourseModelInput:
     folder = tmp_path / "exports"

@@ -429,12 +429,15 @@ known; read from the staged file on a worker) and the step's warnings.
 **Acceptance:** pytest-qt with a fake build; warnings listed; nothing read on the GUI thread
 (slow reader test); screenshots light and dark.
 
-#### [ ] P7-T05d — Release optimise
+#### [ ] P7-T05d1 — Measure `rszst optimize`; the backends' optimise operation
 Measure `rszst optimize` (arguments, effect, the result still read by the reader, rszst and
-ABMatt, captured edits kept), record it, add it to the backends (ABMatt: unsupported), run it
-in release builds only; a backend that cannot gives a warning.
-**Acceptance:** integration: a release build of the fixture optimises and passes the reader
-and `wszst check`; a test build does not; ABMatt warns.
+ABMatt, captured edits kept), record it (docs/reference/TOOLS.md), add `optimize` to the
+adapter and the backends (rszst: in place, the model before it kept as a backup; ABMatt:
+unsupported).
+**Acceptance:** unit tests with scripted runs (bare ASCII names, overwrite and backup, a
+failed run delivers nothing, ABMatt refuses, cancel starts nothing); integration: the real
+rszst optimises the fixture model keeping what the reader reads and the captured edits, and
+cannot optimise an ABMatt conversion.
 
 #### [ ] P7-T05e — Windows that read the built model; build-run decisions
 The Materials window's filter and LOD bias, read-only, and the Textures window's tiling from

@@ -1,4 +1,5 @@
-"""Typed adapter for RiiStudio's ``rszst`` CLI (pinned 5.11.5): DAE import, JSON, presets.
+"""Typed adapter for RiiStudio's ``rszst`` CLI (pinned 5.11.5): DAE import, JSON, presets,
+``optimize`` (P7-T05d1).
 
 Measured on Windows (P2-T05e, docs/reference/TOOLS.md):
 
@@ -236,6 +237,29 @@ def json_to_brres(
             cancel,
         )
         return deliver(destination, _output(json_path, work / "out.brres", BRRES_MAGIC))
+
+
+def optimize(
+    brres: Path,
+    destination: Path,
+    *,
+    overwrite: bool = False,
+    executable: Path | None = None,
+    timeout: float = 300,
+    cancel: CancelToken | None = None,
+) -> Path:
+    """``rszst optimize``: ``brres`` with its meshes re-stripped for fewer facepoints (on
+    models rszst made it gains none, measured P7-T05d1, docs/reference/TOOLS.md);
+    ``destination`` may be ``brres`` itself (overwrite).
+
+    Always given an output name: without one rszst overwrites its input, and an ABMatt
+    conversion it cannot read fails (exit -1, nothing written)."""
+    brres, destination = Path(brres).resolve(), Path(destination).resolve()
+    _free(brres, destination, overwrite=overwrite)
+    with stage("rszst") as work:
+        shutil.copyfile(brres, work / "in.brres")
+        _run(brres, ["optimize", "in.brres", "out.brres"], work, executable, timeout, cancel)
+        return deliver(destination, _output(brres, work / "out.brres", BRRES_MAGIC))
 
 
 def dump_presets(

@@ -34,6 +34,7 @@ Operation = Literal[
     "capture_material_state",
     "apply_material_settings",
     "reapply_material_state",  # ImportOptions.material_state (P7-T01d)
+    "optimize",  # release builds (P7-T05d)
 ]
 # Named as Settings → Tools names the tools (core.tools.registry).
 BACKEND_NAMES: Mapping[BackendId, str] = {"rszst": "RiiStudio CLI", "abmatt": "ABMatt"}
@@ -54,6 +55,7 @@ _ACTIONS: Mapping[Operation, str] = {
     "capture_material_state": "capture material edits to reapply after the next export",
     "apply_material_settings": "change material settings (translucency and cull mode)",
     "reapply_material_state": "reapply captured material edits",
+    "optimize": "optimise the model for the game",
 }
 SET_UP_RSZST = (
     "Set up RiiStudio CLI in Settings → Tools (CT Studio then uses it for course models), "
@@ -157,8 +159,9 @@ class BrresBackend(Protocol):
 
     A backend is built for one build run from the run's found tool paths and its
     ``CancelToken`` (``core.build.node.BuildContext.cancel``) and passes that token to every
-    tool it starts, so Cancel stops the tool. The release profile's optimise step (P7-T05)
-    is a later operation, added with the node that needs it."""
+    tool it starts, so Cancel stops the tool. ``optimize`` is the release profile's step
+    (P7-T05d): the same model, its meshes re-stripped for fewer facepoints (none gained on
+    rszst's own models, measured P7-T05d1)."""
 
     @property
     def id(self) -> BackendId: ...
@@ -176,6 +179,8 @@ class BrresBackend(Protocol):
     def set_texture_formats(self, brres: Path, specs: Sequence[TextureSpec]) -> ModelInfo: ...
 
     def capture_material_state(self, brres: Path, dest_dir: Path) -> tuple[Path, ...]: ...
+
+    def optimize(self, brres: Path) -> ModelInfo: ...
 
 
 def choose_backend(available: frozenset[str]) -> BackendId:
