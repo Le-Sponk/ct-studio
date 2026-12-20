@@ -89,6 +89,11 @@ class BuildCache:
             _LOG.warning("cache.json is damaged (%s); starting fresh", exc)
             return cls(root, {})
 
+    def issues(self, node_id: str) -> tuple[Issue, ...]:
+        """What the step found when it last ran; none when it never did (P7-T05c)."""
+        entry = self._entries.get(node_id)
+        return () if entry is None else entry.issues
+
     def check(self, node: Node, tool_versions: Mapping[str, str | None]) -> Lookup:
         with self._lock:
             entry = self._entries.get(node.id)
@@ -130,7 +135,8 @@ class BuildCache:
         with self._lock:
             entry = self._entries.get(node_id)
             if entry is not None and entry.key:
-                self._entries[node_id] = _Entry("", entry.inputs, entry.outputs)
+                # what it last reported stays until it runs again (the card shows it)
+                self._entries[node_id] = _Entry("", entry.inputs, entry.outputs, entry.issues)
                 self._changed = True
 
     def clear(self) -> None:

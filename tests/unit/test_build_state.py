@@ -9,7 +9,9 @@ files other steps write). Status then reads Ready, Stale after the ``.blend`` ch
 
 from __future__ import annotations
 
+import dataclasses
 import os
+from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -21,9 +23,14 @@ from ctstudio.core.build.cache import BuildCache
 from ctstudio.core.build.graph import BuildGraph
 from ctstudio.core.build.node import BuildContext, Node, NodeResult
 from ctstudio.core.build.runner import BuildRequest, run_build
-from ctstudio.core.components.state import STATE_FILE, load_state
+from ctstudio.core.components.state import STATE_FILE, ComponentRecord, load_state
 from ctstudio.core.components.status import State, evaluate, settings_key
-from ctstudio.core.project.manifest import Manifest, ProjectInfo
+from ctstudio.core.project.manifest import (
+    BlenderCollections,
+    BlenderSettings,
+    Manifest,
+    ProjectInfo,
+)
 from ctstudio.core.tools.process import CancelToken
 
 pytestmark = pytest.mark.timeout(30)
@@ -76,9 +83,11 @@ def track_steps(root: Path, *, kcl_work: object = None) -> list[Node]:
     ]  # fmt: skip
 
 
-def build(root: Path, nodes: list[Node], cancel: CancelToken | None = None) -> Recorder:
+def build(
+    root: Path, nodes: list[Node], cancel: CancelToken | None = None, made: Manifest | None = None
+) -> Recorder:
     recorder = Recorder()
-    request = BuildRequest(manifest(), "test", {}, {})
+    request = BuildRequest(made or manifest(), "test", {}, {})
     run_build(
         BuildGraph(root, nodes),
         BuildCache.load(root),
@@ -188,7 +197,15 @@ def test_a_part_made_into_a_folder_records_every_file_and_skips_missing_inputs(
 def test_an_unchanged_build_rereads_nothing(root: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     build(root, track_steps(root))
     calls: list[str] = []
-    monkeypatch.setattr(part_state.state, "record", lambda *a: calls.append("record"))
+    real = part_state.state.record
+
+    def record(
+        root: Path, settings: str, outputs: Iterable[Path], inputs: Iterable[Path]
+    ) -> ComponentRecord:
+        calls.append("record")
+        return real(root, settings, outputs, inputs)
+
+    monkeypatch.setattr(part_state.state, "record", record)
     recorder = build(root, track_steps(root))
     assert ("NodeSkipped", "kcl") in recorder.kinds()
     assert calls == []
@@ -200,6 +217,20 @@ def test_a_skipped_part_with_no_record_is_recorded(root: Path) -> None:
     recorder = build(root, track_steps(root))
     assert ("NodeSkipped", "kcl") in recorder.kinds()
     assert kcl_state(root) == State.READY
+
+
+def test_a_skipped_part_made_with_other_settings_is_recorded_again(root: Path) -> None:
+    """A setting the step does not use changed (P7-T05c review 2): it is skipped, and the
+    part's record takes the current settings, so it does not stay "changed since made"."""
+    build(root, track_steps(root))
+    renamed = dataclasses.replace(
+        manifest(),
+        blender=BlenderSettings(collections=BlenderCollections(kcl="Walls")),
+    )
+    assert settings_key(renamed, "kcl") != load_state(root).components["kcl"].settings
+    recorder = build(root, track_steps(root), made=renamed)
+    assert ("NodeSkipped", "kcl") in recorder.kinds()
+    assert load_state(root).components["kcl"].settings == settings_key(renamed, "kcl")
 
 
 def test_other_parts_records_are_kept(root: Path) -> None:

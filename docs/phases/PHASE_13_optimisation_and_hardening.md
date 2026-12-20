@@ -151,6 +151,12 @@ From the Deep Clean #1 consistency audit (docs/reviews/DEEP_CLEAN_1.md):
   already names it. Skip that note when the export step needs ABMatt; test with the minimap
   in auto mode and every tool but ABMatt. Also: a unit test that checks the card against the
   build plan for every set of tools (review 3's probe), so the two cannot drift apart.
+- Course model card read during a build (P7-T05c review 1): a status refresh while a build
+  runs can open the staged `course_model.brres` (the card's counts) just as the step replaces
+  it, and on Windows `os.replace` fails while the file is open. The window is short and the
+  status checks already hash staged files the same way. Either keep the card's last summary
+  while a build runs, or retry the replace on `PermissionError`; test with a slow reader
+  holding the file open while a fake step replaces it.
 
 ### [ ] P13-T05 — Dependency & size audit
 Remove unused dependencies; check licences; package size budget; exclude unused Qt plugins/translations.

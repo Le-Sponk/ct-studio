@@ -5,7 +5,10 @@ the files the step wrote, and the user's files the part was made from. Those are
 inputs of the step and of every step it waits for, directly or not, minus files some step
 writes: the KCL step reads the Blender export, but the user's file behind it is the
 ``.blend``. A skipped step is recorded only when state.json has no record of its part yet
-(it was deleted), so a record always describes files that are really there.
+(it was deleted) or one made with other settings: its output is up to date with the current
+settings (a setting the step does not use changed, e.g. a Blender collection name for the
+course model; P7-T05c review 2), so the part is not left "changed since made". A record
+always describes files that are really there.
 """
 
 from __future__ import annotations
@@ -29,7 +32,10 @@ class PartRecorder:
 
     def wants(self, node: Node, *, ran: bool) -> bool:
         part = node.component
-        return part is not None and (ran or part not in self._known.components)
+        if part is None:
+            return False
+        known = self._known.components.get(part)
+        return ran or known is None or known.settings != settings_key(self.manifest, part)
 
     def record(self, node: Node) -> None:
         """Called by the build's own thread after ``node`` ran (or was skipped)."""

@@ -22,6 +22,7 @@ from typing import cast
 from PySide6.QtCore import QObject, QTimer, Signal
 
 from ctstudio.core.build.blender_export import LastExport, last_export
+from ctstudio.core.build.model_summary import ModelSummary, course_model_summary
 from ctstudio.core.components import status
 from ctstudio.core.components.status import ComponentStatus, ProjectLike
 from ctstudio.core.errors import CTStudioError
@@ -40,6 +41,7 @@ Evaluate = Callable[[ProjectLike, Collection[str]], Mapping[str, ComponentStatus
 FindTools = Callable[..., Collection[str]]
 LoadIssues = Callable[[Path], IssueReport | None]
 LoadExport = Callable[[Path], LastExport | None]
+LoadModel = Callable[[Path, Manifest], ModelSummary | None]
 REEXPORT = "Export now writes it again."
 
 
@@ -53,6 +55,7 @@ class StatusResult:
     settings_details: str | None = None  # why the settings file failed: Copy details (P5-T10f)
     export: LastExport | None = None  # the last finished Blender export; None: none yet
     export_problem: str | None = None  # the last export could not be read
+    model: ModelSummary | None = None  # the staged course model, read here (P7-T05c)
 
 
 @dataclass(frozen=True)
@@ -74,13 +77,14 @@ class StatusService(QObject):
         find_tools: FindTools = available_tools,
         load_issues: LoadIssues = load_report,
         load_export: LoadExport = last_export,
+        load_model: LoadModel = course_model_summary,
         settings_path: Path | None = None,
         delay_ms: int = DELAY_MS,
         parent: QObject | None = None,
     ) -> None:
         super().__init__(parent)
         self._evaluate, self._find_tools, self._load_issues = evaluate, find_tools, load_issues
-        self._load_export = load_export
+        self._load_export, self._load_model = load_export, load_model
         self._settings_path = settings_path
         self._timer = QTimer(self)
         self._timer.setSingleShot(True)
@@ -139,6 +143,7 @@ class StatusService(QObject):
             self._find_tools,
             self._load_issues,
             self._load_export,
+            self._load_model,
         )
         snapshot, settings_path = _Snapshot(project.root, project.manifest), self._settings_path
         self._worker.start(lambda: work.run(snapshot, settings_path))
@@ -172,6 +177,7 @@ class _Work:
     find_tools: FindTools
     load_issues: LoadIssues
     load_export: LoadExport = last_export
+    load_model: LoadModel = course_model_summary
 
     def run(self, project: _Snapshot, settings_path: Path | None) -> tuple[int, object]:
         payload: StatusResult | Exception
@@ -194,6 +200,7 @@ class _Work:
                 problem_details,
                 export,
                 export_problem,
+                self._model(project),
             )
         except Exception as exc:  # any failure must reach the window, not end with the thread
             _LOG.exception("Working out the part statuses failed")
@@ -222,6 +229,14 @@ class _Work:
             _LOG.exception("Reading the last Blender export failed")
             said = f"The last export could not be read: {_reason(exc)}"
         return None, f"{said}. {REEXPORT}"
+
+    def _model(self, project: _Snapshot) -> ModelSummary | None:
+        """The staged course model's summary; None (logged) when it could not be read."""
+        try:
+            return self.load_model(project.root, project.manifest)
+        except Exception:
+            _LOG.exception("Reading the course model's summary failed")
+            return None
 
 
 def _reason(exc: Exception) -> str:

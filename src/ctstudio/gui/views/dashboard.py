@@ -44,6 +44,7 @@ from ctstudio.gui.views.copy_details import CopyDetails, details_of
 from ctstudio.gui.views.dashboard_watch import DashboardWatch
 from ctstudio.gui.views.header_buttons import HeaderButtons
 from ctstudio.gui.views.issues_panel import IssuesPanel
+from ctstudio.gui.views.model_details import ModelDetails
 from ctstudio.gui.views.path_label import PathLabel
 from ctstudio.gui.views.plain import busy_bar, plain_label
 from ctstudio.gui.views.source_card import SourceCard
@@ -124,6 +125,7 @@ class Dashboard(QWidget):
         self._project = project
         self.builds.clear()
         self.issues.clear()
+        self.model_details.show_summary(None)
         self.watch.clear()
         self.export_on_save.bind()
         self._checking = False
@@ -214,6 +216,8 @@ class Dashboard(QWidget):
             self.cards[spec.id] = card
             grid.addWidget(card, index // 2, index % 2)
         self._layout.addLayout(grid)
+        self.model_details = ModelDetails()  # the course model's last build (P7-T05c)
+        self.model_details.attach(self.cards["course_model"], self.cards["course_model"].summary)
 
     @property
     def busy(self) -> bool:
@@ -263,6 +267,7 @@ class Dashboard(QWidget):
         self.source.show_export(payload.export, payload.export_problem)
         for name, card in self.cards.items():
             card.show_status(payload.statuses.get(name))
+        self.model_details.show_summary(payload.model)
         title = self._project.manifest.project.name
         self.issues.show_report(payload.issues, payload.issues_problem, title)
         incomplete = any(name not in payload.statuses for name in self.cards)
