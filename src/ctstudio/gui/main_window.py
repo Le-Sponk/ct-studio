@@ -25,8 +25,10 @@ from ctstudio.gui.project_menu import (
     MakeEditor,
     details_dialog,
     mapping_dialog,
+    materials_dialog,
     project_menu,
     textures_dialog,
+    view_menu,
 )
 from ctstudio.gui.recent_projects import RecentProjects
 from ctstudio.gui.services import AppServices
@@ -68,6 +70,7 @@ class MainWindow(QMainWindow):
         edit_component: MakeMode = _component_mode_dialog,
         edit_mapping: MakeEditor = mapping_dialog,
         edit_textures: MakeEditor = textures_dialog,
+        edit_materials: MakeEditor = materials_dialog,
         recent_projects: RecentProjects | None = None,
         choose_folder: Callable[[QWidget], Path | None] = choose_project,
     ) -> None:
@@ -80,7 +83,7 @@ class MainWindow(QMainWindow):
         self._make_details = edit_project
         self._make_mode = edit_component
         self._make_mapping = edit_mapping
-        self._make_textures = edit_textures
+        self._make_textures, self._make_materials = edit_textures, edit_materials
         self._details: ProjectDetailsDialog | None = None
         self.setWindowTitle("CT Studio")
         self.resize(960, 600)
@@ -132,9 +135,9 @@ class MainWindow(QMainWindow):
         self.open_project_action.setToolTip("Open a CT Studio project folder.")
         self.open_project_action.triggered.connect(self._browse)
         file_menu.addAction(self.open_project_action)
-        textures = partial(self._edit_with, self._make_textures)
-        actions = project_menu(self.menuBar(), self, self._can_edit, self._edit_mapping, textures)
-        self.mapping_action, self.textures_action = actions
+        editors = (partial(self._edit_with, m) for m in (self._make_textures, self._make_materials))
+        actions = project_menu(self.menuBar(), self, self._can_edit, self._edit_mapping, *editors)
+        self.mapping_action, self.textures_action, self.materials_action = actions
         self.mapping_prompt = MappingPrompt(self.services, self._can_edit, self._edit_mapping, self)
         self.welcome.busy_changed.connect(self.mapping_prompt.sync)
         self.welcome.busy_changed.connect(self._navigation)
@@ -159,7 +162,8 @@ class MainWindow(QMainWindow):
         self.editors_action.triggered.connect(self.editors_window.open)
         settings_menu.addAction(self.editors_action)
 
-        self._view_menu()
+        views = view_menu(self.menuBar(), self, self._go_home, self._show_project)
+        self.home_action, self.dashboard_action = views
         self._about: QDialog | None = None
         help_menu = self.menuBar().addMenu("&Help")  # last, as on every desktop
         self.about_action = QAction("About CT Studio", self)
@@ -174,19 +178,6 @@ class MainWindow(QMainWindow):
         if self._about is None:
             self._about = about_dialog(self)
         return self._about
-
-    def _view_menu(self) -> None:
-        menu = self.menuBar().addMenu("&View")
-        self.home_action = QAction("Recent projects", self)
-        self.home_action.setObjectName("homeAction")
-        self.home_action.setShortcut("Ctrl+H")
-        self.home_action.triggered.connect(self._go_home)
-        menu.addAction(self.home_action)
-        self.dashboard_action = QAction("Project dashboard", self)
-        self.dashboard_action.setObjectName("dashboardAction")
-        self.dashboard_action.setShortcut("Ctrl+D")
-        self.dashboard_action.triggered.connect(self._show_project)
-        menu.addAction(self.dashboard_action)
 
     def _welcome_checked(self) -> None:
         if self.welcome.problem:

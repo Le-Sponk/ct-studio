@@ -93,7 +93,7 @@ src/ctstudio/
                  tools_page.py machine_choice.py editors_page.py editors_parts.py
                  custom_tool_dialog.py advanced_page.py appearance_section.py
                  wine_prefix_section.py mapping_dialog.py source_card.py card_focus.py
-                 textures_dialog.py
+                 textures_dialog.py materials_dialog.py
     (planned: viewport/ for the 3D preview, Phase 9)
   blender_bridge/ runner.py blender_scene.py run_job.py preview_mesh.py scene_checks.py
                  # inside Blender: stdlib, bpy and core/bridge's file modules (§2, BRIDGE.md)
@@ -807,6 +807,8 @@ interrupts arrive as one `LaunchResult`; `edit_action`, `editor_action` (with `d
   `gui/materials_model.py` (P7-T04d2) is the window's table: a Qt model over the rules with
   the unsaved override table (edits and resets for one or several rows), notes (hints,
   shared names, hidden older choices), an editor choices role and an `edited` signal.
+  `gui/views/materials_dialog.py` (P7-T04d3, Project → Course materials…) is the window over
+  both, on the project details lifecycle like the Textures window.
 - Material rules (`core/materials/rules.py`, P7-T04a): each course-model material's
   transparency and cull from its override, else from the alpha classes of the pictures it uses
   (the exported DAE's material → picture map, `dae_map.py`), else opaque / cull front (ABMatt

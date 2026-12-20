@@ -83,6 +83,7 @@ def edit_cell(dialog: TexturesDialog, name: str, column: int, value: str | int) 
         assert isinstance(editor, QSpinBox) and isinstance(value, int)
         editor.setValue(value)
     delegate.setModelData(editor, dialog.table.model(), index)
+    delegate.destroyEditor(editor, index)  # as the table does when the editor closes
 
 
 def saved_overrides(project: Project) -> dict[str, TextureOverride]:

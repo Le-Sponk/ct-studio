@@ -34,7 +34,10 @@ from waits import settled
 from ctstudio.core.bridge.result import ExportManifest, ExportResult, write_manifest
 from ctstudio.core.errors import ProjectError
 from ctstudio.core.project import manifest_io
-from ctstudio.core.project.manifest import MAX_MIPMAPS, TextureOverride
+from ctstudio.core.project.manifest import (
+    MAX_MIPMAPS,
+    TextureOverride,
+)
 from ctstudio.core.project.project import Project
 from ctstudio.core.textures.recommend import BLOCKS, HUGE_TOTAL_BYTES
 from ctstudio.core.textures.rows import Overrides, total_size
@@ -94,7 +97,11 @@ def test_the_project_menu_opens_the_window(qtbot: QtBot, tmp_path: Path) -> None
         project_menu(window).aboutToShow.emit()
         assert window.textures_action.isEnabled()
         assert window.textures_action.text() == "Course &textures…"
-        assert project_menu(window).actions() == [window.mapping_action, window.textures_action]
+        assert project_menu(window).actions() == [
+            window.mapping_action,
+            window.textures_action,
+            window.materials_action,
+        ]
         window.textures_action.trigger()
         assert len(made) == 1 and made[0].isVisible() and made[0].parent() is window
         assert window.services.editing

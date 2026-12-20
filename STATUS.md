@@ -2253,6 +2253,10 @@ P6-T07 awaits the owner's decision)
   Xvfb, no Python 3.12 yet. [ENVIRONMENT.md](docs/dev/ENVIRONMENT.md) — commit b69cc17
 
 ## Plan changes
+- 2026-12-18 P7-T04d3: the Materials window opens from the Project menu like the Textures
+  window (the plan said the course model card); "Open in BrawlCrate/RiiStudio" moves to
+  P7-T07 with the capture it feeds; unnamable names are shown from P7-T05, the first place
+  they are known (agent, owner may overrule; phase file P7-T04d3).
 - 2026-12-18 P7-T04d split into d1 (materials service), d2 (table model) and d3 (window), as
   P7-T03a–c; filter and LOD bias move to P7-T05, which builds the course model they are read
   from (agent, owner may overrule; phase file P7-T04d).

@@ -13,7 +13,8 @@ from collections.abc import Mapping
 from pathlib import Path
 from typing import cast, override
 
-from PySide6.QtCore import QAbstractItemModel, QObject, QSize, Qt
+import shiboken6
+from PySide6.QtCore import QAbstractItemModel, QObject, QSize, Qt, Signal
 from PySide6.QtGui import QKeyEvent
 from PySide6.QtWidgets import (
     QAbstractItemView,
@@ -118,6 +119,7 @@ class TexturesDialog(ProjectDetailsDialog):
         self.table.setObjectName("texturesTable")
         self.table.setModel(self.shown)
         self.editors = TextureEditors(self.table)
+        self.editors.open_changed.connect(self._controls)
         self.table.setItemDelegate(self.editors)
         self.table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
         self.table.setSelectionMode(QAbstractItemView.SelectionMode.ExtendedSelection)
@@ -212,8 +214,10 @@ class TexturesDialog(ProjectDetailsDialog):
         self.total.setText(said if warning is None else f"{said}\n{warning.message} {warning.hint}")
 
     def _controls(self) -> None:
+        """Save is on when something changed, or while a cell's editor is open: its value
+        counts only when it closes, and a click on a Save that is off would not close it."""
         super()._controls()
-        if not self.model.changed:
+        if not self.model.changed and not self.editors.editing:
             self.save_button.setEnabled(False)
 
     def _editing_controls(self, editable: bool) -> None:
@@ -275,29 +279,37 @@ class TexturesDialog(ProjectDetailsDialog):
             self.problem.setText(payload.note or "")
         else:
             doing = "save" if self._saving else "read"
-            self.problem.setText(f"Could not {doing} the course textures. {_reason(payload)}")
+            self.problem.setText(f"Could not {doing} the course textures. {reason(payload)}")
         self._controls()
 
 
 class TextureEditors(QStyledItemDelegate):
     """A format list (with each format's encoded size) and a mipmap count box."""
 
+    open_changed = Signal()  # an editor opened or closed
+
     def __init__(self, parent: QObject | None = None) -> None:
         super().__init__(parent)
         self._open: QWidget | None = None
 
+    @property
+    def editing(self) -> bool:
+        return self._open is not None
+
     def finish(self) -> None:
         """Commit and close the editor still open in a cell, if any."""
         editor, self._open = self._open, None
-        if editor is not None:
+        if editor is not None and shiboken6.isValid(editor):  # Qt may have deleted it
             self.commitData.emit(editor)
             self.closeEditor.emit(editor, QStyledItemDelegate.EndEditHint.NoHint)
+        self.open_changed.emit()
 
     @override
     def destroyEditor(self, editor: QWidget, index: Index) -> None:
         if editor is self._open:
             self._open = None
         super().destroyEditor(editor, index)
+        self.open_changed.emit()
 
     @override
     def createEditor(self, parent: QWidget, option: QStyleOptionViewItem, index: Index) -> QWidget:
@@ -311,12 +323,14 @@ class TextureEditors(QStyledItemDelegate):
             )
             for name in BLOCKS:
                 box.addItem(f"{name} ({size_text(sizes.get(name))})", name)
+            self.open_changed.emit()
             return box
         if index.column() == MIPMAPS:
             spin = QSpinBox(parent)
             spin.setObjectName("textureMipmapsEditor")
             spin.setRange(0, MAX_MIPMAPS)
             self._open = spin
+            self.open_changed.emit()
             return spin
         return super().createEditor(parent, option, index)
 
@@ -336,7 +350,8 @@ class TextureEditors(QStyledItemDelegate):
             model.setData(index, editor.value(), Qt.ItemDataRole.EditRole)
 
 
-def _reason(payload: object) -> str:
+def reason(payload: object) -> str:
+    """Why a load or save failed, for the window's problem line."""
     if isinstance(payload, CTStudioError):
         return str(payload)
     if isinstance(payload, Exception):

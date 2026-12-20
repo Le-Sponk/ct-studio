@@ -127,6 +127,11 @@ From the Deep Clean #1 consistency audit (docs/reviews/DEEP_CLEAN_1.md):
   layer on any save. Wrap edits refuse it first; cull/transparency-only edits (and pastes) do
   not re-read layers, so the change goes unnoticed. Measure it, then refuse or report it the
   same way.
+- Course textures window, "Changed by you" (P7-T04d3 review 3; since P7-T03c): an open
+  editor whose value goes back to the recommendation commits when it loses focus, so a click
+  on another row removes the edited row before the click is placed; the click lands on the
+  row below (or none). Fix by re-filtering after the event (a deferred filter refresh) and
+  test with a real mouse click on the next row.
 
 ### [ ] P13-T05 — Dependency & size audit
 Remove unused dependencies; check licences; package size budget; exclude unused Qt plugins/translations.

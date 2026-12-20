@@ -301,16 +301,20 @@ When an edit through one row would move an override to the shared name and so hi
 other row's own (id) override, both rows say so before it is saved (P7-T04d1 review 5).
 
 ##### [ ] P7-T04d3 — Materials window
-The window over d1/d2, opened from the course model card like the Textures window: table,
-hints for the selected material, "cutout" explained (applied as not see-through), Save /
-Revert, "Open in BrawlCrate/RiiStudio".
+The window over d1/d2, opened like the Textures window from the Project menu (Project →
+Course materials…; the card has no Textures entry either): table, hints for the selected
+material, "cutout" explained (applied as not see-through), Save / Cancel and Reset to auto.
+"Open in BrawlCrate/RiiStudio" moves to P7-T07: the course model card's Open in… already
+offers them, and what is edited there is captured by P7-T07 (agent, owner may overrule).
 **Acceptance:** pytest-qt: an override made in the window persists (reopened window and
 `ctstudio.toml`); hints shown; screenshots. The Textures window computes tiling when it opens
 (P7-T04c1): after the Materials window saves a wrap, an open Textures window reloads (or the
-two cannot be open together), with a test for it. Wherever an `unnamable` rule is shown (this
-window or the P7-T05 build warnings), the text names what to rename: the material, or for a
-wrap rule the picture with the unusable name (P7-T04c2 review; `Changes` may need to carry
-the reason).
+two cannot be open together), with a test for it. Done: project windows open one at a time
+(edit ownership), so the Textures window is never open while this one saves; the window test
+checks both menu entries are off while it is open. Wherever an `unnamable` rule is shown (the
+P7-T05 build warnings; this window learns of them only from a build, so from P7-T05 on), the
+text names what to rename: the material, or for a wrap rule the picture with the unusable
+name (P7-T04c2 review; `Changes` may need to carry the reason).
 
 ### [ ] P7-T05 — Course model node
 Pipeline: exported DAE → `import_model` (model name `course`; it also reapplies captured edits,
@@ -381,6 +385,8 @@ them). Documented in user docs with examples.
 **Acceptance:** tests for hook invocation, failure reporting, env vars and custom Wiimm options.
 
 ### [ ] P7-T07 — External edit reconciliation (capture & reapply)
+From P7-T04d3: the Materials window offers "Open in BrawlCrate/RiiStudio" for the built
+course model (the card's Open in… choices), so a material can be edited there and captured.
 Complete ARCHITECTURE §8 option 1 using the S4 mechanism (ADR-012): capture is
 `rszst dump-presets <brres> overrides/captured/course_model/`, reapply is
 `import-brres ... --preset-path overrides/captured/course_model/` on every regenerate.
