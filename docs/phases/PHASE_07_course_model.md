@@ -267,7 +267,7 @@ measured in P7-T04b), confirmed with the reader (ABMatt's info cannot show wrap)
 **Acceptance:** integration test on both backends sets clamp and mirror and checks them
 through `inspect`.
 
-#### [ ] P7-T04d — Materials window (split d1–d3)
+#### [x] P7-T04d — Materials window (split d1–d3; d1–d3 done, last commit 54f2f12)
 Split (agent, 2026-12-18; STATUS "Plan changes"), as P7-T03a–c: the service (d1), the table
 model (d2) and the window (d3) are each about one reviewable change. Material → textures,
 transparency, cull and wrap with their effective values and sources, hints; "Open in
@@ -300,7 +300,7 @@ name, review 2). Overrides listed as unknown include an id's override hidden by 
 When an edit through one row would move an override to the shared name and so hide the
 other row's own (id) override, both rows say so before it is saved (P7-T04d1 review 5).
 
-##### [ ] P7-T04d3 — Materials window
+##### [x] P7-T04d3 — Materials window (commit 54f2f12)
 The window over d1/d2, opened like the Textures window from the Project menu (Project →
 Course materials…; the card has no Textures entry either): table, hints for the selected
 material, "cutout" explained (applied as not see-through), Save / Cancel and Reset to auto.

@@ -5,9 +5,9 @@
 
 **Current phase:** 6 — Blender bridge (P6 gate passed, tag `phase-06-done`; HC1 pending;
 P6-T07 awaits the owner's decision)
-**Next task:** P5-HC1 — Human checkpoint 1 (owner); agent: P7-T04d3
+**Next task:** P5-HC1 — Human checkpoint 1 (owner); agent: P7-T05
 **Name:** CT Studio · package/CLI `ctstudio` · project data `.ctstudio/` (ADR-015)
-**Last green commit:** `aa06bdd` (Check, Windows + Ubuntu; Integration run 50468841771, Windows + Ubuntu)
+**Last green commit:** `54f2f12` (Check, Windows + Ubuntu; Integration not run at this commit (window code only; last nightly run 50468841771 at aa06bdd, Windows + Ubuntu))
 
 ## In progress
 - P5-HC1 — Human checkpoint 1 (owner, on the Mint host): see "Needs human — BLOCKING".
@@ -19,9 +19,18 @@ P6-T07 awaits the owner's decision)
   `.brres` files into `files/objects/` (or set up auto-add), rebuild, and retry the cannon.
   Later (agent): `--pt-dir` so the archive keeps the original's `./` folder (cosmetic;
   `wszst diff` lists every file as different without it).
-- P7-T04d3 — Materials window (agent): Project → Course materials… over d1/d2.
+- P7-T05 — Course model node (agent): next; to be split before coding.
 
 ## Done (newest first)
+- 2026-12-20 P7-T04d3 Materials window (`54f2f12`): Project → Course materials… over the
+  materials service and table: a choice list per setting that counts when picked, Reset to
+  auto, the selected material's notes in full, settings kept for materials the export no
+  longer has, Enter never saves; light and dark screenshots. The Textures window keeps Save
+  on while a cell editor is open (a first change made there could not be saved with a
+  click). P7-T04d (d1–d3) is done; P7-T04 stays open until P7-T05 applies the rules in a
+  build. Plan changes: Project menu entry, "Open in BrawlCrate/RiiStudio" to P7-T07. Review:
+  four rounds, APPROVE. 28 mutants caught. Gate 7,163 / 11. CI at `54f2f12`: Check Windows
+  156146588820 / Ubuntu 156146588599 (7,158/16 and 7,159/15), run 50604474284; Integration not run at this commit (window code only; last nightly run 50468841771 at aa06bdd, Windows + Ubuntu).
 - 2026-12-18 P7-T04d2 Materials table model (`aa06bdd`): `gui/materials_model.py`, a Qt
   table over the material rules with the unsaved override table: name, pictures,
   see-through, sides, wrap across and down in plain words (your choices bold, the source in
