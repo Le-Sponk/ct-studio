@@ -388,17 +388,37 @@ on both backends (texture override and material rule reach `inspect`; a preset c
 twice, the second wins; a JPG picture arrives as its pixels, not the stand-in) unless it
 moves to b for the budget.
 
-#### [ ] P7-T05b — Build graph wiring, backend choice, caching
-Node `stage:course_model` (inputs: the export's files and captured folder; params: the
-course model table and backend; tools from the backend chosen when the build is planned),
-made for the course model in auto mode; the project file's `backend` honoured; the
-component status lists the tools of the chosen backend (no RiiStudio CLI error when the
-ABMatt route is complete; wszst listed). Factory takes the part and model name (P7-T09).
-**Acceptance:** graph `blender_export → stage:course_model → assemble → validate`; the cache
-key changes with overrides, backend and pictures only; `only="course_model"` works; the
-fixture project (course model auto, collision file) builds, passes `wszst check` and skips on
-the second build; a texture override edited in `ctstudio.toml` reaches the built model
-(`inspect`; the P7-T03 acceptance); Integration green on Windows and Ubuntu.
+#### P7-T05b — Build graph wiring, backend choice, caching
+Split (2026-12-21, agent, owner may overrule) into b1–b3: the step and its planning alone pass
+the leaf budget, and the real-tool tests (with a3's) need their own review.
+
+#### [ ] P7-T05b1 — The course model step and its planning (core, fake tools)
+Node `stage:course_model` (inputs: the export's files and the captured folder
+`overrides/captured/course_model/`; params: the course model table and the backend; tools
+from the backend chosen when the build is planned), made for the course model in auto mode
+with the Blender export; the project file's `backend` honoured (`default`: RiiStudio CLI when
+found, else ABMatt with wimgt; a named one not found stops the plan naming it); the optional
+tools of the chosen route (ABMatt, wimgt, wszst) are used when found and otherwise left to the
+run's notes. The run analyses the pictures, calls `make_course_model` in a work folder inside
+`.ctstudio/` (removed afterwards) and reports its notes as warnings. Factory takes the part
+and model name (P7-T09).
+**Acceptance:** unit tests with fake tools: graph `blender_export → stage:course_model →
+assemble → validate`; the cache key changes with overrides, backend and pictures only;
+`only="course_model"` works; a named backend not found stops the plan; notes become
+warnings; the work folder is gone after success, failure and cancel.
+
+#### [ ] P7-T05b2 — Component status lists the chosen backend's tools
+The course model card and doctor list the tools of the backend the build would choose (no
+RiiStudio CLI error when the ABMatt route is complete; wszst listed; optional tools as
+optional).
+**Acceptance:** unit tests for each route and a named backend; the card text.
+
+#### [ ] P7-T05b3 — Real-tool course model builds (integration)
+The fixture project (course model auto, collision file) builds, passes `wszst check` and
+skips on the second build; a texture override edited in `ctstudio.toml` reaches the built
+model (`inspect`; the P7-T03 acceptance); a3's moved tests on both backends (texture override
+and material rule reach `inspect`; a preset captured twice, the second wins; a JPG picture
+arrives as its pixels, not the stand-in). Integration green on Windows and Ubuntu.
 
 #### [ ] P7-T05c — Card summary and warnings (GUI)
 After a build the course model card shows materials, textures, BRRES size and facepoints (if

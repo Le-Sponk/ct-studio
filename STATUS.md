@@ -5,7 +5,7 @@
 
 **Current phase:** 6 — Blender bridge (P6 gate passed, tag `phase-06-done`; HC1 pending;
 P6-T07 awaits the owner's decision)
-**Next task:** P5-HC1 — Human checkpoint 1 (owner); agent: P7-T05b
+**Next task:** P5-HC1 — Human checkpoint 1 (owner); agent: P7-T05b1
 **Name:** CT Studio · package/CLI `ctstudio` · project data `.ctstudio/` (ADR-015)
 **Last green commit:** `aa12fb6` (Check, Windows + Ubuntu; Integration run 50633851484 at `631e0b5`, Windows + Ubuntu)
 
@@ -19,8 +19,8 @@ P6-T07 awaits the owner's decision)
   `.brres` files into `files/objects/` (or set up auto-add), rebuild, and retry the cannon.
   Later (agent): `--pt-dir` so the archive keeps the original's `./` folder (cosmetic;
   `wszst diff` lists every file as different without it).
-- P7-T05b — Build graph wiring, backend choice, caching (agent): the course model built in
-  auto mode as the step `stage:course_model`, with the real-tool test moved from a3.
+- P7-T05b1 — The course model step and its planning (agent): the course model built in
+  auto mode as the step `stage:course_model`.
 
 ## Done (newest first)
 - 2026-12-21 P7-T05a3 Course model pipeline run (`631e0b5`): `core/pipelines/course_model.py`
@@ -2291,6 +2291,11 @@ P6-T07 awaits the owner's decision)
   Xvfb, no Python 3.12 yet. [ENVIRONMENT.md](docs/dev/ENVIRONMENT.md) — commit b69cc17
 
 ## Plan changes
+- 2026-12-21 P7-T05b split into b1 (the `stage:course_model` step and its planning, fake
+  tools), b2 (component status lists the chosen backend's tools) and b3 (real-tool builds,
+  with a3's moved test): together they pass the leaf budget. The backend's optional tools
+  (ABMatt, wimgt, wszst on the RiiStudio route) are used when found and otherwise reported by
+  the run (agent, owner may overrule; phase file P7-T05b).
 - 2026-12-21 P7-T05a3 (course model pipeline run): the real-tool test moves to P7-T05b, as
   the phase file allowed, and the leaf stays one piece at about 570 changed lines with tests
   (the notes belong with the run that makes them); the run also builds without material

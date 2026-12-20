@@ -138,6 +138,13 @@ From the Deep Clean #1 consistency audit (docs/reviews/DEEP_CLEAN_1.md):
   `course_textures.texture_plan` plans it and `set_formats` refuses the build with "not a
   PNG file" (a clear message). Mark such copies in `PreparedPicture` (converted or left)
   and skip them in the plan; test by forcing the save to fail for a JPEG named `x.png`.
+- Course model step, the export record read twice (P7-T05b1 review 2): the cache key reads
+  the pictures from the export record (`late_inputs`) and the run reads it again, so a
+  build in another process finishing an export in between could make the key and the run
+  see different pictures. Keep the list the key read and reuse it in the run; test with a
+  record that changes between the check and the run. Also: drop the never-taken
+  `[step] if export is None` branch in `auto_parts`, and add a `run_build` test with
+  `jobs=2` that skips the course model on the second build and runs it after a repaint.
 
 ### [ ] P13-T05 — Dependency & size audit
 Remove unused dependencies; check licences; package size budget; exclude unused Qt plugins/translations.

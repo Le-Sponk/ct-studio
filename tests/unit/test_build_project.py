@@ -157,7 +157,7 @@ def test_only_one_part_does_not_need_the_others_to_be_buildable(
     assert [n.id for n in plan_build(root, manifest, "test", only="kcl").graph.nodes] == [
         "stage:kcl"
     ]
-    with pytest.raises(BuildGraphError, match="cannot make the Course model in auto mode yet"):
+    with pytest.raises(ToolNotFound, match="Blender was not found"):  # P7-T05b1: it can now
         plan_build(root, manifest, "test", only="course_model")
 
 

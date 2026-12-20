@@ -56,6 +56,7 @@ src/ctstudio/
     build/       node.py graph.py cache.py runner.py events.py part_state.py build_log.py
                  stage.py assemble.py objects.py validate.py project_build.py event_json.py
                  backups.py object_files.py blender_export.py folder_swap.py
+                 course_model_step.py   # stage:course_model in auto mode, backend (P7-T05b1)
     tools/       spec.py registry.py discovery.py availability.py versions.py doctor.py
                  process.py process_errors.py process_tree.py staging.py commands.py
                  wiimm.py wiimm_kcl.py wiimm_convert.py wiimm_objects.py wiimm_autoadd.py

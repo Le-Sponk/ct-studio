@@ -98,7 +98,7 @@ class BuildCache:
             "params": dict(node.params),
             "impl_version": node.impl_version,
             "tools": _versions(node, tool_versions),
-            "inputs": [self._input(path, known, inputs) for path in node.inputs],
+            "inputs": [self._input(path, known, inputs) for path in node.read_inputs()],
         }
         text = json.dumps(material, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
         key = hashlib.blake2b(text.encode("utf-8")).hexdigest()

@@ -80,16 +80,16 @@ class CourseModelResult:
 
 
 def make_course_model(
-    backend: BrresBackend, given: CourseModelInput, work: Path, target: Path
+    backend: BrresBackend, given: CourseModelInput, work: Path, target: Path, *, model: str = MODEL
 ) -> CourseModelResult:
     """Build ``target`` (the stage folder's ``course_model.brres``) from ``given``, using
-    ``work`` (a new empty folder). Tool and reader errors pass through; ``target`` is then
-    untouched."""
+    ``work`` (a new empty folder); ``model`` names the model inside (P7-T09 builds others).
+    Tool and reader errors pass through; ``target`` is then untouched."""
     prepared = prepare_export(given.dae, given.pictures, work / "export")
     presets = _presets(given.captured, work / "presets")
     brres = work / BRRES
     options = ImportOptions(MIPMAP_MOST, MIPMAP_SMALLEST, presets)
-    info = backend.import_model(prepared.dae, brres, MODEL, options)
+    info = backend.import_model(prepared.dae, brres, model, options)
     naming = NAMING[backend.id]
     materials = material_textures(given.dae)
     rules = material_rules(
@@ -105,7 +105,7 @@ def make_course_model(
     )
     if plan.specs:
         info = backend.set_texture_formats(brres, plan.specs)
-    wanted = changes(rules, info, MODEL, naming)
+    wanted = changes(rules, info, model, naming)
     missing = _apply(backend, brres, wanted)
     info = read_model(brres)  # every build is checked with CT Studio's own reader
     target.parent.mkdir(parents=True, exist_ok=True)

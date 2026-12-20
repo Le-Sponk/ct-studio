@@ -23,12 +23,12 @@ from ctstudio.core.build.assemble import assemble_step
 from ctstudio.core.build.blender_export import STEP_ID as EXPORT_STEP
 from ctstudio.core.build.blender_export import blender_export_step
 from ctstudio.core.build.cache import BuildCache
+from ctstudio.core.build.course_model_step import auto_parts
 from ctstudio.core.build.events import BuildEvent, BuildSummary
 from ctstudio.core.build.graph import BuildGraph, MakePart, from_manifest
 from ctstudio.core.build.node import Node, Profile
 from ctstudio.core.build.object_files import object_files_step
 from ctstudio.core.build.runner import BuildRequest, run_build
-from ctstudio.core.build.stage import manual_parts
 from ctstudio.core.build.validate import validate_step
 from ctstudio.core.components.registry import COMPONENT_BY_ID, COMPONENTS, ComponentSpec
 from ctstudio.core.errors import BuildGraphError, ProjectError, ToolNotFound
@@ -70,22 +70,36 @@ def plan_build(
     configured: Mapping[str, Path] | None = None,
     library: Path | None = None,
 ) -> BuildPlan:
-    """The steps and tools of one build; BuildGraphError / ToolNotFound when it cannot run."""
+    """The steps and tools of one build; BuildGraphError / ToolNotFound when it cannot run.
+
+    A course model in auto mode is built by the backend chosen here (``course_model_step``)."""
+    known: dict[str, ToolLocation | None] = {}
+
+    def lookup(tool: str) -> ToolLocation | None:  # each tool is looked for once per plan
+        if tool not in known:
+            known[tool] = _discover(tool, configured or {})
+        return known[tool]
+
+    def found(tool: str) -> bool:
+        where = lookup(tool)
+        return where is not None and where.launcher == "direct"  # Wine: builds cannot use it
+
+    parts = auto_parts(root, manifest, found)
     finish = (
         object_files_step(root),
         assemble_step(root, manifest, profile, library),
         validate_step(root, manifest, profile),
     )
     if only is None:
-        graph = from_manifest(root, manifest, manual_parts(root, manifest), finish)
+        graph = from_manifest(root, manifest, parts, finish)
     elif only == EXPORT_STEP:
         graph = _export_graph(root, manifest)
     else:  # just that part: the others need not be buildable (an auto course model, say)
         part = _part(only)
-        graph = from_manifest(root, manifest, _just(part, manual_parts(root, manifest)))
+        graph = from_manifest(root, manifest, _just(part, parts))
         graph = graph.subgraph([f"stage:{part}"])
     needed = list(dict.fromkeys(tool for node in graph.nodes for tool in node.tools))
-    tools = _tools(needed, configured or {})
+    tools = _tools(needed, lookup)
     return BuildPlan(graph, BuildRequest(manifest, profile, tools, _versions(tools)))
 
 
@@ -145,13 +159,23 @@ def _part(only: str) -> str:
     raise BuildGraphError(message, hint=f"Choose one of: {', '.join(built)}.")
 
 
-def _tools(needed: list[str], configured: Mapping[str, Path]) -> dict[str, ToolLocation]:
+def _discover(tool: str, configured: Mapping[str, Path]) -> ToolLocation | None:
+    """Where ``tool`` is, the way doctor finds it; None when it is nowhere."""
+    return discover(
+        TOOL_BY_ID[tool],
+        configured=configured.get(tool),
+        include_dev=True,
+        dev_root=default_dev_root(),
+    )
+
+
+def _tools(
+    needed: list[str], lookup: Callable[[str], ToolLocation | None]
+) -> dict[str, ToolLocation]:
     found: dict[str, ToolLocation] = {}
     for tool in needed:
         spec = TOOL_BY_ID[tool]
-        where = discover(
-            spec, configured=configured.get(tool), include_dev=True, dev_root=default_dev_root()
-        )
+        where = lookup(tool)
         hint = _TOOL_HINT.format(product=_PRODUCT.get(tool, spec.name))
         if where is None:
             raise ToolNotFound(spec.name, hint=hint)

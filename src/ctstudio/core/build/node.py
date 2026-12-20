@@ -5,6 +5,9 @@ writes (``outputs``), its settings (``params``: plain JSON, so they can go into 
 the tools it starts, the shared ``resources`` it must hold alone (``blender``,
 ``stage:<file>``) and an ``impl_version`` that is raised whenever its code changes what it
 makes. ``run`` does the work. Two nodes are equal when everything but ``run`` is equal.
+``late_inputs`` gives files only known once the steps before it ran (the pictures an export
+writes beside its model, P7-T05b1): they count in the cache key, not in the step order,
+and are not checked against the outputs (they belong to an earlier step).
 
 A badly made node is a programming error, so the checks raise ``ValueError`` naming it.
 """
@@ -75,6 +78,9 @@ class Node:
     impl_version: int
     run: Callable[[BuildContext], NodeResult] = field(compare=False, repr=False)
     component: str | None = None  # the track part this step makes, for state.json
+    late_inputs: Callable[[], Iterable[Path]] | None = field(
+        default=None, compare=False, repr=False
+    )
 
     def __post_init__(self) -> None:
         node_id = _field(self, "id")
@@ -86,6 +92,11 @@ class Node:
         object.__setattr__(self, "resources", frozenset(self.resources))
         object.__setattr__(self, "params", MappingProxyType(self._params()))
         self._check()
+
+    def read_inputs(self) -> tuple[Path, ...]:
+        """``inputs`` and, after them, the ``late_inputs`` not among them (each once)."""
+        late = () if self.late_inputs is None else tuple(self.late_inputs())
+        return (*self.inputs, *(p for p in dict.fromkeys(late) if p not in self.inputs))
 
     def _check_names(self) -> None:
         for tool in self.tools:
