@@ -349,7 +349,7 @@ material changes); a `backend` named in the project file that is missing stops t
 ("not found"); optimise never fails a build (a warning when the tool cannot); the
 end-to-end test uses the collision as a file (KCL cannot be made automatically yet).
 
-#### [ ] P7-T05a1 — Preparing the export for import (core, no tools run)
+#### [x] P7-T05a1 — Preparing the export for import (core, no tools run) (commit 13fc6d5)
 Measured (TOOLS.md "Pictures rszst cannot read become a stand-in"): rszst keeps pictures up
 to 1024 px at their size (powers of two or not) but silently puts a 32x32 checkerboard in
 place of a JPG or TGA picture and of any picture with a side over 1024 px. So before the

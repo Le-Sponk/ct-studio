@@ -5,9 +5,9 @@
 
 **Current phase:** 6 — Blender bridge (P6 gate passed, tag `phase-06-done`; HC1 pending;
 P6-T07 awaits the owner's decision)
-**Next task:** P5-HC1 — Human checkpoint 1 (owner); agent: P7-T05a1
+**Next task:** P5-HC1 — Human checkpoint 1 (owner); agent: P7-T05a2
 **Name:** CT Studio · package/CLI `ctstudio` · project data `.ctstudio/` (ADR-015)
-**Last green commit:** `54f2f12` (Check, Windows + Ubuntu; Integration not run at this commit (window code only; last nightly run 50468841771 at aa06bdd, Windows + Ubuntu))
+**Last green commit:** `cb1d880` (Check, Windows + Ubuntu; Integration run 50614907508 at `13fc6d5`, Windows + Ubuntu)
 
 ## In progress
 - P5-HC1 — Human checkpoint 1 (owner, on the Mint host): see "Needs human — BLOCKING".
@@ -19,10 +19,19 @@ P6-T07 awaits the owner's decision)
   `.brres` files into `files/objects/` (or set up auto-add), rebuild, and retry the cannon.
   Later (agent): `--pt-dir` so the archive keeps the original's `./` folder (cosmetic;
   `wszst diff` lists every file as different without it).
-- P7-T05a1 — Preparing the export for import (agent): copy, JPG/TGA → PNG, pictures over
-  1024 px halved (measured: rszst puts a 32x32 stand-in in their place).
+- P7-T05a2 — Texture specs for the course model (agent): which textures the build
+  re-encodes, and plain notes for the ones it leaves.
 
 ## Done (newest first)
+- 2026-12-20 P7-T05a1 Preparing the export for import (`13fc6d5`, Linux test fix `cb1d880`):
+  `core/pipelines/course_pictures.py` copies the Blender export into one flat work folder
+  for the import: pictures that are not PNG become PNG, pictures over 1024 px are halved
+  until they fit (measured: rszst otherwise puts a 32x32 checkerboard in their place and
+  says nothing), every picture reference in the model file names its copy; a plain note for
+  each picture changed or left. The export itself is never changed. Review: three rounds,
+  APPROVE. 36 mutants caught. Gate 7,189 / 11. CI at `cb1d880`: Check Windows 156183435875
+  / Ubuntu 156183436073 (7,184/16 and 7,185/15), run 50616189086; Integration run
+  50614907508 at `13fc6d5` (real rszst picture test), Windows + Ubuntu.
 - 2026-12-20 P7-T04d3 Materials window (`54f2f12`): Project → Course materials… over the
   materials service and table: a choice list per setting that counts when picked, Reset to
   auto, the selected material's notes in full, settings kept for materials the export no
