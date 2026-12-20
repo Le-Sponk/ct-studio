@@ -16,7 +16,9 @@ from ctstudio.core.pipelines.course_pictures import PictureNote, prepare_export
 def test_a_picture_given_twice_is_prepared_once(tmp_path: Path) -> None:
     """Review 2: a texture shared by two materials may be listed twice (in any letter case)."""
     found = export(tmp_path, {"road.jpg": ((8, 8), "JPEG")})
-    found += [found[0], found[0].with_name("ROAD.JPG")]
+    other_case = found[0].with_name("ROAD.JPG")
+    # on Windows and macOS that is the same file; on Linux it does not exist (another file)
+    found += [found[0], *([other_case] if other_case.exists() else [])]
     prepared = prepare_export(tmp_path / "exports" / "course.dae", found, tmp_path / "work")
     assert [(n.picture, n.done) for n in prepared.notes] == [("road.jpg", "converted")]
     assert sorted(p.name for p in (tmp_path / "work").iterdir()) == ["course.dae", "road.png"]
