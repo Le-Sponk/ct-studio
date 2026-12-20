@@ -5,9 +5,9 @@
 
 **Current phase:** 6 — Blender bridge (P6 gate passed, tag `phase-06-done`; HC1 pending;
 P6-T07 awaits the owner's decision)
-**Next task:** P5-HC1 — Human checkpoint 1 (owner); agent: P7-T05b3
+**Next task:** P5-HC1 — Human checkpoint 1 (owner); agent: P7-T05c
 **Name:** CT Studio · package/CLI `ctstudio` · project data `.ctstudio/` (ADR-015)
-**Last green commit:** `c1385c7` (Check, Windows + Ubuntu; Integration in CI run 50656208191, Windows + Ubuntu)
+**Last green commit:** `65dcc3b` (Check, Windows + Ubuntu; Integration run 50664006898, Windows + Ubuntu)
 
 ## In progress
 - P5-HC1 — Human checkpoint 1 (owner, on the Mint host): see "Needs human — BLOCKING".
@@ -19,10 +19,19 @@ P6-T07 awaits the owner's decision)
   `.brres` files into `files/objects/` (or set up auto-add), rebuild, and retry the cannon.
   Later (agent): `--pt-dir` so the archive keeps the original's `./` folder (cosmetic;
   `wszst diff` lists every file as different without it).
-- P7-T05b3 — Real-tool course model builds (agent): the fixture project builds with the
-  real tools on both backends, passes `wszst check` and skips on the second build.
+- P7-T05c — Card summary and warnings (GUI) (agent).
 
 ## Done (newest first)
+- 2026-12-21 P7-T05b3 Real-tool course model builds (`65dcc3b`, tests only): the fixture
+  project's course model built by CT Studio with the real tools (RiiStudio CLI chosen when
+  there, also through its Linux Wine launcher), packed and `wszst check`ed with no errors;
+  the next build skips the course model (the export learns its pictures once more, P6-T03),
+  the one after skips every step; a texture override in `ctstudio.toml` rebuilds only the
+  course model and reaches it. a3's moved tests on both backends: overrides reach the model,
+  a JPG arrives as its pixels; RiiStudio CLI: an edit captured twice, the second wins.
+  Review APPROVE. 6 real-tool mutants caught. Gate 7,257 / 11. CI run 50664006866: Check
+  Windows 7,252/16 (job 156332925113), Ubuntu 7,253/15 (job 156332924655); Integration run
+  50664006898 Windows + Ubuntu green (the new tests ran: no unlisted skips).
 - 2026-12-21 P7-T05b2 Course model status names the chosen backend's tools (`c1385c7`): the
   course model card and `ctstudio status` list Blender plus the tools of the backend the build
   would choose (`pipelines/backends.py`, shared with the build plan): RiiStudio CLI or ABMatt,

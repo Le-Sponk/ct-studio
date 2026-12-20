@@ -416,7 +416,7 @@ backend and is unchanged (plan change, 2026-12-21). wimgt and wszst are needed o
 route. A status counts only tools a build can start (not through Wine, like the build plan).
 **Acceptance:** unit tests for each route and a named backend; the card text.
 
-#### [ ] P7-T05b3 — Real-tool course model builds (integration)
+#### [x] P7-T05b3 — Real-tool course model builds (integration) (commit 65dcc3b)
 The fixture project (course model auto, collision file) builds, passes `wszst check` and
 skips on the second build; a texture override edited in `ctstudio.toml` reaches the built
 model (`inspect`; the P7-T03 acceptance); a3's moved tests on both backends (texture override
