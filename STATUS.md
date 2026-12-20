@@ -5,9 +5,9 @@
 
 **Current phase:** 6 — Blender bridge (P6 gate passed, tag `phase-06-done`; HC1 pending;
 P6-T07 awaits the owner's decision)
-**Next task:** P5-HC1 — Human checkpoint 1 (owner); agent: P7-T05c
+**Next task:** P5-HC1 — Human checkpoint 1 (owner); agent: P7-T05d
 **Name:** CT Studio · package/CLI `ctstudio` · project data `.ctstudio/` (ADR-015)
-**Last green commit:** `65dcc3b` (Check, Windows + Ubuntu; Integration run 50664006898, Windows + Ubuntu)
+**Last green commit:** `9521d8b` (Check, Windows + Ubuntu; Integration run 50678031357, Windows + Ubuntu)
 
 ## In progress
 - P5-HC1 — Human checkpoint 1 (owner, on the Mint host): see "Needs human — BLOCKING".
@@ -19,9 +19,19 @@ P6-T07 awaits the owner's decision)
   `.brres` files into `files/objects/` (or set up auto-add), rebuild, and retry the cannon.
   Later (agent): `--pt-dir` so the archive keeps the original's `./` folder (cosmetic;
   `wszst diff` lists every file as different without it).
-- P7-T05c — Card summary and warnings (GUI) (agent).
+- P7-T05d — Release optimise (agent).
 
 ## Done (newest first)
+- 2026-12-21 P7-T05c Course model card shows the last build (`9521d8b`): under its summary,
+  "4 materials, 6 textures, 3,456 points, 1.2 MiB" read by CT Studio's own reader on the
+  status thread (never the window's), only for a model CT Studio made with the current
+  settings and not changed since; up to four notes from when the step last ran (all in
+  the tooltip). Also: a skipped step whose part was recorded with other settings is
+  recorded again (no false "changed since made"); "Forget" keeps the notes until the step
+  runs. Reading during a build's replace deferred to Phase 13. Reviews: NEEDS_REVISION
+  (manual file shown in auto) then APPROVE. 32 mutants caught. Gate 7,273 / 11. CI run
+  50678031273: Check Windows 7,268/16 (job 156377021103), Ubuntu 7,269/15 (job
+  156377020824); Integration run 50678031357 Windows + Ubuntu green.
 - 2026-12-21 P7-T05b3 Real-tool course model builds (`65dcc3b`, tests only): the fixture
   project's course model built by CT Studio with the real tools (RiiStudio CLI chosen when
   there, also through its Linux Wine launcher), packed and `wszst check`ed with no errors;

@@ -423,7 +423,7 @@ model (`inspect`; the P7-T03 acceptance); a3's moved tests on both backends (tex
 and material rule reach `inspect`; a preset captured twice, the second wins; a JPG picture
 arrives as its pixels, not the stand-in). Integration green on Windows and Ubuntu.
 
-#### [ ] P7-T05c — Card summary and warnings (GUI)
+#### [x] P7-T05c — Card summary and warnings (GUI) (commit 9521d8b)
 After a build the course model card shows materials, textures, BRRES size and facepoints (if
 known; read from the staged file on a worker) and the step's warnings.
 **Acceptance:** pytest-qt with a fake build; warnings listed; nothing read on the GUI thread
