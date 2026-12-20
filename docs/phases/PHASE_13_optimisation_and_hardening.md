@@ -145,6 +145,12 @@ From the Deep Clean #1 consistency audit (docs/reviews/DEEP_CLEAN_1.md):
   record that changes between the check and the run. Also: drop the never-taken
   `[step] if export is None` branch in `auto_parts`, and add a `run_build` test with
   `jobs=2` that skips the course model on the second build and runs it after a repaint.
+- Course model card, a Blender minimap and no ABMatt (P7-T05b2 review 3): on the RiiStudio
+  route the card says "without ABMatt, material settings are not applied" while the Blender
+  export (shared with the minimap from Blender) stops on the missing ABMatt; the minimap card
+  already names it. Skip that note when the export step needs ABMatt; test with the minimap
+  in auto mode and every tool but ABMatt. Also: a unit test that checks the card against the
+  build plan for every set of tools (review 3's probe), so the two cannot drift apart.
 
 ### [ ] P13-T05 — Dependency & size audit
 Remove unused dependencies; check licences; package size budget; exclude unused Qt plugins/translations.

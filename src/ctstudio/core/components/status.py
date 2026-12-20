@@ -39,6 +39,7 @@ from ctstudio.core.components.state import (
     load_state,
 )
 from ctstudio.core.formats.magic import FileKind, identify
+from ctstudio.core.pipelines.backends import OPTIONAL, REQUIRED, chosen_backend
 from ctstudio.core.project import manifest_io
 from ctstudio.core.project.manifest import Manifest
 from ctstudio.core.tools.registry import TOOL_BY_ID
@@ -50,6 +51,10 @@ POSTEFFECT_KINDS: Mapping[str, FileKind] = {
     ".blmap": FileKind.BLMAP,
 }  # .bfg (fog) has no magic, so any .bfg is accepted
 _NOT_FOUND = "which was not found (see the Tools page)"
+# What the course model build leaves out without an optional tool (see the Tools page).
+_OPTIONAL_EFFECTS: Mapping[str, str] = {
+    "abmatt": "material settings (see-through, sides) are not applied",
+}
 
 type OutputChange = Literal["changed", "added", "missing"]
 
@@ -156,7 +161,10 @@ def _judge(
     if status.state not in (State.MISSING, State.STALE):
         return status
     blockers = _blockers(spec, project, table.mode, tools)
-    return ComponentStatus(State.ERROR, status.reasons + blockers) if blockers else status
+    left = _tools(spec, project.manifest, table.mode, tools)[1]  # made without: not blocking
+    if blockers:
+        return ComponentStatus(State.ERROR, (*status.reasons, *blockers, *left))
+    return replace(status, reasons=(*status.reasons, *left))
 
 
 def _compare(
@@ -220,7 +228,7 @@ def _blockers(
     spec: ComponentSpec, project: ProjectLike, mode: str, tools: Collection[str]
 ) -> tuple[str, ...]:
     """Why the part cannot be made right now."""
-    needed = spec.tools_for(mode)
+    needed, _left = _tools(spec, project.manifest, mode, tools)
     missing = [f"needs {TOOL_BY_ID[t].name}, {_NOT_FOUND}" for t in needed if t not in tools]
     if "blender" in needed:
         blend = project.manifest.project.blend
@@ -229,6 +237,23 @@ def _blockers(
         elif not input_path(project.root, blend).is_file():
             missing.append(f"{blend} was not found")
     return tuple(missing)
+
+
+def _tools(
+    spec: ComponentSpec, manifest: Manifest, mode: str, tools: Collection[str]
+) -> tuple[tuple[str, ...], tuple[str, ...]]:
+    """The tools the part needs, and plain notes on what it is made without. A course model
+    in auto mode needs Blender and the tools of the backend the build would choose
+    (``backends.chosen_backend``); its optional tools are only noted (P7-T05b2)."""
+    if spec.id != "course_model" or mode != "auto":
+        return spec.tools_for(mode), ()
+    backend = chosen_backend(manifest.components.course_model.backend, tools.__contains__)
+    left = tuple(
+        f"without {TOOL_BY_ID[tool].name}, {_OPTIONAL_EFFECTS[tool]}"
+        for tool in OPTIONAL[backend]
+        if tool not in tools
+    )
+    return ("blender", *REQUIRED[backend]), left
 
 
 def _manual(spec: ComponentSpec, root: Path, file: str | None) -> ComponentStatus:

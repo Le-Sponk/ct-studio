@@ -99,6 +99,10 @@ def test_a_windows_program_for_wine_counts_on_linux_only_when_wine_is_there(
     assert "brawlcrate" not in available_tools(environment=env, dev_root=tmp_path / "none")
     executable(folder / "wine")
     assert "brawlcrate" in available_tools(environment=env, dev_root=tmp_path / "none")
+    # a part's status counts only what a build can start: not a program through Wine
+    assert "brawlcrate" not in available_tools(
+        environment=env, dev_root=tmp_path / "none", wine=False
+    )
 
 
 def test_a_flatpak_blender_is_not_available(tmp_path: Path) -> None:

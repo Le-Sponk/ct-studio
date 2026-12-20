@@ -71,7 +71,9 @@ def configured_tools() -> dict[str, Path]:
 def run(args: argparse.Namespace) -> int:
     root: Path = args.folder.resolve()
     manifest = manifest_io.load(root / manifest_io.FILE_NAME)
-    statuses = evaluate(_ReadOnly(root, manifest), available_tools(configured=configured_tools()))
+    statuses = evaluate(
+        _ReadOnly(root, manifest), available_tools(configured=configured_tools(), wine=False)
+    )
     if args.json:
         print(json.dumps(to_json(root, manifest, statuses), indent=1, ensure_ascii=False))
     else:

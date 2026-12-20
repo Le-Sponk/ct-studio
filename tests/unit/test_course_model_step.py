@@ -18,16 +18,11 @@ from ctstudio.core.bridge.files import MANIFEST_NAME
 from ctstudio.core.bridge.result import ExportManifest, ExportResult, write_manifest
 from ctstudio.core.build import project_build
 from ctstudio.core.build.cache import BuildCache
-from ctstudio.core.build.course_model_step import (
-    auto_parts,
-    backend_tools,
-    chosen_backend,
-    course_model_step,
-    make_backend,
-)
+from ctstudio.core.build.course_model_step import auto_parts, course_model_step
 from ctstudio.core.build.graph import BuildGraph, from_manifest
 from ctstudio.core.build.node import BuildContext, Node, NodeResult, StepFailed
 from ctstudio.core.errors import BuildGraphError, Cancelled
+from ctstudio.core.pipelines.backends import backend_tools, chosen_backend, make_backend
 from ctstudio.core.pipelines.brres_backend import BackendId, BrresBackend
 from ctstudio.core.project.manifest import Manifest, MaterialOverride, TextureOverride
 from ctstudio.core.tools.discovery import ToolLocation
@@ -52,13 +47,13 @@ def found(*tools: str) -> Callable[[str], bool]:
             "default",
             ("rszst", "abmatt", "wimgt", "wszst"),
             "rszst",
-            ("rszst", "abmatt", "wimgt", "wszst"),
+            ("rszst", "wimgt", "wszst", "abmatt"),
         ),
-        ("default", ("rszst", "wszst"), "rszst", ("rszst", "wszst")),
+        ("default", ("rszst", "wszst"), "rszst", ("rszst", "wimgt", "wszst")),  # plan names wimgt
         ("default", ("abmatt", "wimgt", "wszst"), "abmatt", ("abmatt", "wimgt", "wszst")),
-        ("default", (), "abmatt", ("abmatt", "wimgt")),  # the plan then names ABMatt missing
-        ("abmatt", ("rszst", "abmatt", "wimgt"), "abmatt", ("abmatt", "wimgt")),
-        ("rszst", (), "rszst", ("rszst",)),  # named, not found: the plan stops naming it
+        ("default", (), "abmatt", ("abmatt", "wimgt", "wszst")),  # the plan names ABMatt missing
+        ("abmatt", ("rszst", "abmatt", "wimgt"), "abmatt", ("abmatt", "wimgt", "wszst")),
+        ("rszst", (), "rszst", ("rszst", "wimgt", "wszst")),  # named, not found: the plan stops
     ],
 )
 def test_the_backend_and_its_tools(
@@ -117,7 +112,7 @@ def test_the_graph_exports_then_builds_the_course_model(tmp_path: Path) -> None:
     course = graph.nodes[1]
     assert course.component == "course_model"
     assert course.outputs == (tmp_path / ".ctstudio" / "stage" / "course_model.brres",)
-    assert course.tools == ("rszst",)
+    assert course.tools == ("rszst", "wimgt", "wszst")  # the plan then names both missing
 
 
 def test_the_step_builds_and_reports_its_notes(tmp_path: Path) -> None:

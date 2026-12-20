@@ -2301,6 +2301,9 @@ P6-T07 awaits the owner's decision)
   Xvfb, no Python 3.12 yet. [ENVIRONMENT.md](docs/dev/ENVIRONMENT.md) — commit b69cc17
 
 ## Plan changes
+- 2026-12-21 P7-T05b2: `ctstudio doctor` keeps checking tools without a project (it cannot
+  know a project's backend); the course model card and `ctstudio status` list the chosen
+  backend's tools instead (agent, owner may overrule; review 1 of P7-T05b2).
 - 2026-12-21 P7-T05b split into b1 (the `stage:course_model` step and its planning, fake
   tools), b2 (component status lists the chosen backend's tools) and b3 (real-tool builds,
   with a3's moved test): together they pass the leaf budget. The backend's optional tools

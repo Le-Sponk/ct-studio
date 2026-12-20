@@ -18,6 +18,7 @@ from pathlib import Path
 import pytest
 
 from ctstudio.core.components.registry import COMPONENTS
+from ctstudio.core.pipelines.backends import REQUIRED, chosen_backend
 from ctstudio.core.project import manifest_io
 from ctstudio.core.tools.availability import available_tools
 
@@ -91,9 +92,11 @@ def test_status_of_a_fixture_project_with_the_real_tools(tmp_path: Path) -> None
     assert parts["kmp"]["state"] == "manual", parts["kmp"]
     assert parts["objects"]["state"] == "ready"
     assert parts["track_info"]["state"] == "warning"  # no author set
-    found = available_tools()
+    found = available_tools(wine=False)  # as `ctstudio status` counts them
     for spec in COMPONENTS:
         needed = spec.tools_for(spec.default_mode)
+        if spec.id == "course_model":  # the chosen backend's tools (P7-T05b2)
+            needed = ("blender", *REQUIRED[chosen_backend("default", found.__contains__)])
         if not needed or spec.id in ("kmp", "objects", "track_info"):
             continue
         part = parts[spec.id]

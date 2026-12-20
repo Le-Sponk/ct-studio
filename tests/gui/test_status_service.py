@@ -47,7 +47,8 @@ class FakeStatus:
             raise self.error
         return {"kcl": ComponentStatus(State.READY, (project.manifest.project.name,))}
 
-    def tools(self, *, configured: Mapping[str, Path]) -> frozenset[str]:
+    def tools(self, *, configured: Mapping[str, Path], wine: bool) -> frozenset[str]:
+        assert wine is False  # a status counts only tools a build can start
         self.threads.append(threading.current_thread())
         self.found.append(dict(configured))
         return frozenset({"wszst"})

@@ -20,7 +20,9 @@ from ctstudio.core.formats.magic import FileKind
 from ctstudio.core.project import manifest as m
 
 _WIKI = "https://mkwiiki.org/wiki/"
-_BRRES_TOOLS = ("blender", "rszst", "abmatt", "wimgt")  # export, import, materials, textures
+# export, import, materials, textures. A course model in auto mode needs the tools of the
+# backend the build chooses instead (``pipelines.backends``; ``components.status._tools``).
+_BRRES_TOOLS = ("blender", "rszst", "abmatt", "wimgt")
 
 
 @dataclass(frozen=True)

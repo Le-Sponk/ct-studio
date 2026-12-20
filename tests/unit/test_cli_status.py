@@ -182,7 +182,7 @@ def test_status_prints_the_table_and_exits_0_with_nothing_blocking(
     out = capsys.readouterr().out
     assert out.startswith("Sponk, replacing Luigi Circuit (Mushroom Cup, track 1)\n")
     assert "[ ]   Course model  missing" in out
-    assert tools == [{"configured": {}}]
+    assert tools == [{"configured": {}, "wine": False}]
 
 
 def test_status_defaults_to_the_current_folder(
@@ -217,7 +217,7 @@ def test_paths_set_in_ct_studio_are_used(
     chosen = tmp_path / "my blender.exe"
     settings.save(settings.UserSettings({"blender": str(chosen)}))
     assert main(["status", str(_project(tmp_path)), "--json"]) == 0
-    assert tools == [{"configured": {"blender": chosen}}]
+    assert tools == [{"configured": {"blender": chosen}, "wine": False}]
 
 
 def test_damaged_settings_are_reported_and_ignored(
@@ -231,7 +231,7 @@ def test_damaged_settings_are_reported_and_ignored(
     assert main(["status", str(_project(tmp_path))]) == 0
     err = capsys.readouterr().err
     assert err.startswith("Warning: ") and "ignored for this check" in err
-    assert tools == [{"configured": {}}]
+    assert tools == [{"configured": {}, "wine": False}]
 
 
 def test_a_folder_without_a_project_is_an_error(

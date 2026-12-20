@@ -254,7 +254,7 @@ def _other_rows() -> list[Row]:
         row(cm, "edited and source changed", steps(new_blend, lambda w: w.edit(out(cm))),
             State.EDITED_EXTERNALLY, f"{model} was changed outside CT Studio", newer),
         row(cm, "stale and no tools", steps(new_blend, lambda w: setattr(w, "tools", frozenset())),
-            State.ERROR, newer, *(needs(t) for t in ("blender", "rszst", "abmatt", "wimgt"))),
+            State.ERROR, newer, *(needs(t) for t in ("blender", "abmatt", "wimgt", "wszst"))),
         row(cm, "edited and no tools",
             steps(build(cm), lambda w: w.edit(out(cm)), lambda w: setattr(w, "tools", frozenset())),
             State.EDITED_EXTERNALLY, f"{model} was changed outside CT Studio"),

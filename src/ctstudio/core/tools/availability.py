@@ -23,16 +23,18 @@ def available_tools(
     configured: Mapping[str, Path] | None = None,
     environment: DiscoveryEnvironment | None = None,
     dev_root: Path | None = None,
+    wine: bool = True,
 ) -> frozenset[str]:
     """Ids of the tools that are there to use.
 
     A path set in CT Studio (``configured``) that is not a program counts as missing; it is
     never silently replaced by another copy. A Flatpak Blender is not usable yet, and a
-    program that runs through Wine needs Wine too.
+    program that runs through Wine needs Wine too; with ``wine=False`` it does not count
+    (part statuses: builds cannot use Wine yet, ``project_build``).
     """
     env = environment if environment is not None else DiscoveryEnvironment.from_system()
     launchers = _launchers(configured or {}, env, dev_root)
-    usable = _USABLE_WITH_WINE if "wine" in launchers else _USABLE
+    usable = _USABLE_WITH_WINE if wine and "wine" in launchers else _USABLE
     return frozenset(tool for tool, launcher in launchers.items() if launcher in usable)
 
 

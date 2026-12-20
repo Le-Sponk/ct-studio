@@ -4,9 +4,9 @@
 every other part is made as ``manual`` says (``stage.manual_parts``). The backend is chosen
 when the build is planned: the project file's ``backend`` when it names one, else RiiStudio
 CLI when it is found, else ABMatt with wimgt (ADR-004). The step's tools are that backend's
-own (a missing one stops the plan, naming it) and its optional ones that were found: on the
-RiiStudio route ABMatt and wimgt change materials and wimgt with wszst change texture
-formats; without them the run builds what it can and says what it left (``course_model``).
+own with wimgt and wszst for texture formats (a missing one stops the plan, naming it),
+and ABMatt on the RiiStudio route when it was found: without it the run builds the model
+without material settings and says so (``course_model``; ``pipelines.backends``).
 
 The step reads the export's model and the captured BrawlCrate edits
 (``overrides/captured/<part>/``) and, once the export before it ran, the pictures that export
@@ -32,7 +32,7 @@ from ctstudio.core.build.stage import manual_parts
 from ctstudio.core.components.registry import COMPONENT_BY_ID, ComponentSpec
 from ctstudio.core.components.state import GENERATED_DIR
 from ctstudio.core.errors import Cancelled
-from ctstudio.core.pipelines.abmatt_backend import AbmattBackend
+from ctstudio.core.pipelines.backends import Found, backend_tools, chosen_backend, make_backend
 from ctstudio.core.pipelines.brres_backend import BackendId, BrresBackend
 from ctstudio.core.pipelines.course_model import (
     MODEL,
@@ -40,8 +40,7 @@ from ctstudio.core.pipelines.course_model import (
     ModelNote,
     make_course_model,
 )
-from ctstudio.core.pipelines.rszst_backend import RszstBackend
-from ctstudio.core.project.manifest import Backend, Manifest, MaterialOverride, TextureOverride
+from ctstudio.core.project.manifest import Manifest, MaterialOverride, TextureOverride
 from ctstudio.core.textures.analyze import TextureAnalyzer
 from ctstudio.core.tools.discovery import ToolLocation
 from ctstudio.core.tools.process import CancelToken
@@ -50,32 +49,7 @@ from ctstudio.core.validation.issues import Issue
 PART = "course_model"
 CAPTURED_DIR = "overrides/captured"
 IMPL_VERSION = 1
-REQUIRED: Mapping[BackendId, tuple[str, ...]] = {"rszst": ("rszst",), "abmatt": ("abmatt", "wimgt")}
-OPTIONAL: Mapping[BackendId, tuple[str, ...]] = {
-    "rszst": ("abmatt", "wimgt", "wszst"),
-    "abmatt": ("wszst",),
-}
-
-type Found = Callable[[str], bool]  # whether the plan can use a tool (by id)
 type MakeBackend = Callable[[BackendId, Mapping[str, ToolLocation], CancelToken], BrresBackend]
-
-
-def chosen_backend(named: Backend, found: Found) -> BackendId:
-    """The project file's backend when it names one, else rszst when found, else ABMatt."""
-    if named != "default":
-        return named
-    return "rszst" if found("rszst") else "abmatt"
-
-
-def backend_tools(backend: BackendId, found: Found) -> tuple[str, ...]:
-    """``backend``'s own tools, then its optional ones that were found."""
-    return (*REQUIRED[backend], *(tool for tool in OPTIONAL[backend] if found(tool)))
-
-
-def make_backend(
-    backend: BackendId, tools: Mapping[str, ToolLocation], cancel: CancelToken
-) -> BrresBackend:
-    return RszstBackend(tools, cancel) if backend == "rszst" else AbmattBackend(tools, cancel)
 
 
 def auto_parts(root: Path, manifest: Manifest, found: Found) -> MakePart:

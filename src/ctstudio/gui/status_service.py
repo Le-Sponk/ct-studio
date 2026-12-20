@@ -181,7 +181,7 @@ class _Work:
                 problem_details = None
             except SettingsError as exc:
                 configured, problem, problem_details = {}, exc.user_message, exc.details
-            tools = self.find_tools(configured=configured)
+            tools = self.find_tools(configured=configured, wine=False)  # builds: no Wine yet
             statuses = dict(self.evaluate(project, tools))
             issues, issues_problem = self._issues(project.root)
             export, export_problem = self._export(project.root)

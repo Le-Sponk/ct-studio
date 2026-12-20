@@ -408,9 +408,12 @@ assemble → validate`; the cache key changes with overrides, backend and pictur
 warnings; the work folder is gone after success, failure and cancel.
 
 #### [ ] P7-T05b2 — Component status lists the chosen backend's tools
-The course model card and doctor list the tools of the backend the build would choose (no
-RiiStudio CLI error when the ABMatt route is complete; wszst listed; optional tools as
-optional).
+The course model card and `ctstudio status` list the tools of the backend the build would
+choose (no RiiStudio CLI error when the ABMatt route is complete; wszst listed; optional tools
+as optional). `ctstudio doctor` checks tools without a project, so it cannot know a project's
+backend and is unchanged (plan change, 2026-12-21). wimgt and wszst are needed on both routes
+(a texture the run cannot re-encode stops it, P7-T05a3); ABMatt is optional on the RiiStudio
+route. A status counts only tools a build can start (not through Wine, like the build plan).
 **Acceptance:** unit tests for each route and a named backend; the card text.
 
 #### [ ] P7-T05b3 — Real-tool course model builds (integration)
