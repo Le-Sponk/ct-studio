@@ -20,7 +20,7 @@ from ctstudio.core.build.cache import BuildCache
 from ctstudio.core.components.registry import COMPONENT_BY_ID
 from ctstudio.core.components.state import GENERATED_DIR, load_state
 from ctstudio.core.components.status import settings_key
-from ctstudio.core.formats.brres import BrresReadError, read_model
+from ctstudio.core.formats.brres import BrresReadError, ModelInfo, read_model
 from ctstudio.core.project.manifest import Manifest
 from ctstudio.core.validation.issues import Issue
 
@@ -37,18 +37,40 @@ class ModelSummary:
     warnings: tuple[Issue, ...] = ()  # what the build step reported when it last ran
 
 
-def course_model_summary(root: Path, manifest: Manifest) -> ModelSummary | None:
-    """The staged course model's summary; None when CT Studio does not make it or has not."""
+def made_model(root: Path, manifest: Manifest, *, current: bool = True) -> Path | None:
+    """The staged course model when CT Studio made it (in auto mode with the current settings
+    when ``current``) and nobody changed it since; else None."""
     if manifest.components.course_model.mode != "auto":
         return None
     name = COMPONENT_BY_ID[PART].outputs[0]
     staged = root / GENERATED_DIR / name
     made = load_state(root).components.get(PART)
-    if made is None or made.settings != settings_key(manifest, PART):
-        return None  # not made by CT Studio in auto mode with these settings
+    if made is None or (current and made.settings != settings_key(manifest, PART)):
+        return None  # not made by CT Studio (with these settings)
     kept = made.outputs.get(name)
     if kept is None or kept.compare(staged) != "same":
         return None  # gone, or not the file CT Studio made
+    return staged
+
+
+def built_model(root: Path, manifest: Manifest) -> ModelInfo | None:
+    """What CT Studio's reader reads in the model CT Studio last built, whatever settings
+    changed since (the Materials window's filters, which no setting changes; P7-T05e1 review);
+    None when there is none or it cannot be read."""
+    staged = made_model(root, manifest, current=False)
+    if staged is None:
+        return None
+    try:
+        return read_model(staged)
+    except BrresReadError:
+        return None
+
+
+def course_model_summary(root: Path, manifest: Manifest) -> ModelSummary | None:
+    """The staged course model's summary; None when CT Studio does not make it or has not."""
+    staged = made_model(root, manifest)
+    if staged is None:
+        return None
     size = staged.stat().st_size
     warnings = BuildCache.load(root).issues(STEP)
     try:

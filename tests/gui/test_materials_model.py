@@ -22,6 +22,7 @@ from textures_helpers import course_project
 from ctstudio.core.materials import rules as rules_module
 from ctstudio.core.materials.dae_map import DaeMaterial
 from ctstudio.core.project.manifest import MaterialOverride
+from ctstudio.gui.material_filters import NOT_BUILT
 from ctstudio.gui.materials_model import (
     CAPTURED,
     COLUMNS,
@@ -74,20 +75,23 @@ def texts(model: MaterialsModel, row: int) -> list[object]:
 def test_table_shape_and_texts(qapp: QApplication, loaded: MaterialsSnapshot) -> None:
     del qapp
     model = model_of(loaded)
-    assert (model.rowCount(), model.columnCount()) == (3, 7)
+    assert (model.rowCount(), model.columnCount()) == (3, 9)
     assert model.rowCount(model.index(0, 0)) == 0 and model.columnCount(model.index(0, 0)) == 0
-    assert [model.headerData(c, Qt.Orientation.Horizontal) for c in range(7)] == list(COLUMNS)
+    assert [model.headerData(c, Qt.Orientation.Horizontal) for c in range(9)] == list(COLUMNS)
     tips = [
         model.headerData(c, Qt.Orientation.Horizontal, Qt.ItemDataRole.ToolTipRole)
-        for c in range(7)
+        for c in range(9)
     ]
     assert tips == list(HEADER_TIPS)
     assert model.headerData(0, Qt.Orientation.Vertical) is None
     assert model.headerData(0, Qt.Orientation.Horizontal, Qt.ItemDataRole.DecorationRole) is None
-    assert texts(model, 0) == ["Road Main", "road.png", "Solid", "Front", "Repeat", "Repeat", ""]
+    assert texts(model, 0) == [
+        *("Road Main", "road.png", "Solid", "Front", "Repeat", "Repeat"),
+        *(NOT_BUILT, NOT_BUILT, ""),  # filter and LOD bias: nothing built in this snapshot
+    ]
     window = texts(model, 1)
     assert window[:6] == ["window", "glass.png", "See-through", "Front", "Repeat", "Repeat"]
-    assert window[6] == rules_module.SEE_THROUGH
+    assert window[NOTES] == rules_module.SEE_THROUGH
     assert model.index(1, 0).data(ROW_ROLE) == model.rules[1] and model.rules[1].name == "window"
     assert model.data(QModelIndex()) is None
     assert model.index(0, 0).data(Qt.ItemDataRole.DecorationRole) is None
@@ -133,8 +137,8 @@ def test_own_choices_are_bold_and_edit_values(
 def test_only_settings_are_editable(qapp: QApplication, loaded: MaterialsSnapshot) -> None:
     del qapp
     model = model_of(loaded)
-    editable = [bool(model.flags(model.index(0, c)) & Qt.ItemFlag.ItemIsEditable) for c in range(7)]
-    assert editable == [False, False, True, True, True, True, False]
+    editable = [bool(model.flags(model.index(0, c)) & Qt.ItemFlag.ItemIsEditable) for c in range(9)]
+    assert editable == [False, False, True, True, True, True, False, False, False]
 
 
 @pytest.mark.parametrize(
@@ -157,7 +161,7 @@ def test_set_data_edits_one_setting(
     )
     assert model.setData(model.index(0, column), value)
     assert texts(model, 0)[2:6] == texts_after
-    assert seen == [(0, 0, 0, 6)]
+    assert seen == [(0, 0, 0, NOTES)]
     assert model.changed and set(model.overrides) == {"Road Main"}
     assert model.setData(model.index(0, column), "auto")
     assert not model.changed and model.overrides == {}

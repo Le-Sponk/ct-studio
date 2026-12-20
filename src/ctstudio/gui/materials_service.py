@@ -8,8 +8,11 @@ manual mode is the user's own BRRES, so nothing is listed and ``note`` says why,
 before the first export and when the export cannot be read. Overrides for materials the
 export no longer has are kept (the material may come back) and listed by ``unknown``.
 
-No course model is built yet (P7-T05), so captured BrawlCrate edits (P7-T07) and the built
-model's filters are not known here: every rule is uncaptured.
+``built`` holds the texture layers of each material of the course model CT Studio last built
+(``model_summary.built_model``, P7-T05e1; its ``course`` model): the window shows their
+filters and LOD bias, which CT Studio does not set, so a setting saved since leaves them as
+they are. None before a build, or when the model was changed outside CT Studio. Captured
+BrawlCrate edits (P7-T07) are not known here yet: every rule is uncaptured.
 
 ``save`` writes the override table into ``[components.course_model.materials]`` through
 Project details' stale-input checks (``persist_snapshot``). The service never publishes the
@@ -25,10 +28,13 @@ from pathlib import Path
 
 from ctstudio.core.bridge.files import BridgeFileError
 from ctstudio.core.build.blender_export import last_export, recorded_files
+from ctstudio.core.build.model_summary import built_model
 from ctstudio.core.errors import ProjectError
+from ctstudio.core.formats.brres import BrresLayer
 from ctstudio.core.materials.dae_map import DaeMaterial, DaeReadError, material_textures
 from ctstudio.core.materials.overrides import Table
 from ctstudio.core.materials.rules import MaterialRule, material_rules, unknown_overrides
+from ctstudio.core.pipelines.course_model import MODEL
 from ctstudio.core.project.project import Project
 from ctstudio.core.textures.analyze import AlphaClass, TextureAnalysis, TextureAnalyzer
 from ctstudio.gui.project_details import DetailsSnapshot, ProjectDetailsService, persist_snapshot
@@ -55,6 +61,7 @@ class MaterialsSnapshot:
     materials: tuple[DaeMaterial, ...]
     alpha: Mapping[str, AlphaClass]  # picture file name → alpha class; unreadable left out
     note: str | None  # why there are no rows
+    built: Mapping[str, tuple[BrresLayer, ...]] | None = None  # BRRES material → its layers
 
     @property
     def overrides(self) -> Table:
@@ -104,7 +111,8 @@ class MaterialsService:
         except DaeReadError as exc:
             _log.warning("Course materials unknown: %s (%s)", exc.user_message, exc.details)
             return MaterialsSnapshot(details, (), {}, f"{exc.user_message} {exc.hint}")
-        return MaterialsSnapshot(details, materials, self._alpha(pictures), None)
+        alpha = self._alpha(pictures)
+        return MaterialsSnapshot(details, materials, alpha, None, _built(details))
 
     def _alpha(self, pictures: list[Path]) -> dict[str, AlphaClass]:
         outcomes = self._analyzer.analyze_all(pictures)
@@ -132,3 +140,11 @@ class MaterialsService:
                 details=str(exc),
             ) from exc
         return replace(snapshot, details=details)
+
+
+def _built(details: DetailsSnapshot) -> dict[str, tuple[BrresLayer, ...]] | None:
+    info = built_model(details.root, details.manifest)
+    if info is None:
+        return None
+    course = [model for model in info.models if model.name == MODEL] or info.models[:1]
+    return {m.name: m.layers for model in course for m in model.materials}

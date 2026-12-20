@@ -44,8 +44,9 @@ WORKER_NAME = "ctstudio-course-materials"
 INTRO = (
     "How each material of the course model's last Blender export is drawn: whether it is "
     "see-through, which sides are drawn, and what its pictures do past their edges. Change "
-    "any of them here; bold values are your own choices, and only those are saved. Hover a "
-    "value to see where it comes from."
+    "any of them here; bold values are your own choices, and only those are saved. Filter and "
+    "LOD bias are read from the last build and cannot be changed here. Hover a value to see "
+    "where it comes from."
 )
 NAME_WIDTH = 200  # px at most for the name column
 PICTURES_WIDTH = 220

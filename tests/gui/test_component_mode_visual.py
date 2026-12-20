@@ -31,6 +31,7 @@ def dark_palette(app: QApplication) -> QPalette:
         QPalette.ColorRole.PlaceholderText,
     ):
         dark.setColor(role, QColor("#f3f5f8"))
+        dark.setColor(QPalette.ColorGroup.Disabled, role, QColor("#7d8594"))  # greyed out
     app.setPalette(dark)
     return original
 

@@ -12,7 +12,8 @@ Blender's "Road" and "Road.001" export with the same name, so they share one ove
 edit through either row changes both, and both rows say so. When the shared override hides
 an older choice saved for one of them alone (under its id), both rows say that too, before
 anything is saved. Captured materials (BrawlCrate edits, P7-T07) are read-only: their
-settings are not used, so they are not shown as anyone's choice.
+settings are not used, so they are not shown as anyone's choice. Filter and LOD bias are
+read-only, from the last build (``material_filters``, P7-T05e1).
 """
 
 from __future__ import annotations
@@ -41,6 +42,7 @@ from ctstudio.core.materials.overrides import (
 )
 from ctstudio.core.materials.rules import MaterialRule, Source
 from ctstudio.core.project.manifest import TRANSPARENCIES, MaterialOverride
+from ctstudio.gui.material_filters import FILTER_TIP, LOD_TIP, Cell, built_layers, cells
 from ctstudio.gui.materials_service import MaterialsSnapshot
 
 COLUMNS = (
@@ -50,6 +52,8 @@ COLUMNS = (
     "Sides drawn",
     "Wrap across",
     "Wrap down",
+    "Filter",
+    "LOD bias",
     "Notes",
 )
 HEADER_TIPS = (
@@ -61,9 +65,11 @@ HEADER_TIPS = (
     "What the pictures do past their left and right edge: repeat, mirror, or stretch the "
     "edge pixels (clamp). Double-click to change it.",
     "The same for the top and bottom edge. Double-click to change it.",
+    FILTER_TIP,
+    LOD_TIP,
     "Hints and warnings worth a look.",
 )
-TRANSPARENCY, CULL, WRAP_U, WRAP_V, NOTES = 2, 3, 4, 5, 6
+TRANSPARENCY, CULL, WRAP_U, WRAP_V, FILTER, LOD, NOTES = 2, 3, 4, 5, 6, 7, 8
 ROW_ROLE = Qt.ItemDataRole.UserRole + 1  # the row's MaterialRule
 CHOICES_ROLE = Qt.ItemDataRole.UserRole + 2  # a setting cell's (value, words) for an editor
 SETTINGS = {TRANSPARENCY: "transparency", CULL: "cull", WRAP_U: "wrap_u", WRAP_V: "wrap_v"}
@@ -102,12 +108,18 @@ class MaterialsModel(QAbstractTableModel):
         self._overrides: dict[str, MaterialOverride] = {}
         self._rules: tuple[MaterialRule, ...] = ()
         self._notes: tuple[str, ...] = ()
+        self._built: tuple[tuple[Cell, Cell], ...] = ()  # each row's Filter and LOD bias
 
     def load(self, snapshot: MaterialsSnapshot) -> None:
         self.beginResetModel()
         self._snapshot = snapshot
         self._overrides = dict(snapshot.overrides)
         self._rules, self._notes = _computed(snapshot, self._overrides)
+        layers = built_layers(snapshot.built, self._rules)
+        self._built = tuple(
+            cells(None if layers is None else layers[row], built=layers is not None)
+            for row in range(len(self._rules))
+        )
         self.endResetModel()
         self.edited.emit()  # nothing is unsaved now
 
@@ -226,18 +238,27 @@ class MaterialsModel(QAbstractTableModel):
         if role == ROW_ROLE:
             return rule
         if role == Qt.ItemDataRole.DisplayRole:
-            return (*_texts(rule), self._notes[row])[column]
+            return self._texts(row)[column]
         if role == Qt.ItemDataRole.EditRole:
             return _chosen(rule, column)
         if role == CHOICES_ROLE:
             return self._choices(row, column) if column in SETTINGS else None
         if role == Qt.ItemDataRole.ToolTipRole:
-            return _tip(rule, column, self._notes[row])
+            return self._tip(row, column)
         if role == Qt.ItemDataRole.FontRole and _yours(rule, column):
             font = QFont()
             font.setBold(True)
             return font
         return None
+
+    def _texts(self, row: int) -> tuple[str, ...]:
+        (filter_text, _), (lod_text, _) = self._built[row]
+        return (*_texts(self._rules[row]), filter_text, lod_text, self._notes[row])
+
+    def _tip(self, row: int, column: int) -> str | None:
+        if column in (FILTER, LOD):
+            return self._built[row][column - FILTER][1]
+        return _tip(self._rules[row], column, self._notes[row])
 
     @override
     def setData(self, index: Index, value: object, role: int = Qt.ItemDataRole.EditRole) -> bool:
