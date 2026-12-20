@@ -429,7 +429,7 @@ known; read from the staged file on a worker) and the step's warnings.
 **Acceptance:** pytest-qt with a fake build; warnings listed; nothing read on the GUI thread
 (slow reader test); screenshots light and dark.
 
-#### [ ] P7-T05d1 — Measure `rszst optimize`; the backends' optimise operation
+#### [x] P7-T05d1 — Measure `rszst optimize`; the backends' optimise operation (commit 89784f7)
 Measure `rszst optimize` (arguments, effect, the result still read by the reader, rszst and
 ABMatt, captured edits kept), record it (docs/reference/TOOLS.md), add `optimize` to the
 adapter and the backends (rszst: in place, the model before it kept as a backup; ABMatt:
@@ -439,10 +439,18 @@ failed run delivers nothing, ABMatt refuses, cancel starts nothing); integration
 rszst optimises the fixture model keeping what the reader reads and the captured edits, and
 cannot optimise an ABMatt conversion.
 
-#### [ ] P7-T05e — Windows that read the built model; build-run decisions
-The Materials window's filter and LOD bias, read-only, and the Textures window's tiling from
-the built model; the P6-T05b and P6-GATE questions (saving the `.blend`: export or full build;
-an export-only run keeping the last build's log and card results), after the owner answers.
+#### [ ] P7-T05e1 — The Materials window reads the built model
+The Materials window's filter and LOD bias, read-only, from the course model CT Studio last
+built (the reader's material layers); before a build, the window says they are known after
+it. The Textures window's tiling stays from the export and the overrides, as the build decides
+mipmaps (agent decision, owner may overrule): the built model's wraps only matter to the build
+once captured edits do (P7-T07).
+**Acceptance:** service and pytest-qt tests; screenshots light and dark.
+
+#### [ ] P7-T05e2 — Build-run decisions (after the owner answers)
+The P6-T05b and P6-GATE questions (saving the `.blend`: export or full build; an export-only
+run keeping the last build's log and card results), as the owner answers them (STATUS "Needs
+human — non-blocking").
 **Acceptance:** service and pytest-qt tests for each; screenshots.
 
 Notes (P7-T01b review): (1) re-capturing leaves `<material>.rspreset.<time>.bak` files in the

@@ -5,9 +5,9 @@
 
 **Current phase:** 6 — Blender bridge (P6 gate passed, tag `phase-06-done`; HC1 pending;
 P6-T07 awaits the owner's decision)
-**Next task:** P5-HC1 — Human checkpoint 1 (owner); agent: P7-T05d1
+**Next task:** P5-HC1 — Human checkpoint 1 (owner); agent: P7-T05e1
 **Name:** CT Studio · package/CLI `ctstudio` · project data `.ctstudio/` (ADR-015)
-**Last green commit:** `9521d8b` (Check, Windows + Ubuntu; Integration run 50678031357, Windows + Ubuntu)
+**Last green commit:** `89784f7` (Check, Windows + Ubuntu; Integration run 50685757690, Windows + Ubuntu)
 
 ## In progress
 - P5-HC1 — Human checkpoint 1 (owner, on the Mint host): see "Needs human — BLOCKING".
@@ -19,9 +19,20 @@ P6-T07 awaits the owner's decision)
   `.brres` files into `files/objects/` (or set up auto-add), rebuild, and retry the cannon.
   Later (agent): `--pt-dir` so the archive keeps the original's `./` folder (cosmetic;
   `wszst diff` lists every file as different without it).
-- P7-T05d1 — Measure `rszst optimize`; the backends' optimise operation (agent).
+- P7-T05e1 — The Materials window reads the built model (agent).
 
 ## Done (newest first)
+- 2026-12-21 P7-T05d1 Measure `rszst optimize`; the backends' optimise operation
+  (`89784f7`): measured and recorded in TOOLS.md (keeps materials, textures and captured
+  edits, rszst reads the result; no facepoints gained on models rszst made, the fixture or
+  grids of 7,200 and 28,800 triangles; time about the square of the size; overwrites its
+  input without an output name; mangles a non-ASCII one; cannot read an ABMatt conversion).
+  `riistudio.optimize` (staged ASCII names), `RszstBackend.optimize` in place,
+  `AbmattBackend.optimize` unsupported. d2 (release builds run it) moved to Phase 13 (Plan
+  changes). Review NEEDS_REVISION (the "larger models shrink" claim was false), fixed. 9
+  mutants caught. Gate 7,282 / 11. CI run 50685757662: Check Windows 7,277/16 (job
+  156401345865), Ubuntu 7,278/15 (job 156401345685); Integration run 50685757690 Windows +
+  Ubuntu green.
 - 2026-12-21 P7-T05c Course model card shows the last build (`9521d8b`): under its summary,
   "4 materials, 6 textures, 3,456 points, 1.2 MiB" read by CT Studio's own reader on the
   status thread (never the window's), only for a model CT Studio made with the current
@@ -2330,6 +2341,10 @@ P6-T07 awaits the owner's decision)
   Xvfb, no Python 3.12 yet. [ENVIRONMENT.md](docs/dev/ENVIRONMENT.md) — commit b69cc17
 
 ## Plan changes
+- 2026-12-21 P7-T05e split into e1 (the Materials window's filter and LOD bias from the built
+  model) and e2 (the build-run decisions, after the owner answers); the Textures window's
+  tiling stays from the export and the overrides, as the build decides mipmaps, until
+  captured edits change the build (P7-T07) (agent, owner may overrule).
 - 2026-12-21 P7-T05d2 (release builds optimise the course model) moved to Phase 13: the
   d1 measurement found `rszst optimize` gains nothing on models rszst makes (no fewer
   facepoints, same size) and grows with the square of the size, so running it in every
@@ -3095,6 +3110,12 @@ RiiStudio" warns before launching on a non-ASCII path (PHASE_02 P2-T05/P2-T08). 
   button only asks a running CT Studio to export (small, no new exporter). Agent's
   recommendation: B now, A later only if Blender's start-up time matters in practice. Nothing
   in the add-on or its submodule is changed until you choose.
+- **P7-T05e2 build-run decisions — two answers (added 2026-12-21; nothing waits on them yet):**
+  (1) with "export on save" on, should saving the `.blend` run only the Blender export (now)
+  or a full test build? Agent's recommendation: the export only (quick; a build is one key
+  away). (2) Any run, an export on save too, clears the last build's log and the cards'
+  build results, so a save after a failed build hides the failure: should an export alone
+  keep the last full build's log and card results? Agent's recommendation: yes, keep them.
 - **P7-T02 texture recommendation — confirm or change (added 2026-12-18; nothing waits on
   it, defaults stay until HC2):** (1) mipmaps only for textures a material repeats (Wiimm and
   ABMatt make them for every texture)? (2) the 4 MiB "huge total" warning is a guess — no
