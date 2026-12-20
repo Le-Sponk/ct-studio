@@ -364,7 +364,7 @@ px picture and the DAE's other text are unchanged; an unreadable picture is copi
 note; a conversion whose name is taken is not made (note); the export folder is unchanged;
 mutants caught.
 
-#### [ ] P7-T05a2 — Texture specs for the course model (core, no tools run)
+#### [x] P7-T05a2 — Texture specs for the course model (core, no tools run) (commit 661c662)
 From the prepared pictures, their analyses, the texture overrides, the imported model and the
 captured materials: the textures whose chosen format or mipmap count differs from the
 imported one, as `TextureSpec`s, and notes for the rest (a captured material uses it, palette

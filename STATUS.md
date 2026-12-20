@@ -5,9 +5,9 @@
 
 **Current phase:** 6 — Blender bridge (P6 gate passed, tag `phase-06-done`; HC1 pending;
 P6-T07 awaits the owner's decision)
-**Next task:** P5-HC1 — Human checkpoint 1 (owner); agent: P7-T05a2
+**Next task:** P5-HC1 — Human checkpoint 1 (owner); agent: P7-T05a3
 **Name:** CT Studio · package/CLI `ctstudio` · project data `.ctstudio/` (ADR-015)
-**Last green commit:** `cb1d880` (Check, Windows + Ubuntu; Integration run 50614907508 at `13fc6d5`, Windows + Ubuntu)
+**Last green commit:** `661c662` (Check, Windows + Ubuntu; Integration run 50629631684, Windows + Ubuntu)
 
 ## In progress
 - P5-HC1 — Human checkpoint 1 (owner, on the Mint host): see "Needs human — BLOCKING".
@@ -19,10 +19,19 @@ P6-T07 awaits the owner's decision)
   `.brres` files into `files/objects/` (or set up auto-add), rebuild, and retry the cannon.
   Later (agent): `--pt-dir` so the archive keeps the original's `./` folder (cosmetic;
   `wszst diff` lists every file as different without it).
-- P7-T05a2 — Texture specs for the course model (agent): which textures the build
-  re-encodes, and plain notes for the ones it leaves.
+- P7-T05a3 — Course model pipeline run (agent, committed `631e0b5`, CI pending): import,
+  formats, rules, the reader's check and staging of `course_model.brres` only.
 
 ## Done (newest first)
+- 2026-12-21 P7-T05a2 Texture specs for the course model (`661c662`):
+  `core/pipelines/course_textures.py` works out which course textures the build re-encodes
+  to the chosen format and mipmaps, and a plain note for each one left as imported (kept for
+  BrawlCrate edits, the import's checkerboard, another size, a name that cannot be a file
+  name, a palette format); every plan passes the re-encoder's own checks. Deferred to
+  PHASE_13: a `.png`-named picture that could not be converted. Review: two rounds, APPROVE.
+  33 mutants caught. Gate 7,208 / 11. CI at `661c662`: Check Windows 156230720516 (attempt
+  2: attempt 1 hit TD-018 in `test_end_to_end_open_in`) / Ubuntu 156230721792 (7,203/16 and
+  7,204/15), run 50629631222; Integration run 50629631684, Windows + Ubuntu.
 - 2026-12-20 P7-T05a1 Preparing the export for import (`13fc6d5`, Linux test fix `cb1d880`):
   `core/pipelines/course_pictures.py` copies the Blender export into one flat work folder
   for the import: pictures that are not PNG become PNG, pictures over 1024 px are halved
@@ -3212,7 +3221,8 @@ RiiStudio" warns before launching on a non-ASCII path (PHASE_02 P2-T05/P2-T08). 
   within `settled`'s 5 s. That exact case passed 3/3 alone and its 48-case file passed 3/3;
   4896 others passed. Nonreproduction, not a fix. 2026-12-18 (P7-T03c gate): a >100 ms UI stall in
   `test_end_to_end_open_in` during the New project wizard under full-suite load; 3/3 alone,
-  rerun green. Find which busy flag stays set (likely a
+  rerun green. 2026-12-20 (P7-T05a2, core code only): the same test, same stall, on CI
+  Windows (Check job attempt 1); the job rerun was green. Find which busy flag stays set (likely a
   queued watcher status refresh) before changing waits; do not just lengthen the timeout.
   Second instance (P5-T07d2 implementation gate, a different test):
   `test_build_dashboard_visual.py::test_result_reveal_waits_for_queued_footer_growth` failed
