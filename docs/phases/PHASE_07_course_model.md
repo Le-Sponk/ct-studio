@@ -374,7 +374,7 @@ read). The size-mismatch hint in `texture_formats.py` names the size the model h
 gives no spec; a captured material's textures are skipped and listed; palette, unreadable
 and stand-in textures are listed, not failed; mutants caught.
 
-#### [ ] P7-T05a3 — Course model pipeline run (core, no graph)
+#### [x] P7-T05a3 — Course model pipeline run (core, no graph) (commit 631e0b5)
 Import into a fresh work folder (model `course`, captured presets: only `*.rspreset` passed),
 a1's prepared copy, a2's specs → texture formats, material rules → settings (captured
 skipped), the model check

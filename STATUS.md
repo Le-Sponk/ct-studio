@@ -5,9 +5,9 @@
 
 **Current phase:** 6 — Blender bridge (P6 gate passed, tag `phase-06-done`; HC1 pending;
 P6-T07 awaits the owner's decision)
-**Next task:** P5-HC1 — Human checkpoint 1 (owner); agent: P7-T05a3
+**Next task:** P5-HC1 — Human checkpoint 1 (owner); agent: P7-T05b
 **Name:** CT Studio · package/CLI `ctstudio` · project data `.ctstudio/` (ADR-015)
-**Last green commit:** `661c662` (Check, Windows + Ubuntu; Integration run 50629631684, Windows + Ubuntu)
+**Last green commit:** `aa12fb6` (Check, Windows + Ubuntu; Integration run 50633851484 at `631e0b5`, Windows + Ubuntu)
 
 ## In progress
 - P5-HC1 — Human checkpoint 1 (owner, on the Mint host): see "Needs human — BLOCKING".
@@ -19,10 +19,20 @@ P6-T07 awaits the owner's decision)
   `.brres` files into `files/objects/` (or set up auto-add), rebuild, and retry the cannon.
   Later (agent): `--pt-dir` so the archive keeps the original's `./` folder (cosmetic;
   `wszst diff` lists every file as different without it).
-- P7-T05a3 — Course model pipeline run (agent, committed `631e0b5`, CI pending): import,
-  formats, rules, the reader's check and staging of `course_model.brres` only.
+- P7-T05b — Build graph wiring, backend choice, caching (agent): the course model built in
+  auto mode as the step `stage:course_model`, with the real-tool test moved from a3.
 
 ## Done (newest first)
+- 2026-12-21 P7-T05a3 Course model pipeline run (`631e0b5`): `core/pipelines/course_model.py`
+  builds the course model from the export in a work folder: prepared pictures, only the
+  captured `*.rspreset` edits, import as `course`, texture formats, material rules (captured
+  materials untouched), CT Studio's own reader check, then only `course_model.brres` moved
+  into the stage folder. Without ABMatt it builds without material settings, with a note;
+  notes for kept edits, edits for materials no longer there, names to rename. Plan change:
+  the real-tool test moves to P7-T05b. Review: two rounds, APPROVE (real rszst and ABMatt
+  end to end). 34 mutants caught. Gate 7,224 / 11. CI at `631e0b5`: Check run 50633851453
+  (Windows + Ubuntu green; totals verified at the docs-only `aa12fb6` on top: 7,219/16 and
+  7,220/15, jobs 156238642597 / 156238642221); Integration run 50633851484, Windows + Ubuntu.
 - 2026-12-21 P7-T05a2 Texture specs for the course model (`661c662`):
   `core/pipelines/course_textures.py` works out which course textures the build re-encodes
   to the chosen format and mipmaps, and a plain note for each one left as imported (kept for
