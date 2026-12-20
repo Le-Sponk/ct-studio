@@ -59,7 +59,7 @@ def material_textures(dae: Path) -> tuple[DaeMaterial, ...]:
 def _images(root: ElementTree.Element) -> dict[str, str]:
     """Image id → picture file name."""
     return {
-        image.get("id", ""): _file_name(image.findtext(f"{_NS}init_from") or "")
+        image.get("id", ""): file_name(image.findtext(f"{_NS}init_from") or "")
         for image in root.iter(f"{_NS}image")
     }
 
@@ -95,7 +95,7 @@ def _root(dae: Path) -> ElementTree.Element:
     return root
 
 
-def _file_name(reference: str) -> str:
+def file_name(reference: str) -> str:
     """The file name part of an ``init_from`` (a name, a relative path or a file URL)."""
     text = reference.strip()
     if text.startswith("file://"):  # a URI is %-escaped; a plain name is the file's own

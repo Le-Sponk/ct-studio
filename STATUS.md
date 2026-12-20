@@ -5,7 +5,7 @@
 
 **Current phase:** 6 — Blender bridge (P6 gate passed, tag `phase-06-done`; HC1 pending;
 P6-T07 awaits the owner's decision)
-**Next task:** P5-HC1 — Human checkpoint 1 (owner); agent: P7-T05
+**Next task:** P5-HC1 — Human checkpoint 1 (owner); agent: P7-T05a1
 **Name:** CT Studio · package/CLI `ctstudio` · project data `.ctstudio/` (ADR-015)
 **Last green commit:** `54f2f12` (Check, Windows + Ubuntu; Integration not run at this commit (window code only; last nightly run 50468841771 at aa06bdd, Windows + Ubuntu))
 
@@ -19,7 +19,8 @@ P6-T07 awaits the owner's decision)
   `.brres` files into `files/objects/` (or set up auto-add), rebuild, and retry the cannon.
   Later (agent): `--pt-dir` so the archive keeps the original's `./` folder (cosmetic;
   `wszst diff` lists every file as different without it).
-- P7-T05 — Course model node (agent): next; to be split before coding.
+- P7-T05a1 — Preparing the export for import (agent): copy, JPG/TGA → PNG, pictures over
+  1024 px halved (measured: rszst puts a 32x32 stand-in in their place).
 
 ## Done (newest first)
 - 2026-12-20 P7-T04d3 Materials window (`54f2f12`): Project → Course materials… over the
@@ -2262,6 +2263,14 @@ P6-T07 awaits the owner's decision)
   Xvfb, no Python 3.12 yet. [ENVIRONMENT.md](docs/dev/ENVIRONMENT.md) — commit b69cc17
 
 ## Plan changes
+- 2026-12-20 P7-T05 split into a1 (preparing the export: rszst silently swaps JPG/TGA and
+  pictures over 1024 px for a stand-in, measured), a2 (texture specs), a3 (pipeline run:
+  import, formats, rules, model check, staging without `.bak`), b (build graph, backend choice, caching), c (card),
+  d (release optimise), e (windows reading the built model; build-run decisions): no part is
+  built in auto mode yet, and together they pass the leaf budget. The ABMatt command file
+  moves to P7-T06; JPG/TGA converted, wrong sizes resized or listed, RiiStudio without
+  ABMatt warns, a missing named backend stops, optimise only warns, the end-to-end test uses
+  the collision as a file (agent, owner may overrule; phase file P7-T05).
 - 2026-12-18 P7-T04d3: the Materials window opens from the Project menu like the Textures
   window (the plan said the course model card); "Open in BrawlCrate/RiiStudio" moves to
   P7-T07 with the capture it feeds; unnamable names are shown from P7-T05, the first place

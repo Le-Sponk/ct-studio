@@ -337,6 +337,88 @@ would otherwise overwrite them on every build. So rules and formats **skip every
 that has a captured preset and every texture such a material uses**, and the card and log
 say which were skipped and why ("kept your BrawlCrate edits"); forgetting the capture
 (P7-T07) hands them back to the rules.
+Split (agent, 2026-12-20; STATUS "Plan changes"; evidence:
+`ct-studio-handoff/p7-t05/plan-investigation.md`): no part is built in auto mode yet
+(`build/stage.py` builds manual parts only), and import, formats, rules, model check, graph
+wiring, the card and optimise are more than one reviewable change. Decisions (agent, owner
+may overrule): the ABMatt command file (`post_import_commands`) moves to P7-T06 with
+`overrides/course_model.abmatt`; JPG/TGA pictures are converted to PNG and pictures over
+1024 px halved before the import (rszst would put a stand-in in their place, measured),
+never failing the build; RiiStudio CLI without ABMatt builds with a warning (no
+material changes); a `backend` named in the project file that is missing stops the build
+("not found"); optimise never fails a build (a warning when the tool cannot); the
+end-to-end test uses the collision as a file (KCL cannot be made automatically yet).
+
+#### [ ] P7-T05a1 — Preparing the export for import (core, no tools run)
+Measured (TOOLS.md "Pictures rszst cannot read become a stand-in"): rszst keeps pictures up
+to 1024 px at their size (powers of two or not) but silently puts a 32x32 checkerboard in
+place of a JPG or TGA picture and of any picture with a side over 1024 px. So before the
+import, a copy of the export is made in a work folder: pictures Pillow reads that are not
+PNG are converted to PNG (the DAE's `<init_from>` changed to match), pictures with a side
+over 1024 px are halved until both fit, and the rest copied as they are; the export itself
+is left alone. Notes say what was done (converted, made smaller, unreadable and copied as it
+is, a converted name already taken).
+**Acceptance:** unit tests on generated pictures and a DAE: JPG/TGA/BMP become PNGs of the
+same size and the DAE copy names them; 2048x512 becomes 1024x256, 1500x1000 750x500; a 1024
+px picture and the DAE's other text are unchanged; an unreadable picture is copied with a
+note; a conversion whose name is taken is not made (note); the export folder is unchanged;
+mutants caught.
+
+#### [ ] P7-T05a2 — Texture specs for the course model (core, no tools run)
+From the prepared pictures, their analyses, the texture overrides, the imported model and the
+captured materials: the textures whose chosen format or mipmap count differs from the
+imported one, as `TextureSpec`s, and notes for the rest (a captured material uses it, palette
+format, unreadable picture, name not plain, a 32x32 stand-in where the picture was not
+read). The size-mismatch hint in `texture_formats.py` names the size the model holds.
+**Acceptance:** unit tests: an override wins over the recommendation; an unchanged texture
+gives no spec; a captured material's textures are skipped and listed; palette, unreadable
+and stand-in textures are listed, not failed; mutants caught.
+
+#### [ ] P7-T05a3 — Course model pipeline run (core, no graph)
+Import into a fresh work folder (model `course`, captured presets: only `*.rspreset` passed),
+a1's prepared copy, a2's specs → texture formats, material rules → settings (captured
+skipped), the model check
+with CT Studio's reader, then only `course_model.brres` moved into the stage folder (no `.bak`
+there: assemble packs every file in it). Result: the model info and warnings (captured kept,
+absent, unnamable with what to rename, blocking, texture notes).
+**Acceptance:** a truncated BRRES and a damaged texture header are refused with the reader's
+message; no other file appears in the stage folder; a captured material is untouched by rules
+and formats and logged ("kept your BrawlCrate edits"); cancel passes through; real-tool test
+on both backends (texture override and material rule reach `inspect`; a preset captured
+twice, the second wins; a JPG picture arrives as its pixels, not the stand-in) unless it
+moves to b for the budget.
+
+#### [ ] P7-T05b — Build graph wiring, backend choice, caching
+Node `stage:course_model` (inputs: the export's files and captured folder; params: the
+course model table and backend; tools from the backend chosen when the build is planned),
+made for the course model in auto mode; the project file's `backend` honoured; the
+component status lists the tools of the chosen backend (no RiiStudio CLI error when the
+ABMatt route is complete; wszst listed). Factory takes the part and model name (P7-T09).
+**Acceptance:** graph `blender_export → stage:course_model → assemble → validate`; the cache
+key changes with overrides, backend and pictures only; `only="course_model"` works; the
+fixture project (course model auto, collision file) builds, passes `wszst check` and skips on
+the second build; a texture override edited in `ctstudio.toml` reaches the built model
+(`inspect`; the P7-T03 acceptance); Integration green on Windows and Ubuntu.
+
+#### [ ] P7-T05c — Card summary and warnings (GUI)
+After a build the course model card shows materials, textures, BRRES size and facepoints (if
+known; read from the staged file on a worker) and the step's warnings.
+**Acceptance:** pytest-qt with a fake build; warnings listed; nothing read on the GUI thread
+(slow reader test); screenshots light and dark.
+
+#### [ ] P7-T05d — Release optimise
+Measure `rszst optimize` (arguments, effect, the result still read by the reader, rszst and
+ABMatt, captured edits kept), record it, add it to the backends (ABMatt: unsupported), run it
+in release builds only; a backend that cannot gives a warning.
+**Acceptance:** integration: a release build of the fixture optimises and passes the reader
+and `wszst check`; a test build does not; ABMatt warns.
+
+#### [ ] P7-T05e — Windows that read the built model; build-run decisions
+The Materials window's filter and LOD bias, read-only, and the Textures window's tiling from
+the built model; the P6-T05b and P6-GATE questions (saving the `.blend`: export or full build;
+an export-only run keeping the last build's log and card results), after the owner answers.
+**Acceptance:** service and pytest-qt tests for each; screenshots.
+
 Notes (P7-T01b review): (1) re-capturing leaves `<material>.rspreset.<time>.bak` files in the
 captured folder and `import_model` copies the whole folder into `--preset-path`; copy only
 `*.rspreset`, or add an integration case that captures twice and checks the second capture

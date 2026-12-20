@@ -174,6 +174,20 @@ on success and 255 on a genuine failure (verified against garbage input).
 `Failed to execute script __main__`). Treat failure as "non-zero", and when a specific value
 matters use `EXIT_MINUS_ONE`, never a literal.
 
+#### Pictures rszst cannot read become a stand-in (P7-T05a1, measured 2026-12-20)
+Measured on Windows, rszst Alpha 5.11.5, `import-brres` of the fixture DAE with generated
+pictures (`--mipmaps` 0 and 1); exit 0 and nothing on stdout/stderr in every case:
+- Kept at the picture's size, not resized: 100x60, 20x12 (not powers of two), 64x64,
+  1024x1024.
+- **Replaced by a 32x32 stand-in** (CMPR, no mipmaps; decoded: a magenta and black
+  checkerboard, none of the picture's pixels): any picture with a side over 1024 px
+  (2048x2048, 1500x1000, 2048x512, 2048x1024), and JPG and TGA pictures of any size (64x64
+  JPG, 64x32 TGA) the DAE names.
+- So the course model step prepares the export before importing it: JPG/TGA (anything not
+  PNG that Pillow reads) converted to PNG, the DAE's `<init_from>` changed to match, and a
+  picture with a side over 1024 px halved until both fit (ABMatt does the same on convert:
+  2048 → 1024, P7-T01d), in a copy; the export itself is left alone.
+
 #### Backend behaviour the adapter must encode (S3b)
 - **rszst cannot read an ABMatt BRRES**: `Failed to read MDL0 course: Invalid
   quantization for normal data: U16`, exit 255. ABMatt reads rszst output fine. The
