@@ -1153,6 +1153,23 @@ posteffect/posteffect.bfg
 - `--auto-add` is a **silent no-op** without an auto-add library: no warning even with
   `-v`. The app must check for a configured library itself.
 
+### ABMatt command files (P7-T06b1, measured 2026-12-21 on Windows, ABMatt 1.3.2)
+An rszst import of the fixture DAE, then `abmatt -b t.brres -f c.txt -o`:
+- All or nothing: `set ... for road` then a line matching nothing exits 1 ("No items found
+  in selection! (<line>)") and writes nothing; an unknown command exits -1 (`Failed to
+  parse: '<line>' Unknown command '<word>'`) before anything runs, wherever the line is.
+- A UTF-8 byte-order mark (Notepad) makes the first line unknown; `#` comment lines, blank
+  lines and CRLF line ends work. A file that changes nothing (or is empty) writes nothing,
+  exit 0; `info material for road` prints and writes nothing.
+- `save` fails ("File already Exists!", exit 1) since `-o` already saves; `for course:road`
+  matches nothing (exit 1).
+- Lines naming other files (review probe): `save as X` after a `set` writes X anywhere and
+  leaves the model unchanged (exit 0); `convert`, `-b other.brres` and `... in file other`
+  exit 0 and do nothing; a relative `load` looks in the work folder. CT Studio refuses
+  these lines before running ABMatt.
+- `run_command_file` (`core/tools/abmatt_commands.py`) drops the byte-order mark and reports
+  ABMatt's sentence; `test_abmatt_commands_real.py` covers these on the real tool.
+
 ### Extra wszst create arguments (P7-T06a, measured 2026-12-21 on Windows 2.42a)
 Synthetic one-file stages; how `wszst create` treats options a project adds:
 - A unique start of a long name is taken as the option: `--des x` wrote to `x` like

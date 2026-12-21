@@ -2367,6 +2367,12 @@ P6-T07 awaits the owner's decision)
   Xvfb, no Python 3.12 yet. [ENVIRONMENT.md](docs/dev/ENVIRONMENT.md) — commit b69cc17
 
 ## Plan changes
+- 2026-12-21 P7-T06b split into b1 (the ABMatt command file) and b2 (`extra_import_args`).
+  Agent decisions for b1 (owner may overrule): `post_import_commands` names the file, else
+  `overrides/course_model.abmatt` runs when it is there; it runs after CT Studio's material
+  settings, so its lines win; without ABMatt the build stops instead of leaving it out; a
+  named file that is missing or not UTF-8 stops the step; the file's text is in the step's
+  cache key.
 - 2026-12-21 P7-T06 split into a (`[build] extra_wszst_args`: checked, passed to `wszst
   create`, in the cache key), b (the ABMatt command file `overrides/course_model.abmatt` and
   `extra_import_args`) and c (the `post_stage` and `post_build` hooks with their environment
@@ -3462,6 +3468,13 @@ RiiStudio" warns before launching on a non-ASCII path (PHASE_02 P2-T05/P2-T08). 
   even with Auto-add on. `BUILD_IGNORED` names tool paths, build steps and build logs only;
   the Settings guide states the auto-add consequence. Fix: name it in the notice (and the
   guide test's quote follows).
+- **TD-025 · P13-T06 · the dashboard does not know about the ABMatt command file (P7-T06b1
+  review O1/O2).** A default `overrides/course_model.abmatt` created after the last build
+  leaves the course model card Ready (the next build does rebuild it, through the cache key;
+  new captured presets behave the same), and with the rszst backend and no ABMatt the card
+  only notes left-out material settings although a command file stops the build. Fix: record
+  the file as absent in the part record and, when there is a command file, list ABMatt and
+  wimgt as needed in `components/status._tools`.
 - **TD-022 · P5-T10i (core) and P13-T06 (widest-font sweep) · Settings window width with
   very wide fonts, Tools table (P5-T08a review).** Core resolved by P5-T10i: the Tools
   buttons sit in two rows (the page's minimum width in Verdana at the enlarged font fell

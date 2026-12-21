@@ -170,9 +170,19 @@ def test_the_key_follows_overrides_backend_and_pictures_only(tmp_path: Path) -> 
     renamed = changed(
         manifest,
         kcl={"unbean": "upper"},
-        course_model={"extra_import_args": ("--x",), "post_import_commands": "edit.txt"},
+        course_model={"extra_import_args": ("--x",)},
     )
     assert key(tmp_path, step(tmp_path, renamed)) == first  # other settings: same key
+    commands = tmp_path / "overrides" / "course_model.abmatt"
+    commands.parent.mkdir()
+    commands.write_text("set material xlu:true for Road\n", encoding="utf-8")
+    with_commands = key(tmp_path, step(tmp_path, manifest))
+    assert with_commands != first, "the default command file counts once it is there"
+    commands.write_text("set material xlu:false for Road\n", encoding="utf-8")
+    assert key(tmp_path, step(tmp_path, manifest)) != with_commands, "and so does its text"
+    named = changed(manifest, course_model={"post_import_commands": "edit.txt"})
+    assert key(tmp_path, step(tmp_path, named)) != with_commands, "a named file is another"
+    commands.unlink()
     picture = tmp_path / ".ctstudio" / "exports" / "road.png"
     Image.new("RGB", (64, 64), (1, 2, 3)).save(picture)
     repainted = key(tmp_path, step(tmp_path, manifest))

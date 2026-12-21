@@ -58,6 +58,7 @@ computer, the same for every project (Settings → Build → This computer).
 | `[components.<part>]` `mode` | Whether CT Studio makes the part, copies it from an original track (`template`), or you supply it. | `auto` or `manual`; skybox: `auto`, `template` or `manual`; KMP: `manual` only; post effects: `template` or `manual` |
 | `[components.<part>]` `file` | Your own file, when the mode is `manual`. CT Studio's file assignment (drop on a component card, or its More menu → Choose file…) copies it to `files/` under the name the game uses for that part, such as `files/course.kmp` (post-effects: the `files/posteffect/` folder), after checking its type; a different file already there is backed up to `.ctstudio/backups/` first. With "reference in place" it records your file where it is instead. | a path, such as `files/course.kmp` |
 | `[components.course_model]` `backend` | Which tool turns the model into a BRRES. | `default`, `rszst`, `abmatt` |
+| `[components.course_model]` `post_import_commands` | Your own ABMatt command file, run on the course model after CT Studio's material settings (see [Your own ABMatt commands](#your-own-abmatt-commands)). | a path, relative to the project folder when inside it; empty (the default) means `overrides/course_model.abmatt` when that file is there |
 | `[components.course_model.textures."<name>.png"]` `format`, `mipmaps` | Your choice for one texture, instead of CT Studio's. | `CMPR`, `RGB5A3`, `RGBA32`, `RGB565`, `IA8`, `IA4`, `I8`, `I4`, `C4`, `C8`, `C14X2`; mipmaps `0` to `10` |
 | `[components.course_model.materials."<name>"]` `transparency`, `cull` | Your choice for one material. | `auto`, `opaque`, `cutout`, `translucent`; cull `front`, `back`, `none` |
 | `[components.course_model.materials."<name>"]` `wrap_u`, `wrap_v` | How the material's textures continue past their edge, across (`u`) and down (`v`): repeated, stretched from the last pixel (`clamp`), or mirrored. Missing means `repeat`. If every material using a texture clamps it in both directions, CT Studio recommends no mipmaps for it (smaller pictures for far away), since it never repeats; your own `mipmaps` choice still wins. | `repeat`, `clamp`, `mirror` |
@@ -66,6 +67,37 @@ computer, the same for every project (Settings → Build → This computer).
 | `[components.posteffect]` `template_track` | The original track whose lighting and effects to copy. | an original track or arena file name |
 | `[components.skybox]` `template_track` | The original track whose sky to copy, in `template` mode. | an original track or arena file name |
 | `[hooks]` `post_stage`, `post_build` | Reserved; scripts are not run yet (P7-T06). | a path, or empty for none |
+
+## Your own ABMatt commands
+
+For material changes CT Studio has no setting for, write ABMatt commands in a text file,
+`overrides/course_model.abmatt` in the project folder (or name another file with
+`post_import_commands`). Each build of the course model runs it with ABMatt after CT
+Studio's own material settings, so your lines win. For example:
+
+```text
+# make the water see-through and draw both sides of the fence
+set material xlu:true for water
+set material cullmode:none for fence
+```
+
+- One ABMatt command per line, written as on ABMatt's own command line, for the course
+  model's materials by name; `#` lines and blank lines are skipped. Saving from Notepad is
+  fine.
+- If a line fails (a material name that matches nothing, a command ABMatt does not know),
+  nothing in the file is applied and the build stops with ABMatt's own sentence about that
+  line. A file that changes nothing is fine.
+- ABMatt and Wiimms Image Tool must be set up (Settings → Tools), even when RiiStudio CLI
+  makes the model: without them the build stops rather than leave your commands out.
+- If `post_import_commands` names a file that is missing, or is not UTF-8 text, the build
+  stops and says so. Changing the file makes the next build make the course model again.
+- Lines that work with another file are refused before anything runs: `save`, `convert`,
+  `load`, a line starting with `-` (such as `-b other.brres`) and `... in file ...`. CT
+  Studio opens and saves the course model itself; put all your commands in this one file.
+- A file a command reads, such as a picture for `add tex0:`, needs its full path with the
+  drive letter (`C:/Tracks/road.png`); other paths are looked for in CT Studio's work folder.
+- ABMatt's selectors match any part of a name (`for oad` also changes `road`); write
+  `^road$` to mean exactly `road`.
 
 ## Extra wszst arguments
 

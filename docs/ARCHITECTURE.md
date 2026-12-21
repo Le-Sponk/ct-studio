@@ -273,7 +273,9 @@ Differences from the sketch:
 - Keys this version does not know stay in each table's `extra`, are written back, and are
   logged once each.
 - Comments are lost on save (tomli-w); `docs/user/PROJECT_FILE.md` says so.
-- `[hooks]` and `extra_import_args` are stored and kept; Phase 7 runs them.
+- `[hooks]` and `extra_import_args` are stored and kept; Phase 7 runs them. The ABMatt
+  command file (`post_import_commands`, else `overrides/course_model.abmatt`) runs after the
+  material settings (P7-T06b1).
   `[build] extra_wszst_args` go to `wszst create` after `core/tools/wszst_extra.py` checked
   them (P7-T06a); Settings → Advanced shows them read-only with any problem.
 

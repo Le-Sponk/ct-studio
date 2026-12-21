@@ -43,11 +43,12 @@ from ctstudio.core.pipelines.brres_backend import (
     SET_UP_RSZST,
     BackendId,
     BackendUnsupported,
+    CommandFile,
     ImportOptions,
     MaterialSettings,
     TextureSpec,
 )
-from ctstudio.core.pipelines.material_settings import apply_settings
+from ctstudio.core.pipelines.material_settings import apply_settings, run_commands
 from ctstudio.core.pipelines.texture_formats import TextureSpecError, set_formats
 from ctstudio.core.tools.abmatt import convert_model
 from ctstudio.core.tools.discovery import ToolLocation
@@ -113,6 +114,10 @@ class AbmattBackend:
 
     def set_texture_formats(self, brres: Path, specs: Sequence[TextureSpec]) -> ModelInfo:
         set_formats(self.id, brres, specs, self.tools, self.cancel)
+        return self.inspect(brres)
+
+    def run_material_commands(self, brres: Path, commands: CommandFile) -> ModelInfo:
+        run_commands(self.id, brres, commands, self.tools, self.cancel)
         return self.inspect(brres)
 
     def capture_material_state(self, brres: Path, dest_dir: Path) -> tuple[Path, ...]:

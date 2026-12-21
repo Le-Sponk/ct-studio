@@ -511,9 +511,19 @@ recorded index; the arguments reach `wszst create` before CT Studio's own and a 
 assembles again (fake); the real tool packs with them (`--align-u8` measurably applied);
 the Advanced page shows problems.
 
-#### [ ] P7-T06b — The ABMatt command file and extra import arguments
-`overrides/course_model.abmatt` run after the material rules when present; `extra_import_args`
-passed to the import. **Acceptance:** tests for running it, a failing file, the arguments.
+#### [ ] P7-T06b1 — The ABMatt command file
+The file `post_import_commands` names, else `overrides/course_model.abmatt` when present,
+runs with ABMatt after CT Studio's material settings (both backends; without ABMatt the
+build stops); a failing line stops the build with ABMatt's sentence and changes nothing; a
+UTF-8 byte-order mark is dropped; a named file missing or not UTF-8 stops the step; the
+file is an input of the step (its text in the cache key). Documented in PROJECT_FILE.md.
+**Acceptance:** unit tests for the adapter (a failing line, nothing changed, the mark), the
+backends without ABMatt, the pipeline order, the file chosen and refused; the real ABMatt
+runs, fails and leaves unchanged models as measured.
+
+#### [ ] P7-T06b2 — Extra import arguments
+`extra_import_args` passed to the import (checked first, like P7-T06a).
+**Acceptance:** tests for the arguments reaching each backend's import and their checks.
 
 #### [ ] P7-T06c — Build hooks
 `[hooks] post_stage` and `post_build` scripts run with `TS_PROJECT`, `TS_STAGE`,

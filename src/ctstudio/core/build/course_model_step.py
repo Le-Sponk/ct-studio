@@ -8,11 +8,14 @@ own with wimgt and wszst for texture formats (a missing one stops the plan, nami
 and ABMatt on the RiiStudio route when it was found: without it the run builds the model
 without material settings and says so (``course_model``; ``pipelines.backends``).
 
-The step reads the export's model and the captured BrawlCrate edits
-(``overrides/captured/<part>/``) and, once the export before it ran, the pictures that export
-wrote (``export_files``, as ``Node.late_inputs``: known only then). Its params are the course
-model's texture and material overrides without their unknown keys, the backend and the model
-name, so the cache skips it until one of those changes (or a tool's version). The run
+The step reads the export's model, the captured BrawlCrate edits
+(``overrides/captured/<part>/``), the project's ABMatt command file (P7-T06b1: the file
+``post_import_commands`` names, else ``overrides/course_model.abmatt`` when there is one; a
+named file that is missing or unreadable stops the step) and, once the export before it
+ran, the pictures that export wrote (``export_files``, as ``Node.late_inputs``: known only
+then). Its params are the course model's texture and material overrides without their
+unknown keys, the backend and the model name, so the cache skips it until one of those or
+an input changes (or a tool's version). The run
 analyses the pictures, builds in a work folder inside ``.ctstudio/`` (one left by a killed
 run is removed first; this one afterwards), and reports the run's notes as warnings.
 """
@@ -33,7 +36,7 @@ from ctstudio.core.components.registry import COMPONENT_BY_ID, ComponentSpec
 from ctstudio.core.components.state import GENERATED_DIR
 from ctstudio.core.errors import Cancelled
 from ctstudio.core.pipelines.backends import Found, backend_tools, chosen_backend, make_backend
-from ctstudio.core.pipelines.brres_backend import BackendId, BrresBackend
+from ctstudio.core.pipelines.brres_backend import BackendId, BrresBackend, CommandFile
 from ctstudio.core.pipelines.course_model import (
     MODEL,
     CourseModelInput,
@@ -48,6 +51,7 @@ from ctstudio.core.validation.issues import Issue
 
 PART = "course_model"
 CAPTURED_DIR = "overrides/captured"
+COMMANDS = "overrides/course_model.abmatt"
 IMPL_VERSION = 1
 type MakeBackend = Callable[[BackendId, Mapping[str, ToolLocation], CancelToken], BrresBackend]
 
@@ -107,7 +111,7 @@ def course_model_step(
     def pictures() -> tuple[Path, ...]:
         return export_files(root, part)[1:]
 
-    inputs = (export_file(root, part), captured)
+    inputs = (export_file(root, part), captured, command_file(root, manifest))
     return Node(
         f"stage:{part}",
         inputs,
@@ -120,6 +124,46 @@ def course_model_step(
         component=part,
         late_inputs=pictures,
     )
+
+
+def command_file(root: Path, manifest: Manifest) -> Path:
+    """The ABMatt command file the build runs when it is there (P7-T06b1)."""
+    return root / (manifest.components.course_model.post_import_commands or COMMANDS)
+
+
+def _commands(root: Path, manifest: Manifest) -> CommandFile | None:
+    """The command file's text; None when the default one is not there."""
+    path = command_file(root, manifest)
+    shown = path.relative_to(root).as_posix() if path.is_relative_to(root) else str(path)
+    named = bool(manifest.components.course_model.post_import_commands)
+    if not named and not path.is_file():
+        return None
+    try:
+        return CommandFile(path.read_text(encoding="utf-8"), shown)
+    except (OSError, UnicodeDecodeError) as exc:
+        problem = (
+            "is not there"
+            if not path.exists()
+            else "is a folder, not a file"
+            if path.is_dir()
+            else f"cannot be read ({_why(exc)})"
+        )
+        raise StepFailed(
+            Issue(
+                "error",
+                PART,
+                "COURSE_MODEL_COMMANDS_UNUSABLE",
+                f"The ABMatt command file {shown} {problem}, so the course model was not built.",
+                "Fix the file, or the post_import_commands path in ctstudio.toml, then "
+                "build again.",
+                "stage",
+                path,
+            )
+        ) from exc
+
+
+def _why(exc: OSError | UnicodeDecodeError) -> str:
+    return "it is not UTF-8 text" if isinstance(exc, UnicodeDecodeError) else str(exc.strerror)
 
 
 def _known(entry: TextureOverride | MaterialOverride) -> dict[str, object]:
@@ -149,7 +193,10 @@ def _given(root: Path, part: str, manifest: Manifest, captured: Path) -> CourseM
     found = TextureAnalyzer().analyze_all(pictures)
     analyses = {picture.name: outcome for picture, outcome in zip(pictures, found, strict=True)}
     table = manifest.components.course_model
-    return CourseModelInput(dae, pictures, analyses, table.textures, table.materials, captured)
+    commands = _commands(root, manifest) if part == PART else None
+    return CourseModelInput(
+        dae, pictures, analyses, table.textures, table.materials, captured, commands
+    )
 
 
 def _issue(spec: ComponentSpec, note: ModelNote) -> Issue:

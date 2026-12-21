@@ -15,8 +15,10 @@ from ctstudio.core.pipelines.brres_backend import (
     SET_UP_ABMATT,
     BackendId,
     BackendUnsupported,
+    CommandFile,
     MaterialSettings,
 )
+from ctstudio.core.tools.abmatt_commands import run_command_file
 from ctstudio.core.tools.abmatt_edit import MaterialEdit, edit_materials
 from ctstudio.core.tools.discovery import ToolLocation
 from ctstudio.core.tools.process import CancelToken
@@ -40,6 +42,27 @@ def apply_settings(
             wimgt=tools["wimgt"].path,
             cancel=cancel,
         )
+
+
+def run_commands(
+    backend: BackendId,
+    brres: Path,
+    commands: CommandFile,
+    tools: Mapping[str, ToolLocation],
+    cancel: CancelToken,
+) -> None:
+    """Run the project's ABMatt command file on ``brres`` (P7-T06b1); it always needs ABMatt
+    and wimgt: the file was asked for, so a build without them stops rather than skip it."""
+    if not POST_PROCESS_TOOLS <= tools.keys():
+        raise BackendUnsupported(backend, "run_material_commands", hint=SET_UP_ABMATT)
+    run_command_file(
+        brres,
+        commands.text,
+        commands.shown,
+        executable=tools["abmatt"].path,
+        wimgt=tools["wimgt"].path,
+        cancel=cancel,
+    )
 
 
 def _edits(settings: Sequence[MaterialSettings]) -> list[MaterialEdit]:

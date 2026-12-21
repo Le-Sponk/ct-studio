@@ -13,7 +13,12 @@ from PIL import Image
 from test_course_model_pipeline import ARCHIVE, CMPR, FakeBackend, export, run, seen
 
 from ctstudio.core.formats.brres import ModelInfo
-from ctstudio.core.pipelines.brres_backend import BackendUnsupported, MaterialSettings, TextureSpec
+from ctstudio.core.pipelines.brres_backend import (
+    BackendUnsupported,
+    CommandFile,
+    MaterialSettings,
+    TextureSpec,
+)
 from ctstudio.core.pipelines.course_model import CourseModelInput, CourseModelResult, ModelNote
 from ctstudio.core.project.manifest import MaterialOverride, TextureOverride
 
@@ -137,6 +142,9 @@ def test_without_abmatt_the_model_is_built_without_material_settings(tmp_path: P
 class NoTextureTools(FakeBackend):
     def set_texture_formats(self, brres: Path, specs: Sequence[TextureSpec]) -> ModelInfo:
         raise BackendUnsupported("rszst", "set_texture_formats", hint="Set up Wiimm's tools.")
+
+    def run_material_commands(self, brres: Path, commands: CommandFile) -> ModelInfo:
+        raise AssertionError("these runs have no command file")
 
     def apply_material_settings(
         self, brres: Path, settings: Sequence[MaterialSettings]

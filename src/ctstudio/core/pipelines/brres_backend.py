@@ -35,6 +35,7 @@ Operation = Literal[
     "apply_material_settings",
     "reapply_material_state",  # ImportOptions.material_state (P7-T01d)
     "optimize",  # release builds (P7-T05d)
+    "run_material_commands",  # the project's ABMatt command file (P7-T06b1)
 ]
 # Named as Settings → Tools names the tools (core.tools.registry).
 BACKEND_NAMES: Mapping[BackendId, str] = {"rszst": "RiiStudio CLI", "abmatt": "ABMatt"}
@@ -56,6 +57,7 @@ _ACTIONS: Mapping[Operation, str] = {
     "apply_material_settings": "change material settings (translucency and cull mode)",
     "reapply_material_state": "reapply captured material edits",
     "optimize": "optimise the model for the game",
+    "run_material_commands": "run your ABMatt command file",
 }
 SET_UP_RSZST = (
     "Set up RiiStudio CLI in Settings → Tools (CT Studio then uses it for course models), "
@@ -120,6 +122,15 @@ class ImportOptions:
 
 
 @dataclass(frozen=True)
+class CommandFile:
+    """The project's ABMatt command file (P7-T06b1): its text, and its name as said to the
+    user (relative to the project folder when inside it)."""
+
+    text: str
+    shown: str
+
+
+@dataclass(frozen=True)
 class MaterialSettings:
     """Settings for one material; ``None`` leaves that setting as it is."""
 
@@ -177,6 +188,8 @@ class BrresBackend(Protocol):
     ) -> ModelInfo: ...
 
     def set_texture_formats(self, brres: Path, specs: Sequence[TextureSpec]) -> ModelInfo: ...
+
+    def run_material_commands(self, brres: Path, commands: CommandFile) -> ModelInfo: ...
 
     def capture_material_state(self, brres: Path, dest_dir: Path) -> tuple[Path, ...]: ...
 

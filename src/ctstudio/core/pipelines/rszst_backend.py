@@ -8,6 +8,8 @@
   (translucency, cull mode). ABMatt only edits it, so rszst still reads it afterwards and
   capture keeps working; this backend never converts with ABMatt, so it never hands an
   ABMatt conversion to rszst (S3b: rszst cannot read one).
+* ``run_material_commands``: the project's ABMatt command file (``material_settings``,
+  P7-T06b1); it needs ABMatt and wimgt like the settings.
 * ``set_texture_formats``: ``texture_formats.set_formats`` (P7-T01c): wimgt encodes each
   source picture, wszst swaps the TEX0 files into the model; the materials are untouched.
 * ``capture_material_state``: ``riistudio.dump_presets``, replacing earlier presets of the
@@ -31,11 +33,12 @@ from ctstudio.core.formats.brres import ModelInfo, read_model
 from ctstudio.core.pipelines.brres_backend import (
     SET_UP_RSZST,
     BackendId,
+    CommandFile,
     ImportOptions,
     MaterialSettings,
     TextureSpec,
 )
-from ctstudio.core.pipelines.material_settings import apply_settings
+from ctstudio.core.pipelines.material_settings import apply_settings, run_commands
 from ctstudio.core.pipelines.texture_formats import set_formats
 from ctstudio.core.tools.discovery import ToolLocation
 from ctstudio.core.tools.process import CancelToken
@@ -91,6 +94,10 @@ class RszstBackend:
 
     def set_texture_formats(self, brres: Path, specs: Sequence[TextureSpec]) -> ModelInfo:
         set_formats(self.id, brres, specs, self.tools, self.cancel)
+        return self.inspect(brres)
+
+    def run_material_commands(self, brres: Path, commands: CommandFile) -> ModelInfo:
+        run_commands(self.id, brres, commands, self.tools, self.cancel)
         return self.inspect(brres)
 
     def capture_material_state(self, brres: Path, dest_dir: Path) -> tuple[Path, ...]:

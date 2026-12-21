@@ -13,6 +13,8 @@
 5. ``rules.material_rules`` → ``changes`` → ``apply_material_settings`` (captured materials
    left alone); without ABMatt (the rszst backend's material tool) the model is built without
    them, with a note (P7-T05 plan: RiiStudio CLI alone builds with a warning);
+5b. the project's ABMatt command file, when there is one (P7-T06b1): after CT Studio's own
+   settings, so its lines win; without ABMatt the build stops, as the file was asked for;
 6. CT Studio's own reader checks the result (owner decision 2026-12-18: every build), so a
    damaged archive stops the build with the reader's message;
 7. only ``course_model.brres`` is moved to ``target``: the backends' backups stay in the work
@@ -42,7 +44,12 @@ from ctstudio.core.materials.rules import (
     material_rules,
     picture_tiling,
 )
-from ctstudio.core.pipelines.brres_backend import BackendUnsupported, BrresBackend, ImportOptions
+from ctstudio.core.pipelines.brres_backend import (
+    BackendUnsupported,
+    BrresBackend,
+    CommandFile,
+    ImportOptions,
+)
 from ctstudio.core.pipelines.course_pictures import prepare_export
 from ctstudio.core.pipelines.course_textures import texture_plan
 from ctstudio.core.project.manifest import MaterialOverride, TextureOverride
@@ -64,6 +71,7 @@ class CourseModelInput:
     textures: Mapping[str, TextureOverride]  # [components.course_model.textures]
     materials: Mapping[str, MaterialOverride]  # [components.course_model.materials]
     captured: Path | None = None  # the folder of captured edits (``*.rspreset``)
+    commands: CommandFile | None = None  # the project's ABMatt command file (P7-T06b1)
 
 
 @dataclass(frozen=True)
@@ -107,6 +115,8 @@ def make_course_model(
         info = backend.set_texture_formats(brres, plan.specs)
     wanted = changes(rules, info, model, naming)
     missing = _apply(backend, brres, wanted)
+    if given.commands is not None:
+        backend.run_material_commands(brres, given.commands)
     info = read_model(brres)  # every build is checked with CT Studio's own reader
     target.parent.mkdir(parents=True, exist_ok=True)
     os.replace(brres, target)

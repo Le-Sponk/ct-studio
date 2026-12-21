@@ -17,6 +17,7 @@ from ctstudio.core.errors import Cancelled
 from ctstudio.core.formats.brres import BrresReadError, ModelInfo, read_brres, read_model
 from ctstudio.core.pipelines.brres_backend import (
     BackendId,
+    CommandFile,
     ImportOptions,
     MaterialSettings,
     TextureSpec,
@@ -111,6 +112,10 @@ class FakeBackend:
 
     def set_texture_formats(self, brres: Path, specs: Sequence[TextureSpec]) -> ModelInfo:
         self.calls.append(("textures", tuple(specs)))
+        return read_model(brres)
+
+    def run_material_commands(self, brres: Path, commands: CommandFile) -> ModelInfo:
+        self.calls.append(("commands", commands))
         return read_model(brres)
 
     def capture_material_state(self, brres: Path, dest_dir: Path) -> tuple[Path, ...]:
