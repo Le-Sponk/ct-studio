@@ -511,7 +511,7 @@ recorded index; the arguments reach `wszst create` before CT Studio's own and a 
 assembles again (fake); the real tool packs with them (`--align-u8` measurably applied);
 the Advanced page shows problems.
 
-#### [ ] P7-T06b1 — The ABMatt command file
+#### [x] P7-T06b1 — The ABMatt command file (commit 4f86b61)
 The file `post_import_commands` names, else `overrides/course_model.abmatt` when present,
 runs with ABMatt after CT Studio's material settings (both backends; without ABMatt the
 build stops); a failing line stops the build with ABMatt's sentence and changes nothing; a

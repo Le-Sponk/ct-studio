@@ -5,9 +5,9 @@
 
 **Current phase:** 6 — Blender bridge (P6 gate passed, tag `phase-06-done`; HC1 pending;
 P6-T07 awaits the owner's decision)
-**Next task:** P5-HC1 — Human checkpoint 1 (owner); agent: P7-T06b
+**Next task:** P5-HC1 — Human checkpoint 1 (owner); agent: P7-T06b2
 **Name:** CT Studio · package/CLI `ctstudio` · project data `.ctstudio/` (ADR-015)
-**Last green commit:** `41f45d9` (Check, Windows + Ubuntu; Integration run 50720107224, Windows + Ubuntu)
+**Last green commit:** `4f86b61` (Check, Windows + Ubuntu; Integration run 50730653673, Windows + Ubuntu)
 
 ## In progress
 - P5-HC1 — Human checkpoint 1 (owner, on the Mint host): see "Needs human — BLOCKING".
@@ -19,10 +19,22 @@ P6-T07 awaits the owner's decision)
   `.brres` files into `files/objects/` (or set up auto-add), rebuild, and retry the cannon.
   Later (agent): `--pt-dir` so the archive keeps the original's `./` folder (cosmetic;
   `wszst diff` lists every file as different without it).
-- P7-T06b — The ABMatt command file and extra import arguments (agent; P7-T05e2 waits for
-  the owner's two build-run answers, Needs human).
+- P7-T06b2 — Extra import arguments (agent; P7-T05e2 waits for the owner's two build-run
+  answers, Needs human).
 
 ## Done (newest first)
+- 2026-12-21 P7-T06b1 The ABMatt command file (`4f86b61`): the file `post_import_commands`
+  names, else `overrides/course_model.abmatt` when present, runs with ABMatt after CT
+  Studio's material settings on both backends (its lines win); measured on ABMatt 1.3.2:
+  all or nothing, ABMatt's own sentence about the failing line is reported and the model
+  left unchanged, a UTF-8 byte-order mark is dropped, a no-op file writes nothing. Lines
+  working with another file (`save`, `convert`, `load`, `-b`, `... in file ...`) are refused
+  before ABMatt runs; without ABMatt the build stops; a named file missing, a folder or not
+  UTF-8 stops the step; the file is a step input (editing it rebuilds). Review 1
+  NEEDS_REVISION (`save as` lost the user's lines), fixed; review 2 APPROVE, optional
+  points applied. Dashboard awareness deferred as TD-025. 28 mutants caught. Gate 7,356 /
+  11. CI run 50730653668: Check Windows 7,351/16 (job 156543521195), Ubuntu 7,352/15 (job
+  156543521637); Integration run 50730653673 Windows + Ubuntu green.
 - 2026-12-21 P7-T06a Extra wszst arguments (`0413490`, CI fixes `e0e75fa`, `41f45d9`):
   `[build] extra_wszst_args` go to `wszst create` before CT Studio's own options, checked
   first (whole long names of the 2.42a options from Wiimm's recorded index, values after
