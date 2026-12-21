@@ -2385,6 +2385,12 @@ P6-T07 awaits the owner's decision)
   settings, so its lines win; without ABMatt the build stops instead of leaving it out; a
   named file that is missing or not UTF-8 stops the step; the file's text is in the step's
   cache key.
+- 2026-12-21 P7-T06b2 agent decisions (owner may overrule): `extra_import_args` go to the
+  import of the tool the build uses and are checked against it before anything is built
+  (whole long names and `=` values for RiiStudio CLI; ABMatt's convert words); refused:
+  the model name, mipmaps, captured edits, `--scale`, `--brawlbox-scale` (collision keeps
+  Blender's size), `--merge-mats`, `--moonview`, `patch`, `--ai-json`, `--help`; edited in
+  the project file only; in the step's cache key.
 - 2026-12-21 P7-T06 split into a (`[build] extra_wszst_args`: checked, passed to `wszst
   create`, in the cache key), b (the ABMatt command file `overrides/course_model.abmatt` and
   `extra_import_args`) and c (the `post_stage` and `post_build` hooks with their environment

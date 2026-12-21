@@ -72,6 +72,7 @@ class CourseModelInput:
     materials: Mapping[str, MaterialOverride]  # [components.course_model.materials]
     captured: Path | None = None  # the folder of captured edits (``*.rspreset``)
     commands: CommandFile | None = None  # the project's ABMatt command file (P7-T06b1)
+    import_args: tuple[str, ...] = ()  # extra_import_args, already checked (P7-T06b2)
 
 
 @dataclass(frozen=True)
@@ -96,7 +97,7 @@ def make_course_model(
     prepared = prepare_export(given.dae, given.pictures, work / "export")
     presets = _presets(given.captured, work / "presets")
     brres = work / BRRES
-    options = ImportOptions(MIPMAP_MOST, MIPMAP_SMALLEST, presets)
+    options = ImportOptions(MIPMAP_MOST, MIPMAP_SMALLEST, presets, given.import_args)
     info = backend.import_model(prepared.dae, brres, model, options)
     naming = NAMING[backend.id]
     materials = material_textures(given.dae)

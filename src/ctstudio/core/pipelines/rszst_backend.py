@@ -77,6 +77,7 @@ class RszstBackend:
             min_mip=options.min_mipmap_size,
             mipmaps=options.mipmaps,
             presets=options.material_state,
+            extra=options.extra_args,
             overwrite=True,
             executable=self._rszst(),
             cancel=self.cancel,

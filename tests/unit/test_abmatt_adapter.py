@@ -259,7 +259,7 @@ def test_missing_wimgt_is_reported_before_running(
         ((0, "Wrote file 'x'\n", "", None), "no valid"),
         ((0, "Wrote file 'x'\n", "", b"SENT"), "no valid"),
         ((1, "abmatt.command.NoSuchFile\n", "", None), "exited 1"),
-        ((0xFFFFFFFF, "", "Failed to execute script __main__", b"bres"), "exited 4294967295"),
+        ((0xFFFFFFFF, "", "Failed to execute script __main__", b"bres"), "exited -1"),
     ],
     ids=[
         "no wimgt",

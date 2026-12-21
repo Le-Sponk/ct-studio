@@ -58,6 +58,7 @@ computer, the same for every project (Settings → Build → This computer).
 | `[components.<part>]` `mode` | Whether CT Studio makes the part, copies it from an original track (`template`), or you supply it. | `auto` or `manual`; skybox: `auto`, `template` or `manual`; KMP: `manual` only; post effects: `template` or `manual` |
 | `[components.<part>]` `file` | Your own file, when the mode is `manual`. CT Studio's file assignment (drop on a component card, or its More menu → Choose file…) copies it to `files/` under the name the game uses for that part, such as `files/course.kmp` (post-effects: the `files/posteffect/` folder), after checking its type; a different file already there is backed up to `.ctstudio/backups/` first. With "reference in place" it records your file where it is instead. | a path, such as `files/course.kmp` |
 | `[components.course_model]` `backend` | Which tool turns the model into a BRRES. | `default`, `rszst`, `abmatt` |
+| `[components.course_model]` `extra_import_args` | Your own options for the tool that makes the course model (see [Extra import arguments](#extra-import-arguments)). | a list of strings; empty by default |
 | `[components.course_model]` `post_import_commands` | Your own ABMatt command file, run on the course model after CT Studio's material settings (see [Your own ABMatt commands](#your-own-abmatt-commands)). | a path, relative to the project folder when inside it; empty (the default) means `overrides/course_model.abmatt` when that file is there |
 | `[components.course_model.textures."<name>.png"]` `format`, `mipmaps` | Your choice for one texture, instead of CT Studio's. | `CMPR`, `RGB5A3`, `RGBA32`, `RGB565`, `IA8`, `IA4`, `I8`, `I4`, `C4`, `C8`, `C14X2`; mipmaps `0` to `10` |
 | `[components.course_model.materials."<name>"]` `transparency`, `cull` | Your choice for one material. | `auto`, `opaque`, `cutout`, `translucent`; cull `front`, `back`, `none` |
@@ -67,6 +68,28 @@ computer, the same for every project (Settings → Build → This computer).
 | `[components.posteffect]` `template_track` | The original track whose lighting and effects to copy. | an original track or arena file name |
 | `[components.skybox]` `template_track` | The original track whose sky to copy, in `template` mode. | an original track or arena file name |
 | `[hooks]` `post_stage`, `post_build` | Reserved; scripts are not run yet (P7-T06). | a path, or empty for none |
+
+## Extra import arguments
+
+`[components.course_model] extra_import_args` passes your own options to the tool that
+turns the exported model into a BRRES. They go to the tool this build uses, so set
+`backend` to `rszst` or `abmatt` when you use them: if the tool changes, the build stops
+and says which arguments that tool cannot take. They are checked before anything is built.
+
+- RiiStudio CLI (`rszst import-brres --help`): write each option's whole name, with a value
+  after `=`, for example `extra_import_args = ["--tint=#FF8800", "--no-tristrip"]`. Taken:
+  `--tint`, `--auto-transparency`, `--bake-uvs`, `--cull-degenerates`, `--cull-invalid`,
+  `--recompute-normals`, `--fuse-vertices`, `--no-tristrip`, `--verbose`.
+- ABMatt (`abmatt --help`, the convert words): `no-normals`, `no-colors`, `single-bone`,
+  `no-uvs`, and `include` or `exclude` followed by the names of the model's parts (the
+  Blender object names as exported, such as `course_water`; material names match nothing),
+  for example `extra_import_args = ["no-uvs", "exclude", "course_water,course_fence"]`.
+- Refused, with the reason: the model name, mipmaps and captured edits (CT Studio sets
+  them), `--scale` and `--brawlbox-scale` (the collision and positions keep Blender's size,
+  so scale the course in Blender), `--merge-mats` and `--moonview` (they change the material
+  names CT Studio's material settings use), `patch`, `--ai-json` and `--help`, and any
+  option given twice.
+- Changing them makes the next build make the course model again.
 
 ## Your own ABMatt commands
 

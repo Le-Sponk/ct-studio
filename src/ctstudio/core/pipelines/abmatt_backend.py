@@ -94,6 +94,7 @@ class AbmattBackend:
                 src,
                 model,
                 model_name=model_name,
+                flags=options.extra_args,
                 executable=self.tools["abmatt"].path,
                 wimgt=self.tools["wimgt"].path,
                 cancel=self.cancel,

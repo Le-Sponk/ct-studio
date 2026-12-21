@@ -54,6 +54,11 @@ def stage(tool: str) -> Generator[Path]:
         yield Path(folder)
 
 
+def shown_exit(code: int) -> int:
+    """An exit status as the tool meant it: Windows reports -1 as 4294967295."""
+    return code - 2**32 if code >= 2**31 else code
+
+
 def run_collecting(
     cmd: Sequence[str | Path],
     cwd: Path,

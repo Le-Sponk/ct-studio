@@ -111,6 +111,7 @@ class ImportOptions:
     mipmaps: int = 0
     min_mipmap_size: int = 8
     material_state: Path | None = None  # a capture_material_state folder (ADR-012)
+    extra_args: tuple[str, ...] = ()  # the project's extra_import_args, checked (P7-T06b2)
 
     def __post_init__(self) -> None:
         _check_mipmaps(self.mipmaps)

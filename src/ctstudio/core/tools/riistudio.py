@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import re
 import shutil
+from collections.abc import Sequence
 from pathlib import Path, PurePosixPath
 
 from ctstudio.core.errors import CTStudioError, ToolNotFound
@@ -33,6 +34,7 @@ from ctstudio.core.tools.staging import (
     deliver,
     occupied,
     run_collecting,
+    shown_exit,
     stage,
 )
 
@@ -70,7 +72,7 @@ def _run(
     if result.exit_code != 0:
         raise RiiStudioError(
             source,
-            f"rszst exited {result.exit_code}",
+            f"rszst exited {shown_exit(result.exit_code)}",
             exit_code=result.exit_code,
             details=result.details,
         )
@@ -150,12 +152,16 @@ def import_brres(
     min_mip: int | None = None,
     mipmaps: int | None = None,
     presets: Path | None = None,
+    extra: Sequence[str] = (),
     overwrite: bool = False,
     executable: Path | None = None,
     timeout: float = 300,
     cancel: CancelToken | None = None,
 ) -> Path:
     """Convert a COLLADA model and its textures to a BRRES at ``destination``.
+
+    ``extra``: the project's own import options, after CT Studio's (checked by
+    ``import_args``, P7-T06b2).
 
     ``mipmaps``: at most this many smaller images per texture, none whose shorter side is
     below ``min_mip`` pixels. rszst's ``--max-mip`` counts the full-size image too
@@ -183,6 +189,7 @@ def import_brres(
         if presets is not None:
             shutil.copytree(presets, work / "presets")
             args += ["--preset-path", "presets"]
+        args += extra
         _run(dae, args, work, executable, timeout, cancel)
         return deliver(destination, _output(dae, work / "out.brres", BRRES_MAGIC))
 

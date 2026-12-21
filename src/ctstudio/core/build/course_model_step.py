@@ -34,7 +34,7 @@ from ctstudio.core.build.node import BuildContext, Node, NodeResult, StepFailed
 from ctstudio.core.build.stage import manual_parts
 from ctstudio.core.components.registry import COMPONENT_BY_ID, ComponentSpec
 from ctstudio.core.components.state import GENERATED_DIR
-from ctstudio.core.errors import Cancelled
+from ctstudio.core.errors import BuildGraphError, Cancelled
 from ctstudio.core.pipelines.backends import Found, backend_tools, chosen_backend, make_backend
 from ctstudio.core.pipelines.brres_backend import BackendId, BrresBackend, CommandFile
 from ctstudio.core.pipelines.course_model import (
@@ -46,6 +46,7 @@ from ctstudio.core.pipelines.course_model import (
 from ctstudio.core.project.manifest import Manifest, MaterialOverride, TextureOverride
 from ctstudio.core.textures.analyze import TextureAnalyzer
 from ctstudio.core.tools.discovery import ToolLocation
+from ctstudio.core.tools.import_args import HINT, TOOL_NAMES, problems
 from ctstudio.core.tools.process import CancelToken
 from ctstudio.core.validation.issues import Issue
 
@@ -53,6 +54,14 @@ PART = "course_model"
 CAPTURED_DIR = "overrides/captured"
 COMMANDS = "overrides/course_model.abmatt"
 IMPL_VERSION = 1
+_IMPORT_WRONG = (
+    "Nothing was built: the project's extra import arguments cannot be used with {}, the "
+    "model tool this build uses. "
+)
+_CHOSEN = (
+    ' CT Studio chose that tool because backend is "default"; set [components.course_model] '
+    'backend to "rszst" or "abmatt" to match these arguments.'
+)
 type MakeBackend = Callable[[BackendId, Mapping[str, ToolLocation], CancelToken], BrresBackend]
 
 
@@ -65,6 +74,11 @@ def auto_parts(root: Path, manifest: Manifest, found: Found) -> MakePart:
             return manual(spec, mode)
         export = blender_export_step(root, manifest)
         backend = chosen_backend(manifest.components.course_model.backend, found)
+        if wrong := problems(backend, manifest.components.course_model.extra_import_args):
+            message = _IMPORT_WRONG.format(TOOL_NAMES[backend]) + "; ".join(wrong) + "."
+            if manifest.components.course_model.backend == "default":
+                message += _CHOSEN
+            raise BuildGraphError(message, hint=HINT)
         step = course_model_step(root, manifest, backend, backend_tools(backend, found))
         return [step] if export is None else [export, step]  # auto: always exported
 
@@ -101,12 +115,14 @@ def course_model_step(
             shutil.rmtree(work, ignore_errors=True)
         return NodeResult(tuple(_issue(spec, note) for note in result.notes))
 
-    params = {
+    params: dict[str, object] = {
         "backend": backend,
         "model": model,
         "textures": {name: _known(entry) for name, entry in table.textures.items()},
         "materials": {name: _known(entry) for name, entry in table.materials.items()},
     }
+    if part == PART and table.extra_import_args:  # absent when none: older keys still match
+        params["import_args"] = list(table.extra_import_args)
 
     def pictures() -> tuple[Path, ...]:
         return export_files(root, part)[1:]
@@ -194,8 +210,9 @@ def _given(root: Path, part: str, manifest: Manifest, captured: Path) -> CourseM
     analyses = {picture.name: outcome for picture, outcome in zip(pictures, found, strict=True)}
     table = manifest.components.course_model
     commands = _commands(root, manifest) if part == PART else None
+    extra = table.extra_import_args if part == PART else ()
     return CourseModelInput(
-        dae, pictures, analyses, table.textures, table.materials, captured, commands
+        dae, pictures, analyses, table.textures, table.materials, captured, commands, extra
     )
 
 

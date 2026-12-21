@@ -19,7 +19,7 @@ from __future__ import annotations
 import os
 import re
 import shutil
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, replace
 from pathlib import Path, PurePosixPath
 
@@ -32,6 +32,7 @@ from ctstudio.core.tools.staging import (
     executable_for,
     occupied,
     run_collecting,
+    shown_exit,
     stage,
 )
 
@@ -43,20 +44,30 @@ _FAILURE_TEXT = re.compile(
     r"^(?:ERROR:.*|WARN: Failed to find image .*|No texture matching .*)$", re.MULTILINE
 )
 _HINT = "Configure ABMatt or bootstrap the pinned tools."
+_FLAGS = (
+    "The project's extra import arguments were given to ABMatt: a name after include or "
+    "exclude must be one of the model's parts (such as course_road). Change "
+    "[components.course_model] extra_import_args, then build again."
+)
 
 
 class AbmattError(CTStudioError):
     """ABMatt refused, failed or produced nothing usable; nothing was delivered."""
 
     def __init__(
-        self, source: Path, reason: str, *, exit_code: int | None = None, details: str = ""
+        self,
+        source: Path,
+        reason: str,
+        *,
+        exit_code: int | None = None,
+        details: str = "",
+        hint: str = "Fix the file named above; the details hold ABMatt's own report.",
     ) -> None:
         self.source = source
+        self.reason = reason
         self.exit_code = exit_code
         super().__init__(
-            f"ABMatt could not convert {source.name}: {reason}",
-            hint="Fix the file named above; the details hold ABMatt's own report.",
-            details=details or None,
+            f"ABMatt could not convert {source.name}: {reason}", hint=hint, details=details or None
         )
 
 
@@ -101,7 +112,7 @@ def check_run(source: Path, result: ToolRun) -> None:
     if result.exit_code != 0:
         raise AbmattError(
             source,
-            f"abmatt exited {result.exit_code}",
+            f"abmatt exited {shown_exit(result.exit_code)}",
             exit_code=result.exit_code,
             details=result.details,
         )
@@ -150,12 +161,16 @@ class _Job:
 
 
 def _convert(
-    tool: AbmattRunner, job: _Job, work: Path, extra: dict[str, Path]
+    tool: AbmattRunner,
+    job: _Job,
+    work: Path,
+    extra: dict[str, Path],
+    flags: Sequence[str] = (),
 ) -> tuple[bytes, tuple[MaterialInfo, ...]]:
     shutil.copyfile(job.source, work / job.staged)
     for relative, path in extra.items():
         shutil.copyfile(path, work / relative)
-    converted = tool.run(work, job.source, ["convert", job.staged, "to", job.output, "-o"])
+    converted = tool.run(work, job.source, ["convert", job.staged, "to", job.output, *flags, "-o"])
     data = (work / job.output).read_bytes() if (work / job.output).is_file() else b""
     if not data.startswith(b"bres"):
         reason = f"abmatt exited 0 but wrote no valid {job.output}"
@@ -193,13 +208,15 @@ def convert_model(
     destination: Path,
     *,
     model_name: str,
+    flags: Sequence[str] = (),
     overwrite: bool = False,
     executable: Path | None = None,
     wimgt: Path | None = None,
     timeout: float = 300,
     cancel: CancelToken | None = None,
 ) -> Conversion:
-    """Convert a COLLADA model with its textures; the MDL0 is named ``model_name``."""
+    """Convert a COLLADA model with its textures; the MDL0 is named ``model_name``.
+    ``flags``: the project's own ``convert`` words (checked by ``import_args``, P7-T06b2)."""
     dae, destination = Path(dae).resolve(), Path(destination).resolve()
     if not MODEL_NAME.match(model_name) or model_name == "map":
         raise AbmattError(
@@ -214,8 +231,21 @@ def convert_model(
     tool = runner(executable, wimgt, timeout, cancel)
     job = _Job(dae, f"{model_name}.dae", "out.brres", model_name)
     with stage("abmatt") as work:
-        data, materials = _convert(tool, job, work, textures)
+        try:
+            data, materials = _convert(tool, job, work, textures, flags)
+        except AbmattError as exc:
+            raise _with_flags(exc) if flags else exc from None
         return Conversion(deliver(destination, data), materials)
+
+
+def _with_flags(error: AbmattError) -> AbmattError:
+    """The project's own convert words were given (P7-T06b2 review): say so, and plainly when
+    ``include``/``exclude`` left no part to convert."""
+    empty = "No geometries found" in (error.details or "")
+    reason = "none of the model's parts were left to convert" if empty else error.reason
+    return AbmattError(
+        error.source, reason, exit_code=error.exit_code, details=error.details or "", hint=_FLAGS
+    )
 
 
 def convert_minimap(

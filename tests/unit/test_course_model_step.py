@@ -167,12 +167,10 @@ def test_the_key_follows_overrides_backend_and_pictures_only(tmp_path: Path) -> 
         )
         assert key(tmp_path, step(tmp_path, other)) != first
     assert key(tmp_path, step(tmp_path, manifest, "abmatt")) != first
-    renamed = changed(
-        manifest,
-        kcl={"unbean": "upper"},
-        course_model={"extra_import_args": ("--x",)},
-    )
+    renamed = changed(manifest, kcl={"unbean": "upper"})
     assert key(tmp_path, step(tmp_path, renamed)) == first  # other settings: same key
+    scaled = changed(manifest, course_model={"extra_import_args": ("--no-tristrip",)})
+    assert key(tmp_path, step(tmp_path, scaled)) != first, "import arguments count (P7-T06b2)"
     commands = tmp_path / "overrides" / "course_model.abmatt"
     commands.parent.mkdir()
     commands.write_text("set material xlu:true for Road\n", encoding="utf-8")

@@ -1153,6 +1153,25 @@ posteffect/posteffect.bfg
 - `--auto-add` is a **silent no-op** without an auto-add library: no warning even with
   `-v`. The app must check for a configured library itself.
 
+### Extra import arguments (P7-T06b2, measured 2026-12-21 on Windows, rszst 5.11.5, ABMatt 1.3.2)
+The fixture DAE imported plain and with each argument (`spike.py` in the P7-T06b2 notes):
+- rszst `import-brres`: `--scale=2`, `--scale 2` and `-s 2` give the same scaled model;
+  `--sca=2` (a prefix), an unknown name, a stray word, `--model-name` or `--max-mip` again
+  (CT Studio gives them) and `--scale` twice all stop it (exit -1, clap). `--tint=red` is
+  taken without a word and changes the model; `--ai-json` dumps ASSIMP JSON and changes it;
+  `--no-tristrip` changes it; the other switches change nothing on this fixture.
+- ABMatt `convert <dae> to <brres> [words] -o`: `no-normals` and `no-uvs` change the model,
+  `no-colors` and `single-bone` do not here; words are any case (`NO-NORMALS`); `include
+  <names>` matching nothing stops it ("No geometries found to encode"), `exclude` of an
+  unknown name changes nothing; `patch` changes nothing; an unknown word stops it ("Unknown
+  parameter"); `--moonview` before or after renames materials (and sets solid colours).
+- Review probe: the accepted arguments all build through the whole pipeline (texture formats,
+  material settings, the model check). `include`/`exclude` take part names (`course_water`),
+  not material names: `exclude water` changes nothing, `include road` stops ABMatt. rszst's
+  number parser refuses `2_0` or a space that Python's `float` takes; `--scale` is refused
+  anyway (collision and positions keep Blender's size).
+- `core/tools/import_args.py` checks the arguments for the build's tool before any step.
+
 ### ABMatt command files (P7-T06b1, measured 2026-12-21 on Windows, ABMatt 1.3.2)
 An rszst import of the fixture DAE, then `abmatt -b t.brres -f c.txt -o`:
 - All or nothing: `set ... for road` then a line matching nothing exits 1 ("No items found
