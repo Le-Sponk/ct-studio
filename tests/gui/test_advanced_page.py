@@ -133,12 +133,12 @@ def test_the_open_projects_reserved_arguments_are_shown_as_saved(
         page.tabs.setCurrentWidget(page.project_tab)
         assert page.tabs.tabText(1) == "This &project" and page.tabs.tabText(0) == "This co&mputer"
         assert reserved_text(window) == command_text(ARGUMENTS)
-        assert page.reserved_note.isVisible() and page.reserved_note.text() == RESERVED_NOTE
         title = page.findChild(QWidget, "reservedTitle")
         assert title is not None and title.isVisible()
         wrong = "; ".join(problems(ARGUMENTS))
-        assert wrong.count('"') == 7 and page.extra_problems.isVisible()  # all three, quoted
-        assert page.extra_problems.text().replace("​", "") == PROBLEMS.format(wrong)
+        assert wrong.count('"') == 7 and page.reserved_note.isVisible()  # all three, quoted
+        note = page.reserved_note.text().replace("\u200b", "")
+        assert note == f"{PROBLEMS.format(wrong)}\n\n{RESERVED_NOTE}"
 
 
 def test_usable_arguments_show_no_problem(
@@ -149,7 +149,7 @@ def test_usable_arguments_show_no_problem(
         page = open_advanced(qtbot, window)
         page.tabs.setCurrentWidget(page.project_tab)
         assert reserved_text(window) == "--rm-aiparam"
-        assert page.extra_problems.isHidden() and page.reserved_note.isVisible()
+        assert page.reserved_note.isVisible() and page.reserved_note.text() == RESERVED_NOTE
 
 
 def test_every_opening_shows_the_current_projects_arguments(

@@ -146,7 +146,6 @@ class AdvancedPage(QWidget):
         title.setObjectName("reservedTitle")
         layout.addWidget(title)
         self.reserved = self._text("reservedWszstArgs", layout)
-        self.extra_problems = self._text("extraProblems", layout)
         self.reserved_note = self._text("reservedNote", layout)
         self.reserved_note.setText(RESERVED_NOTE)
         layout.addStretch()
@@ -157,6 +156,14 @@ class AdvancedPage(QWidget):
         layout.addWidget(label)
         return label
 
+    @staticmethod
+    def _note(project: Project | None) -> str:
+        """The note, after any problem: one label, so the window refits as for any text."""
+        wrong = problems(project.manifest.build.extra_wszst_args) if project else ()
+        if not wrong:
+            return RESERVED_NOTE
+        return f"{breakable(PROBLEMS.format('; '.join(wrong)))}\n\n{RESERVED_NOTE}"
+
     @property
     def busy(self) -> bool:
         return self.computer.busy
@@ -166,9 +173,7 @@ class AdvancedPage(QWidget):
         self.computer.reload()
         project = self._project()
         self.reserved_note.setHidden(project is None)
-        wrong = problems(project.manifest.build.extra_wszst_args) if project else ()
-        self.extra_problems.setText(breakable(PROBLEMS.format("; ".join(wrong))) if wrong else "")
-        self.extra_problems.setHidden(not wrong)
+        self.reserved_note.setText(self._note(project))
         if project is None:
             self.reserved.setText(NO_PROJECT)
             return
