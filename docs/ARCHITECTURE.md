@@ -274,7 +274,8 @@ Differences from the sketch:
   logged once each.
 - Comments are lost on save (tomli-w); `docs/user/PROJECT_FILE.md` says so.
 - `[hooks]` and `extra_import_args` are stored and kept; Phase 7 runs them.
-  `[build] extra_wszst_args` is reserved; Settings → Advanced shows it read-only.
+  `[build] extra_wszst_args` go to `wszst create` after `core/tools/wszst_extra.py` checked
+  them (P7-T06a); Settings → Advanced shows them read-only with any problem.
 
 **Machine settings.** Machine-specific settings live in `settings.json` under
 `platformdirs.user_config_dir("ctstudio")`, never in the project. `core/project/settings.py`

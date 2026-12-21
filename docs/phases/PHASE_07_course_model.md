@@ -500,6 +500,25 @@ passing them to the external tool (P4-GATE deferral: the manifest accepts but cu
 them). Documented in user docs with examples.
 **Acceptance:** tests for hook invocation, failure reporting, env vars and custom Wiimm options.
 
+#### [ ] P7-T06a — Extra wszst arguments
+`[build] extra_wszst_args` go to `wszst create`, checked first (`core/tools/wszst_extra.py`:
+whole long names of the 2.42a options, values after `=`, the options CT Studio sets refused
+naming the setting); a problem stops the build before any step runs; they are in the
+assemble step's cache key (absent when none, so older caches still match); Settings →
+Advanced shows any problem; `docs/user/PROJECT_FILE.md` explains them with an example.
+**Acceptance:** unit tests on each kind of problem and on the option list matching Wiimm's
+recorded index; the arguments reach `wszst create` before CT Studio's own and a change
+assembles again (fake); the real tool packs with them (`--align-u8` measurably applied);
+the Advanced page shows problems.
+
+#### [ ] P7-T06b — The ABMatt command file and extra import arguments
+`overrides/course_model.abmatt` run after the material rules when present; `extra_import_args`
+passed to the import. **Acceptance:** tests for running it, a failing file, the arguments.
+
+#### [ ] P7-T06c — Build hooks
+`[hooks] post_stage` and `post_build` scripts run with `TS_PROJECT`, `TS_STAGE`,
+`TS_PROFILE`. **Acceptance:** tests for running them, a failing hook, the variables.
+
 ### [ ] P7-T07 — External edit reconciliation (capture & reapply)
 From P7-T04d3: the Materials window offers "Open in BrawlCrate/RiiStudio" for the built
 course model (the card's Open in… choices), so a material can be edited there and captured.

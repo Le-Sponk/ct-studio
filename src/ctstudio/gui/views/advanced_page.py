@@ -1,5 +1,5 @@
 """Settings → Advanced (P5-T08e1, e2, e3): tool commands in the build log, build logs kept,
-developer mode, and the open project's reserved Wiimm arguments.
+developer mode, and the open project's extra Wiimm arguments.
 
 Tab This computer holds three machine settings in ``settings.json``, in one section so a
 damaged file is explained once. "Tool commands in the build log" (``show_tool_commands``):
@@ -11,8 +11,9 @@ only that many ``.ctstudio/logs/build-*.log`` remain in the project built. "Deve
 watchdog, which logs where its window got stuck (``CTSTUDIO_DEV=1`` also turns it on). Saving,
 damaged files and the keyboard work as in every machine choice (``machine_choice``).
 
-The open project's ``[build] extra_wszst_args`` is reserved: CT Studio does not pass it to
-Wiimm's SZS Tools yet (P7-T06 will). It is shown read-only, from the project as CT Studio
+The open project's ``[build] extra_wszst_args`` go to ``wszst create`` (P7-T06a); any CT
+Studio will not pass is said below them (``wszst_extra.problems``: builds stop until it is
+changed). They are shown read-only, from the project as CT Studio
 holds it (read when the project opened, updated by CT Studio's own saves), at every opening
 of the page. The two parts are two tabs, This computer and This project: together they are
 taller than a 600 px screen at large fonts when the settings file's path is long.
@@ -28,6 +29,7 @@ from PySide6.QtWidgets import QLabel, QTabWidget, QVBoxLayout, QWidget
 from ctstudio.core.build.build_log import KEEP
 from ctstudio.core.project.project import Project
 from ctstudio.core.tools.commands import command_text
+from ctstudio.core.tools.wszst_extra import problems
 from ctstudio.gui.advanced import (
     BUILD_LOGS_KEPT,
     DEVELOPER_MODE,
@@ -64,13 +66,14 @@ DEVELOPER = ChoiceRow(
     ),
     choices=(("Off", False), ("On", True)),
 )
-RESERVED_TITLE = "Extra arguments for wszst (not used yet)"
+RESERVED_TITLE = "Extra arguments for wszst create"
 NO_PROJECT = "Open a project to see the extra wszst arguments saved in it."
 NONE_SAVED = "None saved in this project."
 RESERVED_NOTE = (
-    "Saved in the project file as [build] extra_wszst_args. CT Studio does not pass them to "
-    "Wiimm's SZS Tools yet; a later version will."
+    "Saved in the project file as [build] extra_wszst_args. CT Studio checks them, then passes "
+    "them to Wiimm's SZS Tools each time it makes the track file."
 )
+PROBLEMS = "Builds stop until these are changed in the project file: {}."
 
 
 class ComputerSection(MachineChoiceSection):
@@ -143,6 +146,7 @@ class AdvancedPage(QWidget):
         title.setObjectName("reservedTitle")
         layout.addWidget(title)
         self.reserved = self._text("reservedWszstArgs", layout)
+        self.extra_problems = self._text("extraProblems", layout)
         self.reserved_note = self._text("reservedNote", layout)
         self.reserved_note.setText(RESERVED_NOTE)
         layout.addStretch()
@@ -158,10 +162,13 @@ class AdvancedPage(QWidget):
         return self.computer.busy
 
     def reload(self) -> None:
-        """Read the settings again and show the open project's reserved arguments."""
+        """Read the settings again and show the open project's extra wszst arguments."""
         self.computer.reload()
         project = self._project()
         self.reserved_note.setHidden(project is None)
+        wrong = problems(project.manifest.build.extra_wszst_args) if project else ()
+        self.extra_problems.setText(breakable(PROBLEMS.format("; ".join(wrong))) if wrong else "")
+        self.extra_problems.setHidden(not wrong)
         if project is None:
             self.reserved.setText(NO_PROJECT)
             return

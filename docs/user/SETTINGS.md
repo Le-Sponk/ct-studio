@@ -94,8 +94,9 @@ reports. Setting the environment variable `CTSTUDIO_DEV=1` also turns it on, wha
 setting says.
 
 **This project** shows the open project's extra arguments for `wszst`
-(`[build] extra_wszst_args` in `ctstudio.toml`), read-only: CT Studio does not pass them to
-Wiimm's SZS Tools yet.
+(`[build] extra_wszst_args` in `ctstudio.toml`), read-only, and any it cannot use (builds stop
+until they are changed; [the project file](PROJECT_FILE.md#extra-wszst-arguments) explains
+them). CT Studio passes them to Wiimm's SZS Tools each time it makes the track file.
 
 ## Keys in settings.json
 

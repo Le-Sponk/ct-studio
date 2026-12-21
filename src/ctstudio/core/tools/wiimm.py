@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import re
+from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal, cast
@@ -206,11 +207,15 @@ def create_szs(
     compression: Compression = "best",
     auto_add: AutoAddLibrary | None = None,
     overwrite: bool = False,
+    extra: Sequence[str] = (),
     executable: Path | None = None,
     timeout: float = 300,
     cancel: CancelToken | None = None,
 ) -> Path:
     """Build ``dest`` from the ``stage`` directory; return it only if it was written.
+
+    ``extra``: options checked by ``wszst_extra.problems`` (the project's
+    ``extra_wszst_args``), put before CT Studio's own so those win if they ever overlap.
 
     Wiimm exits 0 when the destination exists or its folder is missing (``ERROR #64``/
     ``#82`` on stderr), and ``create`` does not validate: run ``check`` afterwards.
@@ -221,7 +226,7 @@ def create_szs(
     if auto_add is not None and (reason := auto_add.unusable_reason()) is not None:
         raise AutoAddUnavailable(reason)
     stage, dest = Path(stage).resolve(), Path(dest).resolve()
-    args = ["create", stage.name, "--dest", str(dest), *_COMPRESSION_FLAGS[compression]]
+    args = ["create", stage.name, *extra, "--dest", str(dest), *_COMPRESSION_FLAGS[compression]]
     if overwrite:
         args.append("--overwrite")
     if auto_add is not None:

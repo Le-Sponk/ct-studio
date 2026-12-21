@@ -24,8 +24,9 @@ from tools_fakes import FakeDoctor, doctor, settings_file
 from ctstudio.core.project import settings
 from ctstudio.core.project.settings import SHOW_TOOL_COMMANDS
 from ctstudio.core.tools.commands import command_text
+from ctstudio.core.tools.wszst_extra import problems
 from ctstudio.gui.main_window import MainWindow
-from ctstudio.gui.views.advanced_page import NO_PROJECT, NONE_SAVED, RESERVED_NOTE
+from ctstudio.gui.views.advanced_page import NO_PROJECT, NONE_SAVED, PROBLEMS, RESERVED_NOTE
 
 pytestmark = [pytest.mark.gui, pytest.mark.timeout(60)]
 __all__ = ["doctor", "settings_file"]  # fixtures used by name
@@ -135,6 +136,20 @@ def test_the_open_projects_reserved_arguments_are_shown_as_saved(
         assert page.reserved_note.isVisible() and page.reserved_note.text() == RESERVED_NOTE
         title = page.findChild(QWidget, "reservedTitle")
         assert title is not None and title.isVisible()
+        wrong = "; ".join(problems(ARGUMENTS))
+        assert wrong.count('"') == 7 and page.extra_problems.isVisible()  # all three, quoted
+        assert page.extra_problems.text().replace("​", "") == PROBLEMS.format(wrong)
+
+
+def test_usable_arguments_show_no_problem(
+    qtbot: QtBot, doctor: FakeDoctor, settings_file: Path, tmp_path: Path
+) -> None:
+    with main_window(qtbot, doctor, settings_file) as (window, _preferences):
+        opened(qtbot, window, tmp_path, ("--rm-aiparam",))
+        page = open_advanced(qtbot, window)
+        page.tabs.setCurrentWidget(page.project_tab)
+        assert reserved_text(window) == "--rm-aiparam"
+        assert page.extra_problems.isHidden() and page.reserved_note.isVisible()
 
 
 def test_every_opening_shows_the_current_projects_arguments(

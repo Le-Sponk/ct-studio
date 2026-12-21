@@ -51,7 +51,7 @@ computer, the same for every project (Settings → Build → This computer).
 | `[build]` `test_compression`, `release_compression` | How hard to compress the built track. | `best`, `fast`, `none` (test: `fast`, release: `best`) |
 | `[build]` `make_d_variant` | Also build the `_d` copy of the track. | `true`, `false` |
 | `[build]` `auto_add` | Let Wiimms SZS Tools add missing object files. | `true`, `false` |
-| `[build]` `extra_wszst_args` | Reserved; not passed to Wiimms SZS Tools yet (P7-T06). | a list, such as `["--a", "--b"]` |
+| `[build]` `extra_wszst_args` | More options for `wszst create`, the Wiimms SZS Tools command that makes the track file (see [Extra wszst arguments](#extra-wszst-arguments)). | a list, such as `["--rm-aiparam", "--align-u8=32"]` (default `[]`) |
 | `[blender.collections]` `course`, `kcl`, `skybox`, `minimap` | Which Blender collection holds each part. | collection names (`Course`, `KCL`, `Skybox`, empty minimap = make it from the KCL) |
 | `[blender]` `export_on_save` | Export the Blender parts each time you save the `.blend` (the card's "Export when the .blend is saved"). Missing means off; CT Studio writes it only when on. | `false`, `true` |
 | `[blender.collections]` `reviewed` | Set when you saved the collections in the mapping window; until then it suggests them from your `.blend`. | `true`, `false` |
@@ -66,6 +66,43 @@ computer, the same for every project (Settings → Build → This computer).
 | `[components.posteffect]` `template_track` | The original track whose lighting and effects to copy. | an original track or arena file name |
 | `[components.skybox]` `template_track` | The original track whose sky to copy, in `template` mode. | an original track or arena file name |
 | `[hooks]` `post_stage`, `post_build` | Reserved; scripts are not run yet (P7-T06). | a path, or empty for none |
+
+## Extra wszst arguments
+
+`[build] extra_wszst_args` adds options to the `wszst create` command that packs your track
+file, for options CT Studio has no setting for. For example:
+
+```toml
+[build]
+extra_wszst_args = ["--rm-aiparam", "--align-u8=32"]
+```
+
+CT Studio checks them before a build starts; if one cannot be used, nothing is built and
+the build says which and why (Settings → Advanced → This project says it too). The rules:
+
+- Write each option's whole name with two dashes: `--rm-aiparam`, not `--rm` or `-r`
+  (`wszst` accepts the start of a name, so a short form could mean an option CT Studio sets).
+- An option that takes a value is written with `=`: `--align-u8=32`. A separate `32` would
+  be read as one more folder to pack.
+- The options must be ones `wszst create` (version 2.42a) knows; `wszst help create` lists
+  them.
+- Some are CT Studio's to set, so they are refused with the setting to use instead: where
+  the file goes (`--dest`, `--DEST`, `--overwrite`, `--update`, `--remove-dest`, `--chdir`),
+  `--test`, the compression (`--fast`, `--compr`, `--no-compress`: use Build settings), the
+  archive type (`--u8`, `--lzma` and the like: the track file is an SZS), auto-add
+  (`--auto-add`, `--autoadd-path`: use Build settings), and options that only print
+  information (`--help`, `--version`, `--json` and the like).
+
+- Options CT Studio also refuses: `--esc` and `--number` (they change the file's name),
+  `--zero` (it hides wszst's errors), and `--cache`, `--cname`, `--log-cache` (they write
+  files outside the build). An argument may not hold a line break or other control character.
+- Give an option that names a file its **full path**, such as
+  `--tform-script=C:/tracks/scale.txt`: wszst runs in a temporary folder, so a relative path
+  would not be found.
+
+Changing the arguments makes the next build pack the track again; a release build uses them
+too. Editing a file an option names does not: after changing it,
+build with `ctstudio build --force`, or change the arguments. The build log lists the arguments each time they are used.
 
 ## When CT Studio cannot read the file
 

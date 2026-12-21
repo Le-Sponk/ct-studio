@@ -8,6 +8,9 @@ must then show every staged file inside: Wiimm leaves out names starting with a 
 here keeps the last good track (one the validate step stops afterwards has replaced it). The
 temporary folder always goes.
 
+The project's ``[build] extra_wszst_args`` (P7-T06a) go to ``wszst create`` as they are,
+after ``plan_build`` checked them (``wszst_extra``); they are part of the step's cache key.
+
 Objects (P4-T05b, ``build/objects.py``): ``--auto-add`` is passed only when the project has
 auto-add on and the computer's library passed Wiimm's check this build; every object the
 track will lack is one error, because wszst builds silently without them, and the validate
@@ -25,6 +28,7 @@ from ctstudio.core.build.node import BuildContext, Node, NodeResult, Profile, St
 from ctstudio.core.build.objects import HANDOFF, check_objects, write_handoff
 from ctstudio.core.components.state import GENERATED_DIR
 from ctstudio.core.project.manifest import Compression, Manifest
+from ctstudio.core.tools.commands import command_text
 from ctstudio.core.tools.wiimm import AutoAddLibrary, WiimmError, create_szs, list_files
 from ctstudio.core.validation.issues import Issue
 
@@ -46,6 +50,10 @@ def assemble_step(
     def run(ctx: BuildContext) -> NodeResult:
         staged = _staged(stage, szs)
         objects = check_objects(ctx, stage, library)
+        if settings.extra_wszst_args:  # said before wszst runs, so a failure shows them too
+            ctx.log(
+                f"Extra wszst arguments from the project: {command_text(settings.extra_wszst_args)}"
+            )
         szs.parent.mkdir(parents=True, exist_ok=True)
         work = Path(tempfile.mkdtemp(dir=szs.parent, prefix=f".{slot}."))
         try:
@@ -59,12 +67,14 @@ def assemble_step(
         ctx.log(f"{szs.name}: {len(staged)} files ({compression} compression{added}){extra}")
         return NodeResult(objects.issues)
 
-    params = {
+    params: dict[str, object] = {
         "slot": slot,
         "compression": compression,
         "d_variant": settings.make_d_variant,
         "library": None if library is None else str(library),
     }
+    if settings.extra_wszst_args:  # absent when none, so older caches still match
+        params["extra_wszst_args"] = list(settings.extra_wszst_args)
     inputs = (stage,) if library is None else (stage, library)
     tools = ("wszst", "wkmpt")
     made = (*outputs, root / HANDOFF)
@@ -105,6 +115,7 @@ def _create(
             executable=exe,
             cancel=ctx.cancel,
             auto_add=library,
+            extra=ctx.manifest.build.extra_wszst_args,
         )
     except WiimmError as exc:
         if exc.error_code is not None:  # Wiimm said what was wrong: its own words are clearer

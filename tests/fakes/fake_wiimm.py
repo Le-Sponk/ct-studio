@@ -61,7 +61,7 @@ class Target:
 
 
 def allow(parsed: wiimm_cli.Parsed, modelled: set[str]) -> None:
-    extra = sorted(set(parsed.options) - modelled)
+    extra = sorted(set(parsed.options) - modelled - wiimm_cli.NO_EFFECT)
     if extra:
         raise Unmodelled(f"{parsed.command} {extra}")
 

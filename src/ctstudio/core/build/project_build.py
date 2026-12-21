@@ -38,10 +38,12 @@ from ctstudio.core.tools.discovery import ToolLocation, default_dev_root, discov
 from ctstudio.core.tools.process import CancelToken
 from ctstudio.core.tools.registry import TOOL_BY_ID
 from ctstudio.core.tools.versions import probe_versions
+from ctstudio.core.tools.wszst_extra import HINT, problems
 
 _TOOL_HINT = (
     "Install {product}, or set its path on the Tools page; `ctstudio doctor` shows what is missing."
 )
+_EXTRA_WRONG = "Nothing was built: the project's extra wszst arguments cannot be used. "
 _PRODUCT = {"wszst": "Wiimms SZS Tools", "wkmpt": "Wiimms SZS Tools"}
 
 
@@ -85,6 +87,8 @@ def plan_build(
         return where is not None and where.launcher == "direct"  # Wine: builds cannot use it
 
     parts = auto_parts(root, manifest, found)
+    if only is None and (wrong := problems(manifest.build.extra_wszst_args)):
+        raise BuildGraphError(_EXTRA_WRONG + "; ".join(wrong) + ".", hint=HINT)
     finish = (
         object_files_step(root),
         assemble_step(root, manifest, profile, library),

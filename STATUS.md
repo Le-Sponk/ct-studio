@@ -2353,6 +2353,14 @@ P6-T07 awaits the owner's decision)
   Xvfb, no Python 3.12 yet. [ENVIRONMENT.md](docs/dev/ENVIRONMENT.md) — commit b69cc17
 
 ## Plan changes
+- 2026-12-21 P7-T06 split into a (`[build] extra_wszst_args`: checked, passed to `wszst
+  create`, in the cache key), b (the ABMatt command file `overrides/course_model.abmatt` and
+  `extra_import_args`) and c (the `post_stage` and `post_build` hooks with their environment
+  variables). Agent decisions (owner may overrule): an argument must be a whole long option
+  name `wszst create` 2.42a knows, with any value after `=`; the options CT Studio sets
+  (where the file goes, compression, archive type, auto-add, `--test`, `--zero`, the wszst
+  cache options, information-only) are refused naming the setting to use; a problem stops the build before any step runs;
+  they stay edited in the project file (Settings → Advanced shows them and any problem).
 - 2026-12-21 P7-T05e split into e1 (the Materials window's filter and LOD bias from the built
   model) and e2 (the build-run decisions, after the owner answers); the Textures window's
   tiling stays from the export and the overrides, as the build decides mipmaps, until

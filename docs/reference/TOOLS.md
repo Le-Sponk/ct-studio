@@ -1153,6 +1153,18 @@ posteffect/posteffect.bfg
 - `--auto-add` is a **silent no-op** without an auto-add library: no warning even with
   `-v`. The app must check for a configured library itself.
 
+### Extra wszst create arguments (P7-T06a, measured 2026-12-21 on Windows 2.42a)
+Synthetic one-file stages; how `wszst create` treats options a project adds:
+- A unique start of a long name is taken as the option: `--des x` wrote to `x` like
+  `--dest x`; `--ov` acted as `--overwrite`. So only whole names are let through.
+- The last `--dest` wins (`--dest a --dest b` wrote only `b`); `--test` writes nothing
+  (`WOULD CREATE …`, exit 0); a word that is not an option is one more source folder (exit
+  78 `CAN'T OPEN FILE` when it is not one); an unknown option exits 110 (`unknown option --
+  frobnicate`), before or after `create`.
+- `--name=value` and `--name value` both work; `--quiet`/`-q` drops the `CREATE` line.
+- `--align-u8=256` on an uncompressed archive makes it bigger with the same files
+  (`test_build_assemble_real.py` uses that to prove the option arrives).
+
 ### wszst auto-add (human recording, Wiimms SZS Tools 2.42a)
 The library was built from the user's own extracted `Race/Course/` directory. That directory
 contained the SZS files plus an `Object/` subdirectory; `wszst autoadd <Race/Course dir>` accepted

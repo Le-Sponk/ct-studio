@@ -39,15 +39,15 @@ pytestmark = [
 ]
 
 
-@pytest.mark.parametrize("compression", ["best", "fast", "none"])
-def test_real_assemble_packs_every_staged_file(tmp_path: Path, compression: Compression) -> None:
-    root = tmp_path / "Pistë 日本"
+def assemble(root: Path, compression: Compression, extra: tuple[str, ...] = ()) -> tuple[str, Path]:
     stage = root / ".ctstudio" / "stage"
-    (stage / "posteffect").mkdir(parents=True)
+    (stage / "posteffect").mkdir(parents=True, exist_ok=True)
     for name in ("course.kcl", "course.kmp"):
         shutil.copyfile(FIXTURES / name, stage / name)
     (stage / "posteffect" / "posteffect.bfg").write_bytes(b"synthetic fog settings")
-    settings = dataclasses.replace(BuildSettings(), release_compression=compression)
+    settings = dataclasses.replace(
+        BuildSettings(), release_compression=compression, extra_wszst_args=extra
+    )
     manifest = Manifest(project=ProjectInfo(name="T", slot="castle_course"), build=settings)
     tools = {
         "wszst": ToolLocation(tp.WSZST, "2.42a", "dev", "direct"),
@@ -60,8 +60,14 @@ def test_real_assemble_packs_every_staged_file(tmp_path: Path, compression: Comp
         lambda _event: None,
         cancel=CancelToken(),
     )
-    assert summary.outcome == "succeeded", summary
-    szs = root / "build" / "castle_course.szs"
+    return summary.outcome, root / "build" / "castle_course.szs"
+
+
+@pytest.mark.parametrize("compression", ["best", "fast", "none"])
+def test_real_assemble_packs_every_staged_file(tmp_path: Path, compression: Compression) -> None:
+    root = tmp_path / "Pistë 日本"
+    outcome, szs = assemble(root, compression)
+    assert outcome == "succeeded"
     assert szs.read_bytes()[:4] == MAGIC[compression]
     assert (root / "build" / "castle_course_d.szs").read_bytes() == szs.read_bytes()
     assert list_files(szs, executable=tp.WSZST) == (
@@ -73,3 +79,15 @@ def test_real_assemble_packs_every_staged_file(tmp_path: Path, compression: Comp
         "castle_course.szs",
         "castle_course_d.szs",
     ]
+
+
+def test_real_extra_arguments_reach_wszst_create(tmp_path: Path) -> None:
+    """P7-T06a: an uncompressed archive's file alignment shows the option was used."""
+    outcome, plain = assemble(tmp_path / "plain", "none")
+    assert outcome == "succeeded"
+    extra = ("--rm-aiparam", "--align-u8=256")
+    outcome, aligned = assemble(tmp_path / "Pistë é", "none", extra)
+    assert outcome == "succeeded"
+    assert aligned.read_bytes()[:4] == MAGIC["none"]
+    assert list_files(aligned, executable=tp.WSZST) == list_files(plain, executable=tp.WSZST)
+    assert len(aligned.read_bytes()) > len(plain.read_bytes()), "--align-u8 did not reach wszst"

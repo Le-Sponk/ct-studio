@@ -17,6 +17,10 @@ from fake_runtime import Outcome, Refused, Unmodelled, recordings
 
 _MORE_HELP = "(pipe it to a pager like 'less') for more help.\n\n"
 
+# Options no fake behaviour depends on (no AIParam files; a fake archive's U8 alignment),
+# accepted by every fake command: a project's extra wszst arguments in tests (P7-T06a).
+NO_EFFECT = frozenset({"--rm-aiparam", "--align-u8"})
+
 
 @dataclass
 class Parsed:
