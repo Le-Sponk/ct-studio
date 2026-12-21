@@ -5,9 +5,9 @@
 
 **Current phase:** 6 — Blender bridge (P6 gate passed, tag `phase-06-done`; HC1 pending;
 P6-T07 awaits the owner's decision)
-**Next task:** P5-HC1 — Human checkpoint 1 (owner); agent: P7-T06
+**Next task:** P5-HC1 — Human checkpoint 1 (owner); agent: P7-T06b
 **Name:** CT Studio · package/CLI `ctstudio` · project data `.ctstudio/` (ADR-015)
-**Last green commit:** `6502a08` (Check, Windows + Ubuntu; Integration run 50694079424, Windows + Ubuntu)
+**Last green commit:** `41f45d9` (Check, Windows + Ubuntu; Integration run 50720107224, Windows + Ubuntu)
 
 ## In progress
 - P5-HC1 — Human checkpoint 1 (owner, on the Mint host): see "Needs human — BLOCKING".
@@ -19,10 +19,24 @@ P6-T07 awaits the owner's decision)
   `.brres` files into `files/objects/` (or set up auto-add), rebuild, and retry the cannon.
   Later (agent): `--pt-dir` so the archive keeps the original's `./` folder (cosmetic;
   `wszst diff` lists every file as different without it).
-- P7-T06 — Power-user hooks and advanced Wiimm options (agent; P7-T05e2 waits for the
-  owner's two build-run answers, Needs human).
+- P7-T06b — The ABMatt command file and extra import arguments (agent; P7-T05e2 waits for
+  the owner's two build-run answers, Needs human).
 
 ## Done (newest first)
+- 2026-12-21 P7-T06a Extra wszst arguments (`0413490`, CI fixes `e0e75fa`, `41f45d9`):
+  `[build] extra_wszst_args` go to `wszst create` before CT Studio's own options, checked
+  first (whole long names of the 2.42a options from Wiimm's recorded index, values after
+  `=`; where-the-file-goes, compression, archive type, auto-add, `--test`, `--zero`, the
+  wszst cache and information-only options refused naming the setting; control characters
+  refused); a problem stops the build before any step runs; in the assemble cache key
+  (absent when none); listed in the build log; Settings → Advanced shows the first problem;
+  PROJECT_FILE.md explains them (full paths for files). Measured: prefixes are accepted,
+  the last `--dest` wins, `--test` writes nothing. Review NEEDS_REVISION (missing `--esc`,
+  `--number`, `--zero`, cache options; file-path docs), fixed with the optional points.
+  Ubuntu failed twice on the 800x600 large-font Advanced picture (DejaVu Sans needs more
+  room: 611 px of 600), reproduced locally with DejaVu and fixed (536 px). 20 mutants
+  caught. Gate 7,333 / 11. CI run 50720107253: Check Windows 7,328/16 (job 156510121542),
+  Ubuntu 7,329/15 (job 156510121284); Integration run 50720107224 Windows + Ubuntu green.
 - 2026-12-21 P7-T05e1 The Materials window reads the built model (`6502a08`): read-only
   Filter ("Smooth, blended mipmaps", "Smooth; blocky up close") and LOD bias columns from the
   course model CT Studio last built ("Varies" with each picture in the tooltip; "After a

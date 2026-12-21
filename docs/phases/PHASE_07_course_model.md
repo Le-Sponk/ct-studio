@@ -500,7 +500,7 @@ passing them to the external tool (P4-GATE deferral: the manifest accepts but cu
 them). Documented in user docs with examples.
 **Acceptance:** tests for hook invocation, failure reporting, env vars and custom Wiimm options.
 
-#### [ ] P7-T06a — Extra wszst arguments
+#### [x] P7-T06a — Extra wszst arguments (commit 41f45d9)
 `[build] extra_wszst_args` go to `wszst create`, checked first (`core/tools/wszst_extra.py`:
 whole long names of the 2.42a options, values after `=`, the options CT Studio sets refused
 naming the setting); a problem stops the build before any step runs; they are in the
