@@ -45,7 +45,7 @@ _REASONS = {
         "it prints information instead of making the track file",
     ),
 }
-_WHOLE = "write the option's whole name from `wszst help create`"
+_WHOLE = "write its whole name, as `wszst help create` shows it"
 HINT = (
     "Change [build] extra_wszst_args in ctstudio.toml (docs/user/PROJECT_FILE.md says what "
     "is allowed), then build again."
@@ -64,7 +64,7 @@ def _problem(argument: str) -> str | None:
     name, equals, value = argument[2:].partition("=")
     kind = _KIND.get(name)
     if kind is None:
-        return f"{shown}: CT Studio does not know --{name}: {_WHOLE}"
+        return f"{shown}: not a wszst create option CT Studio knows ({_WHOLE})"
     if (reason := _REASONS.get(name)) is not None:
         return f"{shown}: {reason}"
     return _value(shown, name, kind, (equals, value))

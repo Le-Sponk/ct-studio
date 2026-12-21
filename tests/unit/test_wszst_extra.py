@@ -64,9 +64,9 @@ def test_usable_arguments_pass() -> None:
 @pytest.mark.parametrize(
     ("argument", "says"),
     [
-        ("--des", "CT Studio does not know --des: write the option's whole name from"),
-        ("--frobnicate", "does not know --frobnicate"),
-        ("--xerr", "does not know --xerr: write the option's whole name"),
+        ("--des", "not a wszst create option CT Studio knows (write its whole name, as `wszst"),
+        ("--frobnicate", "not a wszst create option CT Studio knows"),
+        ("--xerr", "not a wszst create option CT Studio knows (write its whole name"),
         ("--esc=Z", "CT Studio chooses where"),
         ("--number", "CT Studio chooses where"),
         ("--zero", "CT Studio needs wszst's real exit status"),
@@ -142,8 +142,8 @@ def test_a_problem_stops_the_build_before_anything_runs(tmp_path: Path) -> None:
     assert raised.args[0] == (
         "Nothing was built: the project's extra wszst arguments cannot be used. "
         '"--dest=x.szs": CT Studio chooses where the track file is written and replaces it '
-        'itself; "--des": CT Studio does not know --des: write the option\'s whole name from '
-        "`wszst help create`."
+        'itself; "--des": not a wszst create option CT Studio knows (write its whole name, '
+        "as `wszst help create` shows it)."
     )
     assert raised.hint == HINT
     one = outcome(lambda: plan_build(project, bad, "test", only="kcl"))

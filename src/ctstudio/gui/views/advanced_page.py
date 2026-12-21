@@ -73,7 +73,8 @@ RESERVED_NOTE = (
     "Saved in the project file as [build] extra_wszst_args. CT Studio checks them, then passes "
     "them to Wiimm's SZS Tools each time it makes the track file."
 )
-PROBLEMS = "Builds stop until these are changed in the project file: {}."
+PROBLEM = "Builds stop until this is changed: {}."
+MORE = " (A build lists {} more.)"
 
 
 class ComputerSection(MachineChoiceSection):
@@ -158,11 +159,16 @@ class AdvancedPage(QWidget):
 
     @staticmethod
     def _note(project: Project | None) -> str:
-        """The note, after any problem: one label, so the window refits as for any text."""
-        wrong = problems(project.manifest.build.extra_wszst_args) if project else ()
+        """The note, or in its place the first problem (a build lists them all): the page
+        is no taller than the This computer tab, for an 800x600 screen at large fonts."""
+        if project is None:
+            return RESERVED_NOTE
+        wrong = list(problems(project.manifest.build.extra_wszst_args))
         if not wrong:
             return RESERVED_NOTE
-        return f"{breakable(PROBLEMS.format('; '.join(wrong)))}\n\n{RESERVED_NOTE}"
+        first, rest = wrong[0], wrong[1:]
+        more = MORE.format(len(rest)) if rest else ""
+        return f"{breakable(PROBLEM.format(first))}{more}"  # in place of the note
 
     @property
     def busy(self) -> bool:

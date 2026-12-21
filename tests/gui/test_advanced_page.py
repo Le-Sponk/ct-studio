@@ -26,7 +26,13 @@ from ctstudio.core.project.settings import SHOW_TOOL_COMMANDS
 from ctstudio.core.tools.commands import command_text
 from ctstudio.core.tools.wszst_extra import problems
 from ctstudio.gui.main_window import MainWindow
-from ctstudio.gui.views.advanced_page import NO_PROJECT, NONE_SAVED, PROBLEMS, RESERVED_NOTE
+from ctstudio.gui.views.advanced_page import (
+    MORE,
+    NO_PROJECT,
+    NONE_SAVED,
+    PROBLEM,
+    RESERVED_NOTE,
+)
 
 pytestmark = [pytest.mark.gui, pytest.mark.timeout(60)]
 __all__ = ["doctor", "settings_file"]  # fixtures used by name
@@ -135,10 +141,10 @@ def test_the_open_projects_reserved_arguments_are_shown_as_saved(
         assert reserved_text(window) == command_text(ARGUMENTS)
         title = page.findChild(QWidget, "reservedTitle")
         assert title is not None and title.isVisible()
-        wrong = "; ".join(problems(ARGUMENTS))
-        assert wrong.count('"') == 7 and page.reserved_note.isVisible()  # all three, quoted
+        first, *rest = problems(ARGUMENTS)
+        assert len(rest) == 2 and page.reserved_note.isVisible()
         note = page.reserved_note.text().replace("\u200b", "")
-        assert note == f"{PROBLEMS.format(wrong)}\n\n{RESERVED_NOTE}"
+        assert note == f"{PROBLEM.format(first)}{MORE.format(2)}"
 
 
 def test_usable_arguments_show_no_problem(
