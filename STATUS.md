@@ -5,9 +5,9 @@
 
 **Current phase:** 6 — Blender bridge (P6 gate passed, tag `phase-06-done`; HC1 pending;
 P6-T07 awaits the owner's decision)
-**Next task:** P5-HC1 — Human checkpoint 1 (owner); agent: P7-T06b2
+**Next task:** P5-HC1 — Human checkpoint 1 (owner); agent: P7-T06c
 **Name:** CT Studio · package/CLI `ctstudio` · project data `.ctstudio/` (ADR-015)
-**Last green commit:** `4f86b61` (Check, Windows + Ubuntu; Integration run 50730653673, Windows + Ubuntu)
+**Last green commit:** `8df646e` (Check, Windows + Ubuntu; Integration run 50744641380, Windows + Ubuntu)
 
 ## In progress
 - P5-HC1 — Human checkpoint 1 (owner, on the Mint host): see "Needs human — BLOCKING".
@@ -19,10 +19,23 @@ P6-T07 awaits the owner's decision)
   `.brres` files into `files/objects/` (or set up auto-add), rebuild, and retry the cannon.
   Later (agent): `--pt-dir` so the archive keeps the original's `./` folder (cosmetic;
   `wszst diff` lists every file as different without it).
-- P7-T06b2 — Extra import arguments (agent; P7-T05e2 waits for the owner's two build-run
-  answers, Needs human).
+- P7-T06c — Build hooks (agent; P7-T05e2 waits for the owner's two build-run answers,
+  Needs human).
 
 ## Done (newest first)
+- 2026-12-21 P7-T06b2 Extra import arguments (`8df646e`): `extra_import_args` go to the
+  import of the model tool the build uses (RiiStudio CLI after CT Studio's own options;
+  ABMatt convert words before `-o`), checked against that tool when the build is planned,
+  so a problem stops it before any step; with `backend = "default"` the message says why
+  that tool was chosen. Measured on rszst 5.11.5 / ABMatt 1.3.2 (TOOLS.md). Refused with
+  the reason: model name, mipmaps, captured edits, `--scale`/`--brawlbox-scale` (collision
+  keeps Blender's size), `--merge-mats`/`--moonview`, `patch`, `--ai-json`, `--help`, twice,
+  control characters; a wrong `--tint` is caught. ABMatt include/exclude take part names;
+  a failed convert with them says so. In the step's cache key (absent when none). Tool
+  exits show -1. Review 1 NEEDS_REVISION (scale, part names), fixed; review 2 APPROVE,
+  optional hint applied. 32 mutants caught. Gate 7,396 / 11. CI run 50744641282: Check
+  Windows 7,391/16 (job 156587535863), Ubuntu 7,392/15 (job 156587535338); Integration run
+  50744641380 Windows + Ubuntu green.
 - 2026-12-21 P7-T06b1 The ABMatt command file (`4f86b61`): the file `post_import_commands`
   names, else `overrides/course_model.abmatt` when present, runs with ABMatt after CT
   Studio's material settings on both backends (its lines win); measured on ABMatt 1.3.2:

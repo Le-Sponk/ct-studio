@@ -521,7 +521,7 @@ file is an input of the step (its text in the cache key). Documented in PROJECT_
 backends without ABMatt, the pipeline order, the file chosen and refused; the real ABMatt
 runs, fails and leaves unchanged models as measured.
 
-#### [ ] P7-T06b2 — Extra import arguments
+#### [x] P7-T06b2 — Extra import arguments (commit 8df646e)
 `extra_import_args` passed to the import (checked first, like P7-T06a).
 **Acceptance:** tests for the arguments reaching each backend's import and their checks.
 
