@@ -5,9 +5,9 @@
 
 **Current phase:** 6 — Blender bridge (P6 gate passed, tag `phase-06-done`; HC1 pending;
 P6-T07 awaits the owner's decision)
-**Next task:** P5-HC1 — Human checkpoint 1 (owner); agent: P7-T06c
+**Next task:** P5-HC1 — Human checkpoint 1 (owner); agent: P7-T06c2
 **Name:** CT Studio · package/CLI `ctstudio` · project data `.ctstudio/` (ADR-015)
-**Last green commit:** `8df646e` (Check, Windows + Ubuntu; Integration run 50744641380, Windows + Ubuntu)
+**Last green commit:** `1664f18` (Check, Windows + Ubuntu; Integration run 51063679199 on `a10db49`, Windows + Ubuntu)
 
 ## In progress
 - P5-HC1 — Human checkpoint 1 (owner, on the Mint host): see "Needs human — BLOCKING".
@@ -19,10 +19,25 @@ P6-T07 awaits the owner's decision)
   `.brres` files into `files/objects/` (or set up auto-add), rebuild, and retry the cannon.
   Later (agent): `--pt-dir` so the archive keeps the original's `./` folder (cosmetic;
   `wszst diff` lists every file as different without it).
-- P7-T06c — Build hooks (agent; P7-T05e2 waits for the owner's two build-run answers,
-  Needs human).
+- P7-T06c2 — Allowing hooks on the Build page (agent; P7-T05e2 waits for the owner's two
+  build-run answers, Needs human).
 
 ## Done (newest first)
+- 2026-12-22 P7-T06c1 Build hooks (`a10db49`, Linux test fix `1664f18`): `[hooks]
+  post_stage` runs once every part is staged, before packing; `post_build` once the track is
+  made and checked; full builds only, every build, in the project folder with TS_PROJECT,
+  TS_STAGE, TS_PROFILE (and TS_OUTPUT). Owner 2026-12-21: they run only once allowed (kind,
+  path and contents, kept in the user's `hook_trust.json`), asked again when a script
+  changes; a failing script stops the build with its output. `ctstudio build --allow-hooks`
+  allows them; the Build page's question is P7-T06c2. The script is read again just before
+  it starts; scripts in `.ctstudio`/`build` and `.bat` paths cmd would split are refused;
+  Python, sh and PowerShell come only from PATH folders outside the project; files a hook
+  changes are made again next build without a backup. Reviews 1-3 NEEDS_REVISION (a script
+  swapped after the check, cmd path splitting, backups, a project `py.bat`, `@` in paths),
+  all fixed; review 4 APPROVE. 44 mutants caught. Gate 7,454 / 12; integration 217 / 25
+  locally. CI: `a10db49` Integration run 51063679199 Windows + Ubuntu green, Check Ubuntu
+  failed two PATH-search tests (fake files not executable on Linux; test-only), fixed in
+  `1664f18`: Check Ubuntu 7,444/22 (job 157673967130), Windows 7,449/17 (job 157673967769).
 - 2026-12-21 P7-T06b2 Extra import arguments (`8df646e`): `extra_import_args` go to the
   import of the model tool the build uses (RiiStudio CLI after CT Studio's own options;
   ABMatt convert words before `-o`), checked against that tool when the build is planned,

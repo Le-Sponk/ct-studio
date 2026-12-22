@@ -525,7 +525,7 @@ runs, fails and leaves unchanged models as measured.
 `extra_import_args` passed to the import (checked first, like P7-T06a).
 **Acceptance:** tests for the arguments reaching each backend's import and their checks.
 
-#### [ ] P7-T06c1 — Build hooks
+#### [x] P7-T06c1 — Build hooks (commit a10db49)
 `[hooks] post_stage` (before packing) and `post_build` (after the check) scripts run in full
 builds with `TS_PROJECT`, `TS_STAGE`, `TS_PROFILE` (and `TS_OUTPUT` after), only once the
 user allowed them (kind, path and contents; asked again when they change, owner 2026-12-21),
