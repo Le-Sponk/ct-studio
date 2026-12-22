@@ -11,6 +11,7 @@ this from its build worker thread. Every worker thread has ended when this retur
 
 from __future__ import annotations
 
+import contextlib
 import logging
 import os
 import queue
@@ -236,6 +237,8 @@ class _Build:
         with reporting(lambda argv: self._queue.put(CommandRun(node.id, argv, command_text(argv)))):
             result = node.run(self._context(node))
         self.cache.store(node, lookup, result.issues)
+        if result.rewrote:
+            self.cache.adopt(result.rewrote)
         finished = NodeFinished(node.id, time.monotonic() - started, result.issues)
         return _Done(node.id, "ran", finished, result.issues)
 
@@ -264,6 +267,9 @@ class _Build:
             _LOG.error("build step %s failed unexpectedly", node.id, exc_info=exc)
             error = BuildError(node.id, "an unexpected error happened")
         issues = exc.issues if isinstance(exc, StepFailed) else ()
+        if isinstance(exc, StepFailed) and exc.rewrote:
+            with contextlib.suppress(OSError):  # not knowing only means a backup next time
+                self.cache.adopt(exc.rewrote)
         event = NodeFailed(
             node.id, error.user_message, error.hint, cancelled, issues, error.details
         )

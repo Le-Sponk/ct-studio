@@ -2398,6 +2398,12 @@ P6-T07 awaits the owner's decision)
   settings, so its lines win; without ABMatt the build stops instead of leaving it out; a
   named file that is missing or not UTF-8 stops the step; the file's text is in the step's
   cache key.
+- 2026-12-21 P7-T06c split into c1 (hooks run, allowed once, CLI) and c2 (the Build page's
+  question). Owner 2026-12-21: hooks run only once allowed per project (asked again when a
+  script changes); a failing hook stops the build. Agent decisions for c1 (owner may
+  overrule): full builds only; they run every build; `TS_OUTPUT` added for post_build;
+  the command goes by the file ending; a ten-minute limit; the trust lives in the user's
+  config folder, never in the project.
 - 2026-12-21 P7-T06b2 agent decisions (owner may overrule): `extra_import_args` go to the
   import of the tool the build uses and are checked against it before anything is built
   (whole long names and `=` values for RiiStudio CLI; ABMatt's convert words); refused:

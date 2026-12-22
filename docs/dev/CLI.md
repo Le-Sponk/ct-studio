@@ -98,7 +98,7 @@ Folder: C:/Tracks/Sponk
 - When the project cannot be read, nothing is printed to stdout and the reason goes to
   stderr (exit 1).
 
-## `ctstudio build [FOLDER] [--release] [--force] [--only PART] [--json-events]`
+## `ctstudio build [FOLDER] [--release] [--force] [--only PART] [--json-events] [--allow-hooks]`
 
 Builds the project in FOLDER (default: this folder) into `build/<slot>.szs`, and
 `build/<slot>_d.szs` when the project makes the `_d` copy. Parts you supply are copied in,
@@ -117,6 +117,9 @@ what the check found. Steps whose inputs did not change since the last build are
 - `--only PART`: just that part's steps, without packing the track; the other parts need not
   be buildable yet. PART is one of
   `course_model`, `kcl`, `minimap`, `skybox`, `kmp`, `posteffect`.
+- `--allow-hooks`: allow the project's `[hooks]` scripts as they are now, remembered in the
+  user's `hook_trust.json` (P7-T06c1); a changed script must be allowed again. Without it, a
+  project with scripts not yet allowed stops before building (exit 1) naming them.
 - `--json-events`: instead of the text below, one JSON object per line as the build runs
   (schema below). Errors that stop the build before it starts still go to stderr only.
   If the reader closes the output pipe, the build stops with exit 1, not a traceback.

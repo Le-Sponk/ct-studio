@@ -22,6 +22,7 @@ from __future__ import annotations
 import os
 import shutil
 import tempfile
+from collections.abc import Sequence
 from pathlib import Path
 
 from ctstudio.core.build.node import BuildContext, Node, NodeResult, Profile, StepFailed
@@ -36,9 +37,14 @@ BUILD_DIR = "build"
 
 
 def assemble_step(
-    root: Path, manifest: Manifest, profile: Profile, library: Path | None = None
+    root: Path,
+    manifest: Manifest,
+    profile: Profile,
+    library: Path | None = None,
+    after: Sequence[Path] = (),
 ) -> Node:
-    """``library``: the computer's auto-add folder (user settings), used only with auto-add on."""
+    """``library``: the computer's auto-add folder (user settings), used only with auto-add on.
+    ``after``: files to wait for besides the staged ones (the post_stage hook's, P7-T06c1)."""
     stage = root / GENERATED_DIR
     library = library if manifest.build.auto_add else None
     slot = manifest.project.slot
@@ -75,7 +81,7 @@ def assemble_step(
     }
     if settings.extra_wszst_args:  # absent when none, so older caches still match
         params["extra_wszst_args"] = list(settings.extra_wszst_args)
-    inputs = (stage,) if library is None else (stage, library)
+    inputs = (stage, *after) if library is None else (stage, library, *after)
     tools = ("wszst", "wkmpt")
     made = (*outputs, root / HANDOFF)
     return Node("assemble", inputs, made, params, tools, frozenset(), 2, run)

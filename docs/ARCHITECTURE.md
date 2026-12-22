@@ -273,7 +273,9 @@ Differences from the sketch:
 - Keys this version does not know stay in each table's `extra`, are written back, and are
   logged once each.
 - Comments are lost on save (tomli-w); `docs/user/PROJECT_FILE.md` says so.
-- `[hooks]` are stored and kept; Phase 7 runs them. `extra_import_args` go to the
+- `[hooks]` scripts run in full builds once the user allowed them (`hook:post_stage` before
+  `assemble`, `hook:post_build` after `validate`; P7-T06c1, trust in the user's
+  `hook_trust.json`). `extra_import_args` go to the
   course model's import, checked for the build's tool first (P7-T06b2). The ABMatt
   command file (`post_import_commands`, else `overrides/course_model.abmatt`) runs after the
   material settings (P7-T06b1).

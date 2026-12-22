@@ -32,6 +32,8 @@ from ctstudio.core.build.events import (
     NodeFinished,
     NodeSkipped,
 )
+from ctstudio.core.build.hook_trust import HookTrust
+from ctstudio.core.build.hooks import hook_scripts
 from ctstudio.core.build.project_build import (
     BuildPlan,
     build_project,
@@ -40,6 +42,7 @@ from ctstudio.core.build.project_build import (
 )
 from ctstudio.core.components.registry import COMPONENT_BY_ID, COMPONENTS
 from ctstudio.core.project import settings
+from ctstudio.core.project.manifest import Manifest
 from ctstudio.core.project.project import Project
 from ctstudio.core.project.settings import BUILD_IGNORED, SettingsError, UserSettings
 from ctstudio.core.project.slots import find
@@ -73,6 +76,12 @@ def add_parser(subparsers: argparse._SubParsersAction[argparse.ArgumentParser]) 
     parser.add_argument(
         "--json-events", action="store_true", help="print each build event as a JSON line"
     )
+    parser.add_argument(
+        "--allow-hooks",
+        action="store_true",
+        help="allow this project's [hooks] scripts as they are now (read them first: they can "
+        "do anything on this computer)",
+    )
 
 
 def run(args: argparse.Namespace) -> int:
@@ -82,6 +91,7 @@ def run(args: argparse.Namespace) -> int:
     try:
         with Project.open(root) as project:
             check_buildable(project)
+            trust = _allowed(root, project.manifest) if args.allow_hooks else None
             plan = plan_build(
                 root,
                 project.manifest,
@@ -89,6 +99,7 @@ def run(args: argparse.Namespace) -> int:
                 only=args.only,
                 configured=user.configured(),
                 library=user.auto_add_library(),
+                trust=trust,
             )
             show = _json_printer(root) if args.json_events else _TextPrinter(root, plan)
             shown = _until_closed(show, cancel)
@@ -104,6 +115,17 @@ def run(args: argparse.Namespace) -> int:
         print("The output was closed, so the build was stopped.", file=sys.stderr)
         return FAILED
     return _EXIT[summary.outcome]
+
+
+def _allowed(root: Path, manifest: Manifest) -> HookTrust:
+    """``--allow-hooks``: remember the project's hook scripts as allowed (P7-T06c1)."""
+    trust = HookTrust.load()
+    scripts = hook_scripts(root, manifest)
+    if scripts:
+        trust.allow(root, {script.kind: script.fingerprint for script in scripts})
+        names = ", ".join(f"{script.kind}: {script.shown}" for script in scripts)
+        print(f"Allowed this project's hook scripts as they are now ({names}).", file=sys.stderr)
+    return trust
 
 
 class _OutputClosed(Exception):

@@ -15,6 +15,7 @@ plan only, and ``jobs`` (the user's machine setting, P5-T08c) caps the steps run
 from __future__ import annotations
 
 import difflib
+import uuid
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
@@ -26,11 +27,14 @@ from ctstudio.core.build.cache import BuildCache
 from ctstudio.core.build.course_model_step import auto_parts
 from ctstudio.core.build.events import BuildEvent, BuildSummary
 from ctstudio.core.build.graph import BuildGraph, MakePart, from_manifest
+from ctstudio.core.build.hook_trust import HookTrust
+from ctstudio.core.build.hooks import HookScript, check_allowed, hook_scripts, hook_step
 from ctstudio.core.build.node import Node, Profile
 from ctstudio.core.build.object_files import object_files_step
 from ctstudio.core.build.runner import BuildRequest, run_build
 from ctstudio.core.build.validate import validate_step
 from ctstudio.core.components.registry import COMPONENT_BY_ID, COMPONENTS, ComponentSpec
+from ctstudio.core.components.state import GENERATED_DIR
 from ctstudio.core.errors import BuildGraphError, ProjectError, ToolNotFound
 from ctstudio.core.project.manifest import Manifest
 from ctstudio.core.project.project import Project
@@ -71,6 +75,7 @@ def plan_build(
     only: str | None = None,
     configured: Mapping[str, Path] | None = None,
     library: Path | None = None,
+    trust: HookTrust | None = None,
 ) -> BuildPlan:
     """The steps and tools of one build; BuildGraphError / ToolNotFound when it cannot run.
 
@@ -89,10 +94,8 @@ def plan_build(
     parts = auto_parts(root, manifest, found)
     if only is None and (wrong := problems(manifest.build.extra_wszst_args)):
         raise BuildGraphError(_EXTRA_WRONG + "; ".join(wrong) + ".", hint=HINT)
-    finish = (
-        object_files_step(root),
-        assemble_step(root, manifest, profile, library),
-        validate_step(root, manifest, profile),
+    finish = _finish(
+        root, manifest, profile, library, () if only else _hooks(root, manifest, trust)
     )
     if only is None:
         graph = from_manifest(root, manifest, parts, finish)
@@ -105,6 +108,37 @@ def plan_build(
     needed = list(dict.fromkeys(tool for node in graph.nodes for tool in node.tools))
     tools = _tools(needed, lookup)
     return BuildPlan(graph, BuildRequest(manifest, profile, tools, _versions(tools)))
+
+
+def _hooks(root: Path, manifest: Manifest, trust: HookTrust | None) -> tuple[HookScript, ...]:
+    """The project's hook scripts, when the user allowed them all (P7-T06c1)."""
+    scripts = hook_scripts(root, manifest)
+    if scripts:
+        check_allowed(root, scripts, trust if trust is not None else HookTrust.load())
+    return scripts
+
+
+def _finish(
+    root: Path,
+    manifest: Manifest,
+    profile: Profile,
+    library: Path | None,
+    scripts: tuple[HookScript, ...],
+) -> tuple[Node, ...]:
+    """Object files, the post_stage hook, packing, the check and the post_build hook."""
+    kinds = {script.kind: script for script in scripts}
+    run_id = uuid.uuid4().hex
+    pre: tuple[Node, ...] = ()
+    if (first := kinds.get("post_stage")) is not None:
+        pre = (hook_step(root, first, profile, (root / GENERATED_DIR,), run_id),)
+    waits: tuple[Path, ...] = pre[0].outputs if pre else ()
+    assemble = assemble_step(root, manifest, profile, library, waits)
+    validate = validate_step(root, manifest, profile)
+    post: tuple[Node, ...] = ()
+    if (last := kinds.get("post_build")) is not None:
+        made = (*assemble.outputs, *validate.outputs)
+        post = (hook_step(root, last, profile, made, run_id, assemble.outputs[0]),)
+    return (object_files_step(root), *pre, assemble, validate, *post)
 
 
 def build_project(

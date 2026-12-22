@@ -52,12 +52,20 @@ class StepFailed(CTStudioError):
     """A step stopped on a problem the user can fix, described by one ``Issue``.
 
     ``also``: everything else the step found, reported with it (validate's findings).
+    ``rewrote``: files of steps (its own included) it changed before stopping, as
+    ``NodeResult.rewrote`` (a failing hook script, P7-T06c1).
     """
 
     def __init__(
-        self, issue: Issue, *, also: tuple[Issue, ...] = (), details: str | None = None
+        self,
+        issue: Issue,
+        *,
+        also: tuple[Issue, ...] = (),
+        details: str | None = None,
+        rewrote: tuple[Path, ...] = (),
     ) -> None:
         self.issue = issue
+        self.rewrote = rewrote
         self.issues = (*also, issue) if also else (issue,)
         super().__init__(issue.message, hint=issue.hint, details=details)
 
@@ -65,6 +73,9 @@ class StepFailed(CTStudioError):
 @dataclass(frozen=True)
 class NodeResult:
     issues: tuple[Issue, ...] = ()
+    # files of earlier steps this step changed on purpose (a hook script, P7-T06c1): those
+    # steps run again next time, but the change is not taken for the user's own edit
+    rewrote: tuple[Path, ...] = ()
 
 
 @dataclass(frozen=True)

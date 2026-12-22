@@ -67,7 +67,38 @@ computer, the same for every project (Settings → Build → This computer).
 | `[components.kmp]` `editor` | Which KMP editor CT Studio opens. | `lorenzi`, `kmp_cloud` |
 | `[components.posteffect]` `template_track` | The original track whose lighting and effects to copy. | an original track or arena file name |
 | `[components.skybox]` `template_track` | The original track whose sky to copy, in `template` mode. | an original track or arena file name |
-| `[hooks]` `post_stage`, `post_build` | Reserved; scripts are not run yet (P7-T06). | a path, or empty for none |
+| `[hooks]` `post_stage`, `post_build` | Your own scripts, run during full builds once you allow them (see [Hook scripts](#hook-scripts)). | a path, relative to the project folder when inside it, or empty for none |
+
+## Hook scripts
+
+`[hooks] post_stage` names a script that runs once every part is staged, before the track
+file is packed, so it can change the staged files. `post_build` names one that runs once the
+track file is made and checked, for example to copy it somewhere. They run on every full
+build (not when you build one part).
+
+- A script can do anything on your computer, so CT Studio runs a project's scripts only
+  after you allow them, and asks again when a script changes. On the command line, read the
+  scripts and build with `ctstudio build --allow-hooks`. Until then the build stops and says
+  which scripts are waiting.
+- Each runs in the project folder with `TS_PROJECT` (the project folder), `TS_STAGE` (the
+  staged files), `TS_PROFILE` (`test` or `release`) and, for `post_build`, `TS_OUTPUT` (the
+  track file).
+- How it starts goes by its ending: `.py` with Python (`py -3` or `python` on Windows,
+  `python3` on Linux), `.bat` or `.cmd` with cmd (Windows), `.ps1` with PowerShell, `.sh`
+  with sh; anything else is started itself.
+- If a script exits with anything but 0, the build stops and shows its last output lines;
+  they are also kept in `.ctstudio/hooks/post_stage.log` or `post_build.log`. A script has
+  ten minutes.
+- A `post_stage` script may change the staged files: each build makes those parts again
+  from your files first, so the script always starts from the same place.
+- CT Studio checks the named script itself, again just before it starts, not what it starts
+  or reads. A script inside `.ctstudio` or `build` is refused (the build writes there), and
+  on Windows a `.bat` or `.cmd` whose path cmd would split or change (keep its folders
+  to letters, digits, spaces, dots, dashes and underscores). Files a `.py` script imports
+  from beside it are not checked either.
+- Python, sh and PowerShell are taken from the PATH, never from the project folder.
+- A `post_build` script that changes the track file makes CT Studio pack it again on the
+  next build; CT Studio's check covers the track as it was before the script ran.
 
 ## Extra import arguments
 

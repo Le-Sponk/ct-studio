@@ -130,6 +130,17 @@ class BuildCache:
             self._entries[node.id] = _Entry(lookup.key, lookup.inputs, made, issues)
             self._changed = True
 
+    def adopt(self, rewritten: Iterable[Path]) -> None:
+        """Files another step rewrote on purpose: each step that wrote one runs next time,
+        and the new contents count as its own (no backup, P7-T06c1)."""
+        records = self._records(self._keyed(rewritten), {})
+        with self._lock:
+            for node_id, entry in list(self._entries.items()):
+                if mine := {k: r for k, r in records.items() if k in entry.outputs}:
+                    outputs = {**entry.outputs, **mine}
+                    self._entries[node_id] = _Entry("", entry.inputs, outputs, entry.issues)
+                    self._changed = True
+
     def invalidate(self, node_id: str) -> None:
         """The step runs next time; what it wrote stays known, so hand edits are still seen."""
         with self._lock:

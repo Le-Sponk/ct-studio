@@ -525,9 +525,18 @@ runs, fails and leaves unchanged models as measured.
 `extra_import_args` passed to the import (checked first, like P7-T06a).
 **Acceptance:** tests for the arguments reaching each backend's import and their checks.
 
-#### [ ] P7-T06c — Build hooks
-`[hooks] post_stage` and `post_build` scripts run with `TS_PROJECT`, `TS_STAGE`,
-`TS_PROFILE`. **Acceptance:** tests for running them, a failing hook, the variables.
+#### [ ] P7-T06c1 — Build hooks
+`[hooks] post_stage` (before packing) and `post_build` (after the check) scripts run in full
+builds with `TS_PROJECT`, `TS_STAGE`, `TS_PROFILE` (and `TS_OUTPUT` after), only once the
+user allowed them (kind, path and contents; asked again when they change, owner 2026-12-21),
+stored in the user's `hook_trust.json`; `ctstudio build --allow-hooks` allows them; a failing
+hook stops the build with its output. **Acceptance:** tests for running them, a failing hook,
+the variables, the trust check, the command per extension.
+
+#### [ ] P7-T06c2 — Allowing hooks on the Build page
+When a build stops because the project's scripts are not allowed, the Build page shows the
+scripts (name, where, contents) and asks once; Allow remembers them and builds.
+**Acceptance:** GUI tests for the question, Allow, Don't build, a changed script.
 
 ### [ ] P7-T07 — External edit reconciliation (capture & reapply)
 From P7-T04d3: the Materials window offers "Open in BrawlCrate/RiiStudio" for the built

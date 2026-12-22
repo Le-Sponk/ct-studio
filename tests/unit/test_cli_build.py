@@ -141,6 +141,7 @@ def test_a_test_build_of_this_folder_with_the_default_options(
         "only": None,
         "configured": {},
         "library": None,
+        "trust": None,
     }
     [ran] = builds.ran
     assert ran["force"] is False and ran["thread"] == "ctstudio-build"
