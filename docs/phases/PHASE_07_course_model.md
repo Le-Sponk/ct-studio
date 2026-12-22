@@ -537,6 +537,12 @@ the variables, the trust check, the command per extension.
 When a build stops because the project's scripts are not allowed, the Build page shows the
 scripts (name, where, contents) and asks once; Allow remembers them and builds.
 **Acceptance:** GUI tests for the question, Allow, Don't build, a changed script.
+What is shown is what gets allowed: the text is read again and must still match what the
+build read (otherwise the build starts again and asks about the new text). "Don't build" is
+the default button; Enter means Don't build even with Allow focused (Space presses the
+focused button; review 1, kept on purpose). The build starts again once the page is ready;
+a script that keeps changing while it is read stops the build after one retry. A long
+script says it is cut; characters that hide or reorder text are written out.
 
 ### [ ] P7-T07 — External edit reconciliation (capture & reapply)
 From P7-T04d3: the Materials window offers "Open in BrawlCrate/RiiStudio" for the built

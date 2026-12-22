@@ -77,9 +77,13 @@ track file is made and checked, for example to copy it somewhere. They run on ev
 build (not when you build one part).
 
 - A script can do anything on your computer, so CT Studio runs a project's scripts only
-  after you allow them, and asks again when a script changes. On the command line, read the
-  scripts and build with `ctstudio build --allow-hooks`. Until then the build stops and says
-  which scripts are waiting.
+  after you allow them, and asks again when a script changes. On the Build page, CT Studio
+  shows each script (what it is for, where it is, its text) and asks once: **Allow and
+  build** remembers them and builds; **Don't build** (the default, also for Enter and
+  Escape) builds nothing. A script longer than 20,000 characters shows only its start and
+  says so: open the file and read it all before you allow it. On the
+  command line, read the scripts and build with `ctstudio build --allow-hooks`; until then
+  the build stops and says which scripts are waiting.
 - Each runs in the project folder with `TS_PROJECT` (the project folder), `TS_STAGE` (the
   staged files), `TS_PROFILE` (`test` or `release`) and, for `post_build`, `TS_OUTPUT` (the
   track file).

@@ -3527,6 +3527,12 @@ RiiStudio" warns before launching on a non-ASCII path (PHASE_02 P2-T05/P2-T08). 
   only notes left-out material settings although a command file stops the build. Fix: record
   the file as absent in the part record and, when there is a command file, list ABMatt and
   wimgt as needed in `components/status._tools`.
+- **TD-026 · P13-T06 · file names in the issues panel and report are not made visible
+  (P7-T06c2 review 3 O1).** Hook messages write out hidden characters in script names
+  (`hooks.visible_name`), but an error's `file`, shown through `report.shown_file` in the
+  issues panel and the validation report, is printed raw, so a name holding U+202E could
+  read as another there. Not seen reaching those views from a hook. Fix: apply the same
+  writing-out in `shown_file`, with a unit test.
 - **TD-022 · P5-T10i (core) and P13-T06 (widest-font sweep) · Settings window width with
   very wide fonts, Tools table (P5-T08a review).** Core resolved by P5-T10i: the Tools
   buttons sit in two rows (the page's minimum width in Verdana at the enlarged font fell

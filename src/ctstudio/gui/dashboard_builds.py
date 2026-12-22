@@ -2,12 +2,13 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, cast
 
 from PySide6.QtCore import QObject, Signal
+from PySide6.QtWidgets import QWidget
 
 from ctstudio.core.build.blender_export import STEP_ID as EXPORT_STEP
 from ctstudio.core.build.events import (
@@ -21,15 +22,35 @@ from ctstudio.core.build.events import (
     NodeSkipped,
     NodeStarted,
 )
+from ctstudio.core.build.hook_trust import HookTrust
+from ctstudio.core.build.hooks import HookScript, HooksNotAllowed, ShownText, shown_text
 from ctstudio.core.errors import CTStudioError
 from ctstudio.core.project.manifest import Manifest
 from ctstudio.core.project.project import Project
+from ctstudio.gui.hook_question import ask_hooks
 from ctstudio.gui.views.build_controls import BuildControls
 from ctstudio.gui.views.build_log import BuildLogPanel
 from ctstudio.gui.views.dashboard_follow import DashboardFollower
 
 if TYPE_CHECKING:
     from ctstudio.gui.views.dashboard import Dashboard
+
+
+type AskHooks = Callable[[QWidget | None, Sequence[tuple[HookScript, ShownText]]], bool]
+
+
+class _Stopped(CTStudioError):
+    """The user chose not to build: shown without "failed"."""
+
+
+_REFUSED = _Stopped(
+    "Nothing was built: you chose not to run this project's scripts.",
+    hint="Build again to be asked again, or empty the [hooks] paths in ctstudio.toml.",
+)
+_CHANGING = CTStudioError(
+    "A script of this project kept changing while CT Studio read it, so nothing was built.",
+    hint="Wait until the scripts are saved, then build again.",
+)
 
 
 @dataclass(frozen=True)
@@ -54,6 +75,11 @@ class DashboardBuilds(QObject):
         self.follow = DashboardFollower(self)
         self.can_start: Callable[[], bool] = lambda: True
         self.closing = False  # the window is closing: ``ready`` says no (P6-T05b)
+        self.ask_hooks: AskHooks = ask_hooks  # the question about the project's scripts
+        self.trust_path: Path | None = None  # None: the user's hook_trust.json
+        self._release = False
+        self._again: bool | None = None  # a build to start again once ready (its release flag)
+        self._changing = False  # a script changed while being read: read again only once
         self._run: _Run | None = None
         self._steps: set[str] = set()
         self._terminal: set[str] = set()
@@ -69,6 +95,10 @@ class DashboardBuilds(QObject):
         controller.running_changed.connect(self.sync)
 
     def sync(self, _running: bool = False) -> None:
+        if self._again is not None and self.ready():  # the scripts were just allowed
+            release, self._again = self._again, None
+            self.start(release)
+            return
         self.controls.set_state(
             enabled=self._eligible(), running=self._matches() and self.page.services.build.running
         )
@@ -106,6 +136,7 @@ class DashboardBuilds(QObject):
         if not self._eligible() or project is None or not self.can_start():
             return
         self._run = _Run(project, project.root, project.manifest)
+        self._release = release
         self.log.clear()
         self.controls.clear()
         self._clear_cards()
@@ -137,12 +168,55 @@ class DashboardBuilds(QObject):
             self.controls.show_notice(text)
 
     def _failed(self, payload: object) -> None:
-        if self._matches() and isinstance(payload, BaseException):
+        if self._matches() and isinstance(payload, HooksNotAllowed):
+            payload = self._hooks(payload)
+        if payload is None:  # handled: _again says whether it starts again once ready
+            self._run = None
+            self.sync()
+            return
+        self._changing = False  # the run ended: the next request may read scripts again
+        if self._matches() and isinstance(payload, _Stopped):
+            self._end_unfinished("not run")
+            self.controls.show_stopped(str(payload))
+        elif self._matches() and isinstance(payload, BaseException):
             text = "failed" if isinstance(payload, Exception) else "cancelled"
             self._end_unfinished(text)
             self.controls.show_error(payload)
         self._run = None
         self.sync()
+
+    def _hooks(self, refused: HooksNotAllowed) -> BaseException | None:
+        """Ask about the project's scripts (P7-T06c2): None when handled without an error
+        (``_again`` set when the build starts again: allowed now, or a script changed while
+        it was being read, read again once)."""
+        run = self._run
+        if run is None:  # not after _matches(); kept for the type checker
+            return refused
+        texts = [(script, shown_text(script)) for script in refused.scripts]
+        shown = [(script, text) for script, text in texts if text is not None]
+        if len(shown) != len(texts):
+            return self._read_again()
+        if not self.ask_hooks(self.page, shown):
+            return _REFUSED
+        return self._remember(run, refused)
+
+    def _read_again(self) -> BaseException | None:
+        """A script changed after the plan read it: start again once, then give up."""
+        if self._changing:
+            return _CHANGING
+        self._changing, self._again = True, self._release
+        return None
+
+    def _remember(self, run: _Run, refused: HooksNotAllowed) -> BaseException | None:
+        """Save the allowed scripts; start again if the page is still on this run."""
+        allowed = {script.kind: script.fingerprint for script in refused.scripts}
+        try:
+            HookTrust.load(self.trust_path).allow(run.root, allowed)
+        except CTStudioError as error:
+            return error
+        if self._run is run and self._matches():  # still this page's run
+            self._again = self._release
+        return None
 
     def _end_unfinished(self, text: str) -> None:
         for step in self._steps - self._terminal:
@@ -194,13 +268,14 @@ class DashboardBuilds(QObject):
 
     def clear(self) -> None:
         """Rebinding forgets presentation, never cancels/releases a build owner."""
-        self._run = None
+        self._run, self._again, self._changing = None, None, False
         self.follow.stop()
         self.log.clear(collapse=True)
         self.controls.clear()
         self._clear_cards()
 
     def _finished(self, payload: object) -> None:
+        self._changing = False
         if self._matches() and isinstance(payload, BuildSummary):
             for steps, text in (
                 (payload.ran, "done"),

@@ -34,6 +34,7 @@ from __future__ import annotations
 
 import hashlib
 import os
+import unicodedata
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from functools import partial
@@ -50,6 +51,7 @@ from ctstudio.core.tools.staging import run_collecting, shown_exit
 from ctstudio.core.validation.issues import Issue
 
 KINDS = ("post_stage", "post_build")
+SHOWN_LIMIT = 20_000  # characters of a script the question shows
 _CMD_SPLITS = "&|<>^@"
 _CMD_UNQUOTED = "(),;="
 _STARTABLE = (".COM", ".EXE", ".BAT", ".CMD")
@@ -93,7 +95,7 @@ def hook_scripts(root: Path, manifest: Manifest) -> tuple[HookScript, ...]:
             continue
         path = (root / named).resolve()
         inside = path.is_relative_to(root.resolve())
-        shown = path.relative_to(root.resolve()).as_posix() if inside else str(path)
+        shown = visible_name(path.relative_to(root.resolve()).as_posix() if inside else str(path))
         if any(path.is_relative_to(root.resolve() / d) for d in (".ctstudio", BUILD_DIR)):
             raise BuildGraphError(
                 f"Nothing was built: the {kind} hook script {shown} is in a folder CT Studio "
@@ -114,6 +116,44 @@ def hook_scripts(root: Path, manifest: Manifest) -> tuple[HookScript, ...]:
 
 def _fingerprint(kind: str, path: Path, data: bytes) -> str:
     return hashlib.sha256(f"{kind}\0{path}\0".encode() + data).hexdigest()
+
+
+@dataclass(frozen=True)
+class ShownText:
+    text: str  # at most SHOWN_LIMIT characters, hidden characters made visible
+    truncated: bool  # the script is longer than what is shown
+
+
+def shown_text(script: HookScript, limit: int = SHOWN_LIMIT) -> ShownText | None:
+    """The script's text to show when asking (P7-T06c2); None when it is gone or is no
+    longer what ``hook_scripts`` read, so what is shown is what gets allowed."""
+    try:
+        data = script.path.read_bytes()
+    except OSError:
+        return None
+    if _fingerprint(script.kind, script.path, data) != script.fingerprint:
+        return None
+    text = data.decode("utf-8", errors="replace")
+    return ShownText(_visible(text[:limit]), len(text) > limit)
+
+
+def _visible(text: str) -> str:
+    """Characters that change how text looks without showing themselves (direction marks,
+    control characters) written out, so the text reads as what runs."""
+    return "".join(f"⟨U+{ord(c):04X}⟩" if _hidden(c) else c for c in text)
+
+
+def visible_name(name: str) -> str:
+    """A file name as said to the user: every control or format character written out,
+    line breaks too, so a name cannot pose as another (``x\u202eyp.exe`` reading as
+    ``xexe.py``) or break a message into made-up lines."""
+    return "".join(
+        f"⟨U+{ord(c):04X}⟩" if unicodedata.category(c) in ("Cc", "Cf") else c for c in name
+    )
+
+
+def _hidden(character: str) -> bool:
+    return character not in "\t\n\r" and unicodedata.category(character) in ("Cc", "Cf")
 
 
 def check_allowed(root: Path, scripts: Sequence[HookScript], trust: HookTrust) -> None:

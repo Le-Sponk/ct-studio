@@ -338,3 +338,16 @@ def test_on_path_sees_the_project_through_a_long_path_entry(
 )
 def test_long_path_prefixes_are_taken_off(given: str, plain: str) -> None:
     assert unprefixed(given) == plain
+
+
+def test_script_names_cannot_pose_as_others(root: Path) -> None:
+    from ctstudio.core.build.hooks import visible_name
+
+    assert visible_name("hooks/a\u202eyp.exe") == "hooks/a⟨U+202E⟩yp.exe"
+    assert visible_name("a\nb\tc\u200b") == "a⟨U+000A⟩b⟨U+0009⟩c⟨U+200B⟩"
+    assert visible_name("Pistë 日本/after.py") == "Pistë 日本/after.py"
+    named = root / "hooks" / "a\u202eyp.py"
+    named.parent.mkdir(exist_ok=True)
+    named.write_text("print(1)\n", encoding="utf-8")
+    [script] = hook_scripts(root, with_hooks(all_manual(root), post_build="hooks/a\u202eyp.py"))
+    assert script.shown == "hooks/a⟨U+202E⟩yp.py"

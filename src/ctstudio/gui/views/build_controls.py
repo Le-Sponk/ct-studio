@@ -178,6 +178,12 @@ class BuildControls(QWidget):
         self._present(self.activity, "")
         self._sync_notice()
 
+    def show_stopped(self, text: str) -> None:
+        """The run stopped on the user's own choice (P7-T06c2): said without "failed"."""
+        self._error, self._details = text, None
+        self._present(self.activity, "")
+        self._sync_notice()
+
     def show_notice(self, text: str) -> None:
         """Keep ancillary warnings independent of transient run activity."""
         self._warning = text
