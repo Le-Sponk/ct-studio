@@ -193,6 +193,7 @@ def test_on_path_skips_relative_folders_and_uses_the_endings(
     tools = tmp_path / "tools"
     tools.mkdir()
     (tools / "tool.EXE").write_text("x", encoding="utf-8")
+    (tools / "tool.EXE").chmod(0o755)  # Linux checks it may be run
     (tools / "tool").write_text("x", encoding="utf-8")
     (tools / "tool").chmod(0o755)
     monkeypatch.chdir(tmp_path)
@@ -207,6 +208,7 @@ def test_on_path_skips_relative_folders_and_uses_the_endings(
     later = tmp_path / "later"
     later.mkdir()
     (later / "tool.EXE").write_text("x", encoding="utf-8")
+    (later / "tool.EXE").chmod(0o755)
     monkeypatch.setenv("PATH", os.pathsep.join([str(tools), str(later)]))
     assert on_path("tool", windows=True, project=tmp_path / "tools") == str(later / "tool.EXE")
 
@@ -297,12 +299,16 @@ def test_on_path_takes_only_endings_windows_can_start(
     tools = tmp_path / "tools"
     tools.mkdir()
     (tools / "pwsh.TXT").write_text("x", encoding="utf-8")
+    (tools / "pwsh.TXT").chmod(0o755)  # Linux checks it may be run
     monkeypatch.setenv("PATHEXT", ".LNK;.TXT;.exe")
     monkeypatch.setenv("PATH", str(tools))
     assert on_path("pwsh", windows=True) is None
     (tools / "pwsh.exe").write_text("x", encoding="utf-8")
+    (tools / "pwsh.exe").chmod(0o755)
     assert on_path("pwsh", windows=True) == str(tools / "pwsh.exe")
     monkeypatch.setenv("PATHEXT", "")
+    (tools / "pwsh.EXE").write_text("x", encoding="utf-8")  # the usual ending's case (Linux)
+    (tools / "pwsh.EXE").chmod(0o755)
     found = on_path("pwsh", windows=True)
     assert found is not None and found.lower() == str(tools / "pwsh.exe").lower(), "empty: usual"
 
