@@ -5,9 +5,9 @@
 
 **Current phase:** 6 — Blender bridge (P6 gate passed, tag `phase-06-done`; HC1 pending;
 P6-T07 awaits the owner's decision)
-**Next task:** P5-HC1 — Human checkpoint 1 (owner); agent: P7-T06c2
+**Next task:** P5-HC1 — Human checkpoint 1 (owner); agent: P7-T07
 **Name:** CT Studio · package/CLI `ctstudio` · project data `.ctstudio/` (ADR-015)
-**Last green commit:** `1664f18` (Check, Windows + Ubuntu; Integration run 51063679199 on `a10db49`, Windows + Ubuntu)
+**Last green commit:** `01732ce` (Check, Windows + Ubuntu; Integration, Windows + Ubuntu)
 
 ## In progress
 - P5-HC1 — Human checkpoint 1 (owner, on the Mint host): see "Needs human — BLOCKING".
@@ -19,10 +19,22 @@ P6-T07 awaits the owner's decision)
   `.brres` files into `files/objects/` (or set up auto-add), rebuild, and retry the cannon.
   Later (agent): `--pt-dir` so the archive keeps the original's `./` folder (cosmetic;
   `wszst diff` lists every file as different without it).
-- P7-T06c2 — Allowing hooks on the Build page (agent; P7-T05e2 waits for the owner's two
+- P7-T07 — External edit reconciliation (agent; P7-T05e2 waits for the owner's two
   build-run answers, Needs human).
 
 ## Done (newest first)
+- 2026-12-23 P7-T06c2 Allowing hooks on the Build page (`01732ce`); P7-T06 complete. A build
+  stopped by scripts not yet allowed shows each script (what for, where, its text) and asks
+  once: "Allow and build" remembers exactly the text shown; "Don't build" is the default
+  (Enter and Escape too) and says so without "Build failed". A long script says it is cut;
+  hidden and direction characters in texts and file names are written out (a name cannot
+  pose as another); a script that keeps changing stops after one retry; a save failure is
+  shown; a page switched meanwhile does not start the old build; the question scrolls at
+  large fonts. Reviews 1-2 NEEDS_REVISION, all fixed; review 3 APPROVE (optional point:
+  TD-026). 30 mutants caught. Gate 7,470 / 12; integration 217 / 25 locally. CI: Check
+  Windows 7,465/17 (job 157831809083), Ubuntu 7,460/22 (job 157831809781); Integration
+  Windows 215/21 (job 157831811921), Ubuntu 219/17 (job 157831811338); runs 51111229072,
+  51111229376.
 - 2026-12-22 P7-T06c1 Build hooks (`a10db49`, Linux test fix `1664f18`): `[hooks]
   post_stage` runs once every part is staged, before packing; `post_build` once the track is
   made and checked; full builds only, every build, in the project folder with TS_PROJECT,

@@ -491,7 +491,7 @@ the cards' build results (`DashboardBuilds.start`: `log.clear()`, `controls.clea
 `_clear_cards()`), so a save after a failed build hides that failure. Decide here whether an
 export alone keeps the last full build's log and card results (or shows them again after).
 
-### [ ] P7-T06 — Power-user hooks and advanced Wiimm options
+### [x] P7-T06 — Power-user hooks and advanced Wiimm options (T06a–T06c2)
 `overrides/course_model.abmatt` (ABMatt command file) executed after rules when present;
 `extra_import_args`; project `hooks.post_stage` and `hooks.post_build` scripts run with env vars
 (`TS_PROJECT`, `TS_STAGE`, `TS_PROFILE`). Wire `[build] extra_wszst_args` through the Wiimm
@@ -533,7 +533,7 @@ stored in the user's `hook_trust.json`; `ctstudio build --allow-hooks` allows th
 hook stops the build with its output. **Acceptance:** tests for running them, a failing hook,
 the variables, the trust check, the command per extension.
 
-#### [ ] P7-T06c2 — Allowing hooks on the Build page
+#### [x] P7-T06c2 — Allowing hooks on the Build page (commit 01732ce)
 When a build stops because the project's scripts are not allowed, the Build page shows the
 scripts (name, where, contents) and asks once; Allow remembers them and builds.
 **Acceptance:** GUI tests for the question, Allow, Don't build, a changed script.
