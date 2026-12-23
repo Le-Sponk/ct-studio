@@ -576,7 +576,7 @@ regenerate → edit persists; renamed material reported; a captured cull and xlu
 survives a material rule that sets the opposite (rule present, edit kept, log names the
 skipped material); after "Forget captured edits" the rule applies.
 
-#### [ ] P7-T07a — Capturing edits (core and CLI)
+#### [x] P7-T07a — Capturing edits (core and CLI) (commit c8b760e)
 Capture the edited course model's material state into `overrides/captured/course_model/`
 (rszst `dump-presets` through `capture_material_state`), replacing an earlier capture only
 after a backup, with a readable summary beside it (which materials, what changed: a

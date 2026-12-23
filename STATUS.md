@@ -5,9 +5,9 @@
 
 **Current phase:** 6 — Blender bridge (P6 gate passed, tag `phase-06-done`; HC1 pending;
 P6-T07 awaits the owner's decision)
-**Next task:** P5-HC1 — Human checkpoint 1 (owner); agent: P7-T07a
+**Next task:** P5-HC1 — Human checkpoint 1 (owner); agent: P7-T07b
 **Name:** CT Studio · package/CLI `ctstudio` · project data `.ctstudio/` (ADR-015)
-**Last green commit:** `01732ce` (Check, Windows + Ubuntu; Integration, Windows + Ubuntu)
+**Last green commit:** `c8b760e` (Check, Windows + Ubuntu; Integration, Windows + Ubuntu)
 
 ## In progress
 - P5-HC1 — Human checkpoint 1 (owner, on the Mint host): see "Needs human — BLOCKING".
@@ -19,10 +19,22 @@ P6-T07 awaits the owner's decision)
   `.brres` files into `files/objects/` (or set up auto-add), rebuild, and retry the cannon.
   Later (agent): `--pt-dir` so the archive keeps the original's `./` folder (cosmetic;
   `wszst diff` lists every file as different without it).
-- P7-T07a — Capturing edits, core and CLI (agent; P7-T05e2 waits for the owner's two
-  build-run answers, Needs human).
+- P7-T07b — Forgetting captured edits per material, core and CLI (agent; P7-T05e2 waits
+  for the owner's two build-run answers, Needs human).
 
 ## Done (newest first)
+- 2026-12-23 P7-T07a Capturing edits, core and CLI (`c8b760e`). `ctstudio capture` compares
+  the course model edited in BrawlCrate/RiiStudio with the copy each build now keeps in
+  `.ctstudio/built/`, keeps the changed materials' presets in
+  `overrides/captured/course_model/` with `CAPTURED.txt` (each change in words), and every
+  later build reapplies them. A material changed only in its lighting colours is left out
+  unless named (agent, owner may overrule); a name in two models or names differing only in
+  capital letters are refused plainly; a failure partway says what was kept and the record
+  stays true; an unchanged re-capture rewrites nothing. Reviews 1-2 NEEDS_REVISION, all
+  fixed; review 3 APPROVE (optional point: TD-027). 52 mutants caught. Gate 7,514 / 12;
+  integration 218 / 25 locally. CI: Check Windows 7,509/17 (job 158156360715), Ubuntu
+  7,504/22 (job 158156360314); Integration Windows 216/21 (job 158156360044), Ubuntu
+  220/17 (job 158156359707).
 - 2026-12-23 P7-T06c2 Allowing hooks on the Build page (`01732ce`); P7-T06 complete. A build
   stopped by scripts not yet allowed shows each script (what for, where, its text) and asks
   once: "Allow and build" remembers exactly the text shown; "Don't build" is the default
