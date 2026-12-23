@@ -593,13 +593,30 @@ may overrule). The comparison needs the model the build made: the step keeps a c
 lines, so material rules apply to it again; the orphan note names this control.
 **Acceptance:** a captured cull and xlu edit survives a rule that sets the opposite (rule
 present, edit kept, log names the skipped material); after forgetting, the rule applies.
-The control is `ctstudio forget --material NAME` until P7-T07c adds the button; the
+The control was `ctstudio forget --material NAME` until P7-T07c1 added the button; the
 `material_kept` note names the skipped settings and the command (agent, owner may overrule).
 
 #### [ ] P7-T07c — Keep & capture and Forget in the Materials window
 After an Open in… edit of the built course model, the Materials window offers "Keep &
 capture" (shows the summary) and a per-material "Forget captured edits".
 **Acceptance:** GUI tests for capture, the summary shown, forget, and a failed capture.
+Split (2026-12-23) into c1 and c2:
+
+##### [ ] P7-T07c1 — The Materials window shows kept edits and forgets them
+The window loads which materials have kept edits (`forget.kept_materials`, matched under the
+project's naming): their rows are marked and read-only, as the table already supports, and
+kept edits for materials the export no longer has are listed. "Forget kept edits" for the
+selected kept materials (and one for those no longer used) runs `forget_captured` on the
+window's worker, says what was forgotten and reloads; a failure is shown and the table
+reloaded. Off while there are unsaved choices. The build's notes name the window too.
+**Acceptance:** GUI tests: kept rows marked and read-only; forget of the selected; forget of
+the unused; a failed forget shown; Forget off with unsaved choices.
+
+##### [ ] P7-T07c2 — Keep & capture in the Materials window
+After an Open in… edit of the built course model, the window offers "Keep & capture": it runs
+`capture_edit` (RiiStudio CLI as the tools settings find it) on the window's worker, shows the
+summary (kept, left out, not in the model) and reloads.
+**Acceptance:** GUI tests for capture, the summary shown, and a failed capture.
 
 ### [ ] P7-T08 — Open-in for course model (incl. Wine)
 Wire BrawlCrate/RiiStudio launch for `course_model.brres` with Linux Wine support and a clear

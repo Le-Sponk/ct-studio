@@ -120,6 +120,8 @@ def test_a_read_only_project_cannot_be_changed(qtbot: QtBot, tmp_path: Path) -> 
             assert dialog.model.rowCount() == 0
             select(dialog)
             assert not dialog.save_button.isEnabled() and not dialog.reset_button.isEnabled()
+            assert dialog.forget_unused_button.isHidden(), "no stray button without a table"
+            assert not dialog.forget_button.isEnabled()
             triggers = dialog.table.editTriggers()
             assert triggers == QAbstractItemView.EditTrigger.NoEditTriggers
     finally:

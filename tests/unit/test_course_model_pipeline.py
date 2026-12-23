@@ -202,7 +202,9 @@ def test_captured_edits_are_passed_and_win(tmp_path: Path) -> None:
         ModelNote(
             "material_kept",
             "Glass: kept your BrawlCrate edits, so your settings for it (transparency) were "
-            "not used. To use them instead, forget those edits (ctstudio forget --material "
+            "not used. To use them instead, forget those edits "
+            "(Project → Course materials…, "
+            "or ctstudio forget --material "
             "Glass).",
         )
         in result.notes

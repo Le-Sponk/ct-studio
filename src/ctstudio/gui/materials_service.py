@@ -11,8 +11,14 @@ export no longer has are kept (the material may come back) and listed by ``unkno
 ``built`` holds the texture layers of each material of the course model CT Studio last built
 (``model_summary.built_model``, P7-T05e1; its ``course`` model): the window shows their
 filters and LOD bias, which CT Studio does not set, so a setting saved since leaves them as
-they are. None before a build, or when the model was changed outside CT Studio. Captured
-BrawlCrate edits (P7-T07) are not known here yet: every rule is uncaptured.
+they are. None before a build, or when the model was changed outside CT Studio.
+
+``captured`` holds the materials whose BrawlCrate edits are kept (P7-T07c1,
+``forget.kept_materials``): their rules are marked captured, matched as the build matches
+them (by name, or by id when the project names ABMatt as its model tool: capture itself
+needs RiiStudio CLI, which names them). ``unused`` lists kept edits no material has now.
+``forget`` drops kept edits (``forget.forget_captured``) and reads everything again; a
+refusal or failure comes back in ``ForgetResult.problem`` with the reloaded table.
 
 ``save`` writes the override table into ``[components.course_model.materials]`` through
 Project details' stale-input checks (``persist_snapshot``). The service never publishes the
@@ -28,12 +34,19 @@ from pathlib import Path
 
 from ctstudio.core.bridge.files import BridgeFileError
 from ctstudio.core.build.blender_export import last_export, recorded_files
+from ctstudio.core.build.course_model_step import CAPTURED_DIR, PART
 from ctstudio.core.build.model_summary import built_model
+from ctstudio.core.components.forget import forget_captured, kept_materials
 from ctstudio.core.errors import ProjectError
 from ctstudio.core.formats.brres import BrresLayer
 from ctstudio.core.materials.dae_map import DaeMaterial, DaeReadError, material_textures
 from ctstudio.core.materials.overrides import Table
-from ctstudio.core.materials.rules import MaterialRule, material_rules, unknown_overrides
+from ctstudio.core.materials.rules import (
+    MaterialRule,
+    Naming,
+    material_rules,
+    unknown_overrides,
+)
 from ctstudio.core.pipelines.course_model import MODEL
 from ctstudio.core.project.project import Project
 from ctstudio.core.textures.analyze import AlphaClass, TextureAnalysis, TextureAnalyzer
@@ -62,16 +75,31 @@ class MaterialsSnapshot:
     alpha: Mapping[str, AlphaClass]  # picture file name → alpha class; unreadable left out
     note: str | None  # why there are no rows
     built: Mapping[str, tuple[BrresLayer, ...]] | None = None  # BRRES material → its layers
+    captured: tuple[str, ...] = ()  # kept BrawlCrate edits, by BRRES material name
 
     @property
     def overrides(self) -> Table:
         return self.details.manifest.components.course_model.materials
 
+    @property
+    def naming(self) -> Naming:
+        """How the build names BRRES materials (what ``captured`` holds)."""
+        backend = self.details.manifest.components.course_model.backend
+        return "id" if backend == "abmatt" else "name"
+
+    @property
+    def unused(self) -> tuple[str, ...]:
+        """Kept edits for materials the last export does not have (none without an export:
+        ``load`` reads them only with one)."""
+        have = {m.name if self.naming == "name" else m.id for m in self.materials}
+        return tuple(name for name in self.captured if name not in have)
+
     def rules(self, overrides: Table | None = None) -> tuple[MaterialRule, ...]:
         """The rules with the saved overrides, or with ``overrides`` (unsaved edits)."""
         chosen = self.overrides if overrides is None else overrides
-        # Nothing is captured before P7-T07, so the backend's naming changes nothing here.
-        return material_rules(self.materials, self.alpha, chosen, naming="name")
+        return material_rules(
+            self.materials, self.alpha, chosen, captured=self.captured, naming=self.naming
+        )
 
     def unknown(self, overrides: Table | None = None) -> tuple[str, ...]:
         """Overrides for materials the last export does not have, and those under a
@@ -80,6 +108,13 @@ class MaterialsSnapshot:
             return ()
         chosen = self.overrides if overrides is None else overrides
         return unknown_overrides(self.materials, chosen)
+
+
+@dataclass(frozen=True)
+class ForgetResult:
+    snapshot: MaterialsSnapshot  # read again after forgetting (or trying to)
+    forgotten: tuple[str, ...]  # whose kept edits were dropped (empty on a problem)
+    problem: str | None  # why nothing, or not everything, was forgotten
 
 
 class MaterialsService:
@@ -112,7 +147,17 @@ class MaterialsService:
             _log.warning("Course materials unknown: %s (%s)", exc.user_message, exc.details)
             return MaterialsSnapshot(details, (), {}, f"{exc.user_message} {exc.hint}")
         alpha = self._alpha(pictures)
-        return MaterialsSnapshot(details, materials, alpha, None, _built(details))
+        captured = kept_materials(details.root / CAPTURED_DIR / PART)
+        return MaterialsSnapshot(details, materials, alpha, None, _built(details), captured)
+
+    def forget(self, project: Project, materials: tuple[str, ...]) -> ForgetResult:
+        """Drop the kept edits of ``materials``, then read everything again."""
+        try:
+            done = forget_captured(project, materials).materials
+            problem = None
+        except ProjectError as exc:
+            done, problem = (), str(exc)
+        return ForgetResult(self.load(project), done, problem)
 
     def _alpha(self, pictures: list[Path]) -> dict[str, AlphaClass]:
         outcomes = self._analyzer.analyze_all(pictures)

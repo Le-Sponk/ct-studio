@@ -528,7 +528,8 @@ P7-T07c), for the course model only:
   materials again from the next build. Every name is checked first (a name with no kept
   edits refuses, changing nothing); a failure partway says what was forgotten. The build's
   `material_kept` note names the user's settings it skipped and the forget command, and the
-  `material_orphan` note names the command too.
+  `material_orphan` note names the command too; both name the window's Forget as well
+  (P7-T07c1).
 - `edited_files(project, part)` lists the outputs changed, or added to an output folder, since
   they were made (`status.output_changes`, the comparison the status uses). A gone output is
   not an edit.
@@ -841,7 +842,12 @@ interrupts arrive as one `LaunchResult`; `edit_action`, `editor_action` (with `d
   the unsaved override table (edits and resets for one or several rows), notes (hints,
   shared names, hidden older choices), an editor choices role and an `edited` signal.
   `gui/views/materials_dialog.py` (P7-T04d3, Project → Course materials…) is the window over
-  both, on the project details lifecycle like the Textures window.
+  both, on the project details lifecycle like the Textures window. Kept BrawlCrate edits
+  (P7-T07c1): `load` reads `forget.kept_materials` into `MaterialsSnapshot.captured` (matched
+  under the backend's naming; `unused` lists those no material has), so their rows are
+  marked read-only; `forget` runs `forget_captured` and loads again (`ForgetResult`, a
+  refusal in `problem`). The window's Forget runs it on the same worker, keeps the selection
+  and is off while there are unsaved choices (a forget reloads the table).
 - Material rules (`core/materials/rules.py`, P7-T04a): each course-model material's
   transparency and cull from its override, else from the alpha classes of the pictures it uses
   (the exported DAE's material → picture map, `dae_map.py`), else opaque / cull front (ABMatt

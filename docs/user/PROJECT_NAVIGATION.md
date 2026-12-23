@@ -364,9 +364,13 @@ faces are drawn"), and saves them in `overrides/captured/course_model/` (`CAPTUR
 lists them). A material whose only change is its lighting colours is left out, because
 saving in ABMatt rewrites those in every material; name it with `--material NAME` to keep
 it. Build again to use the kept edits; material rules leave those materials alone, and the
-build's notes say which of your settings were skipped. To let your material settings apply
-to a material again, run `ctstudio forget --material NAME` (CT Studio closed): its kept edit
-is moved aside as a backup and taken off the list, and the next build uses your settings.
+build's notes say which of your settings were skipped. Project → Course materials… shows
+those materials as kept (their settings cannot be changed there). To let your material
+settings apply to one again, select it and choose Forget kept edits, or run
+`ctstudio forget --material NAME` while CT Studio is closed: its kept edit is moved aside as
+a backup and taken off the list, and the next build uses your settings. Kept edits for a
+material your export no longer has are listed under the table, with Forget those. Forget is
+off while you have unsaved choices in the window: save or cancel them first.
 
 The choices are disabled in a read-only project, while statuses are being checked, during a
 build, while an edit dialog is open, or while another launch or file request is running.

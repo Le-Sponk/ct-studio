@@ -191,7 +191,7 @@ def test_edits_kept_for_a_material_the_model_no_longer_has(tmp_path: Path) -> No
             "material_orphan",
             "Your BrawlCrate edits for material Old were kept but not used: the model has no "
             "material of that name now. Give it that name again in Blender, or forget those "
-            "edits (ctstudio forget --material Old).",
+            "edits (Project → Course materials…, or ctstudio forget --material Old).",
         )
     ]
 
@@ -218,7 +218,9 @@ def test_a_kept_material_names_each_setting_of_yours_it_skipped(tmp_path: Path) 
         )
         assert [n.text for n in result.notes if n.code == "material_kept"] == [
             f"Glass: kept your BrawlCrate edits, so your settings for it ({skipped}) were not "
-            "used. To use them instead, forget those edits (ctstudio forget --material Glass)."
+            "used. To use them instead, forget those edits "
+            "(Project → Course materials…, "
+            "or ctstudio forget --material Glass)."
         ]
         shutil.rmtree(tmp_path / "work", ignore_errors=True)
         shutil.rmtree(tmp_path / "stage", ignore_errors=True)
@@ -253,7 +255,9 @@ def test_under_the_id_naming_the_command_names_the_kept_file(tmp_path: Path) -> 
     notes = run(tmp_path, given, FakeBackend(archive=archive, id="abmatt")).notes
     assert [n.text for n in notes if n.code == "material_kept"] == [
         "Road Main: kept your BrawlCrate edits, so your settings for it (which faces are drawn) "
-        "were not used. To use them instead, forget those edits (ctstudio forget --material "
+        "were not used. To use them instead, forget those edits "
+        "(Project → Course materials…, "
+        "or ctstudio forget --material "
         "Road_Main)."
     ]
 

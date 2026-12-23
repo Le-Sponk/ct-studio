@@ -132,9 +132,13 @@ def test_captured_edits_win_over_opposite_rules_until_forgotten(tmp_path: Path) 
         said = sorted(n.text for n in kept.notes if n.code == "material_kept")
         assert said == [
             "fence: kept your BrawlCrate edits, so your settings for it (transparency) were not "
-            "used. To use them instead, forget those edits (ctstudio forget --material fence).",
+            "used. To use them instead, forget those edits "
+            "(Project → Course materials…, "
+            "or ctstudio forget --material fence).",
             "road: kept your BrawlCrate edits, so your settings for it (which faces are drawn) "
-            "were not used. To use them instead, forget those edits (ctstudio forget --material "
+            "were not used. To use them instead, forget those edits "
+            "(Project → Course materials…, "
+            "or ctstudio forget --material "
             "road).",
         ]
 

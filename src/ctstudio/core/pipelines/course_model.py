@@ -151,7 +151,7 @@ def _orphans(captured: Sequence[str], info: ModelInfo) -> list[ModelNote]:
             "material_orphan",
             f"Your BrawlCrate edits for material {name} were kept but not used: the model has "
             "no material of that name now. Give it that name again in Blender, or forget "
-            f"those edits ({forget_command(name)}).",
+            f"those edits ({FORGET_WHERE}{forget_command(name)}).",
         )
         for name in captured
         if name not in have
@@ -174,6 +174,7 @@ def forget_command(material: str) -> str:
 
 
 _UNQUOTABLE = frozenset('"$`%!\\')
+FORGET_WHERE = "Project → Course materials…, or "  # the window's Forget (P7-T07c1)
 
 
 def _kept(rule: MaterialRule, naming: str) -> str:
@@ -195,7 +196,7 @@ def _kept(rule: MaterialRule, naming: str) -> str:
     return (
         f"{rule.name}: kept your BrawlCrate edits, so your settings for it "
         f"({', '.join(yours)}) were not used. To use them instead, forget those edits "
-        f"({forget_command(rule.name if naming == 'name' else rule.id)})."
+        f"({FORGET_WHERE}{forget_command(rule.name if naming == 'name' else rule.id)})."
     )
 
 

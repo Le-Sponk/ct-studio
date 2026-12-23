@@ -5,7 +5,7 @@
 
 **Current phase:** 6 — Blender bridge (P6 gate passed, tag `phase-06-done`; HC1 pending;
 P6-T07 awaits the owner's decision)
-**Next task:** P5-HC1 — Human checkpoint 1 (owner); agent: P7-T07c
+**Next task:** P5-HC1 — Human checkpoint 1 (owner); agent: P7-T07c1
 **Name:** CT Studio · package/CLI `ctstudio` · project data `.ctstudio/` (ADR-015)
 **Last green commit:** `ae52ff8` (Check, Windows + Ubuntu; Integration, Windows + Ubuntu)
 
@@ -19,8 +19,10 @@ P6-T07 awaits the owner's decision)
   `.brres` files into `files/objects/` (or set up auto-add), rebuild, and retry the cannon.
   Later (agent): `--pt-dir` so the archive keeps the original's `./` folder (cosmetic;
   `wszst diff` lists every file as different without it).
-- P7-T07c — Keep & capture and Forget in the Materials window (agent; P7-T05e2 waits for the
-  owner's two build-run answers, Needs human).
+- P7-T07c1 — The Materials window shows kept edits and forgets them (agent; P7-T05e2 waits
+  for the owner's two build-run answers, Needs human). Plan: the window's load lists the kept
+  presets (rows marked read-only, unused ones listed); "Forget kept edits" (selected / unused)
+  on the window's worker, then reload; off with unsaved choices; notes name the window.
 
 ## Done (newest first)
 - 2026-12-23 P7-T07b Forgetting captured edits per material, core and CLI (`ae52ff8`).
@@ -2443,6 +2445,9 @@ P6-T07 awaits the owner's decision)
   Xvfb, no Python 3.12 yet. [ENVIRONMENT.md](docs/dev/ENVIRONMENT.md) — commit b69cc17
 
 ## Plan changes
+- 2026-12-23 P7-T07c split into c1 (the Materials window shows kept edits and forgets them)
+  and c2 (Keep & capture there): the window's worker flow, its table marking and both actions
+  with their GUI tests are well over one ~400-line leaf.
 - 2026-12-23 P7-T07 split into a (capturing edits, core and CLI), b (forgetting captured
   edits per material) and c (Keep & capture and Forget in the Materials window): reapplying
   captured presets and "captured edits win" already exist (P7-T05); together the rest is

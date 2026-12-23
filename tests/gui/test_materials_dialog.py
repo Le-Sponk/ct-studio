@@ -127,7 +127,10 @@ def test_rows_show_the_effective_settings(qtbot: QtBot, tmp_path: Path) -> None:
 def test_a_choice_is_saved_and_shown_again(qtbot: QtBot, tmp_path: Path) -> None:
     project = with_saved(materials_project(tmp_path), {"gone": MaterialOverride(cull="back")})
     with materials(qtbot, project) as (dialog, _services):
-        assert dialog.unknown.text() == "Kept but not used now: settings saved for 'gone'."
+        assert (
+            dialog.unknown.text()
+            == "Settings saved for materials the export no longer has: 'gone'."
+        )
         choose(dialog, 2, WRAP_U, "clamp")
         choose(dialog, 1, TRANSPARENCY, "cutout")
         assert (
@@ -248,7 +251,9 @@ def test_kept_settings_follow_the_unsaved_table(qtbot: QtBot, tmp_path: Path) ->
     """An id's setting hidden by the name's is listed as kept; resetting the row drops both."""
     saved = {"Road Main": MaterialOverride(cull="back"), "Road_Main": MaterialOverride(cull="none")}
     with materials(qtbot, with_saved(materials_project(tmp_path), saved)) as (dialog, _services):
-        assert dialog.unknown.text() == "Kept but not used now: settings saved for 'Road_Main'."
+        assert dialog.unknown.text() == (
+            "Settings saved for materials the export no longer has: 'Road_Main'."
+        )
         select(dialog, 0)
         dialog.reset_button.click()
         assert dialog.model.overrides == {} and dialog.unknown.text() == ""
