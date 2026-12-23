@@ -602,7 +602,7 @@ capture" (shows the summary) and a per-material "Forget captured edits".
 **Acceptance:** GUI tests for capture, the summary shown, forget, and a failed capture.
 Split (2026-12-23) into c1 and c2:
 
-##### [ ] P7-T07c1 — The Materials window shows kept edits and forgets them
+##### [x] P7-T07c1 — The Materials window shows kept edits and forgets them (commit 12c0767)
 The window loads which materials have kept edits (`forget.kept_materials`, matched under the
 project's naming): their rows are marked and read-only, as the table already supports, and
 kept edits for materials the export no longer has are listed. "Forget kept edits" for the

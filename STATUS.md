@@ -5,9 +5,9 @@
 
 **Current phase:** 6 — Blender bridge (P6 gate passed, tag `phase-06-done`; HC1 pending;
 P6-T07 awaits the owner's decision)
-**Next task:** P5-HC1 — Human checkpoint 1 (owner); agent: P7-T07c1
+**Next task:** P5-HC1 — Human checkpoint 1 (owner); agent: P7-T07c2
 **Name:** CT Studio · package/CLI `ctstudio` · project data `.ctstudio/` (ADR-015)
-**Last green commit:** `ae52ff8` (Check, Windows + Ubuntu; Integration, Windows + Ubuntu)
+**Last green commit:** `12c0767` (Check, Windows + Ubuntu; Integration, Windows + Ubuntu)
 
 ## In progress
 - P5-HC1 — Human checkpoint 1 (owner, on the Mint host): see "Needs human — BLOCKING".
@@ -19,12 +19,21 @@ P6-T07 awaits the owner's decision)
   `.brres` files into `files/objects/` (or set up auto-add), rebuild, and retry the cannon.
   Later (agent): `--pt-dir` so the archive keeps the original's `./` folder (cosmetic;
   `wszst diff` lists every file as different without it).
-- P7-T07c1 — The Materials window shows kept edits and forgets them (agent; P7-T05e2 waits
-  for the owner's two build-run answers, Needs human). Plan: the window's load lists the kept
-  presets (rows marked read-only, unused ones listed); "Forget kept edits" (selected / unused)
-  on the window's worker, then reload; off with unsaved choices; notes name the window.
+- P7-T07c2 — Keep & capture in the Materials window (agent; P7-T05e2 waits for the owner's
+  two build-run answers, Needs human).
 
 ## Done (newest first)
+- 2026-12-23 P7-T07c1 The Materials window shows kept edits and forgets them (`12c0767`).
+  Kept BrawlCrate edits show as kept, read-only rows (matched by name, or by id under
+  ABMatt); "Forget kept edits" drops them for the selected materials on the window's worker,
+  says what it did and reloads with the selection kept; kept edits no material has now are
+  listed with "Forget those". Off with unsaved choices (agent, owner may overrule), no
+  confirmation (the kept file is a backup; agent). Build notes name the window. Review 1
+  NEEDS_REVISION (stray "Forget those" without a table), fixed; review 2 APPROVE. 35
+  mutants caught. Gate 7,567 / 12; integration 219 / 25 locally. Alt+F / Alt+T not
+  pressable offscreen: check at HC1. CI: Check Windows 7,562/17 (job 158279549000), Ubuntu
+  7,557/22 (job 158279549645); Integration Windows 217/21 (job 158279549193), Ubuntu 221/17
+  (job 158279549580).
 - 2026-12-23 P7-T07b Forgetting captured edits per material, core and CLI (`ae52ff8`).
   `ctstudio forget --material NAME` moves a material's kept edit aside as a backup and takes
   it off the list, so the material rules apply to it again from the next build. Names are
