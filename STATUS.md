@@ -5,9 +5,9 @@
 
 **Current phase:** 6 — Blender bridge (P6 gate passed, tag `phase-06-done`; HC1 pending;
 P6-T07 awaits the owner's decision)
-**Next task:** P5-HC1 — Human checkpoint 1 (owner); agent: P7-T08
+**Next task:** P5-HC1 — Human checkpoint 1 (owner); agent: P7-T09
 **Name:** CT Studio · package/CLI `ctstudio` · project data `.ctstudio/` (ADR-015)
-**Last green commit:** `b1aeaa7` (Check, Windows + Ubuntu; Integration, Windows + Ubuntu)
+**Last green commit:** `8f891f3` (Check, Windows + Ubuntu; Integration, Windows + Ubuntu)
 
 ## In progress
 - P5-HC1 — Human checkpoint 1 (owner, on the Mint host): see "Needs human — BLOCKING".
@@ -19,10 +19,23 @@ P6-T07 awaits the owner's decision)
   `.brres` files into `files/objects/` (or set up auto-add), rebuild, and retry the cannon.
   Later (agent): `--pt-dir` so the archive keeps the original's `./` folder (cosmetic;
   `wszst diff` lists every file as different without it).
-- P7-T08 — Open-in for the course model, incl. Wine (agent; P7-T05e2 waits for the owner's
+- P7-T09 — Skybox reuse (agent; P7-T05e2 waits for the owner's
   two build-run answers, Needs human).
 
 ## Done (newest first)
+- 2026-12-23 P7-T08 Open in… for the course model, incl. Wine (`8f891f3`). The course model
+  already opened in BrawlCrate or RiiStudio (through Wine on Linux); now the Open in… window
+  and the "started" message say what happens next, and after a saved edit the Course model
+  card offers "Keep material edits…" beside Lock as manual and Discard…, which opens Project
+  → Course materials… with Keep & capture. Not offered when the project file names ABMatt
+  (it cannot put material edits back); the note then says Lock as manual or Discard (agent,
+  owner may overrule). HC2 step 5 tries it by hand. Deferred to P13-T04: the Materials
+  window's reason when the Blender export is missing, two outside-edit visual tests that
+  time out in an isolated setup, a code-level guard against Keep under ABMatt, and a hand
+  edit of ctstudio.toml needing a reopen. Reviews 1 and 2 APPROVE (real window, real
+  tool-built model). 33 mutants caught. Gate 7,595 / 12; integration 219 / 25 locally. CI:
+  Check Windows 7,590/17 (job 158465764453), Ubuntu 7,585/22 (job 158465763980);
+  Integration Windows 217/21 (job 158481922462), Ubuntu 221/17 (job 158481921990).
 - 2026-12-23 P7-T07c2 Keep & capture in the Materials window (`b1aeaa7`); with it P7-T07c
   and P7-T07 (capture & reapply) are complete. After an Open in… edit of the built course
   model, "Keep & capture" keeps the edit's material changes, says in a few lines what it

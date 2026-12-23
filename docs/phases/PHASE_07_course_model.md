@@ -618,7 +618,7 @@ After an Open in… edit of the built course model, the window offers "Keep & ca
 summary (kept, left out, not in the model) and reloads.
 **Acceptance:** GUI tests for capture, the summary shown, and a failed capture.
 
-### [ ] P7-T08 — Open-in for course model (incl. Wine)
+### [x] P7-T08 — Open-in for course model (incl. Wine) (commit 8f891f3)
 Wire BrawlCrate/RiiStudio launch for `course_model.brres` with Linux Wine support and a clear
 explanation panel: "Edit and save in BrawlCrate. CT Studio will detect the change and ask
 what to keep."
@@ -626,7 +626,7 @@ what to keep."
 Done so far: the card's Open in… and its BrawlCrate/RiiStudio commands, native and through
 Wine, came with P2-T05g and P5-T07 (`tests/unit/test_editors.py` builds them for
 `course_model.brres`). This task adds the explanation (the choice window and the started
-message, `launch_text.EDIT_NOTES`) and the "asks what to keep" part: the course model's
+message, `launch_text.edit_note`) and the "asks what to keep" part: the course model's
 outside-edit banner offers Keep material edits…, which opens Project → Course materials…
 (Keep & capture there). HC2 step 5 checks it by hand.
 

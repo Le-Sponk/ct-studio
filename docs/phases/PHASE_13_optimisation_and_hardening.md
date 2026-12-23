@@ -178,6 +178,13 @@ From the Deep Clean #1 consistency audit (docs/reviews/DEEP_CLEAN_1.md):
 - Outside-edit visual tests (P7-T08 review): `test_dashboard_outside_visual.py[discard-*]`
   timed out in `settle_layout` in the reviewer's isolated offscreen setup, before and after
   P7-T08 (they pass in the gate and CI). Find why the banner's label heights do not settle.
+- Keep material edits… under ABMatt (P7-T08 review 2): the button is hidden, but
+  `DashboardOutside.request("course_model", "keep")` still opens the Materials window. Refuse
+  it in `_allowed` when `keeps_by_abmatt`; test that a direct request emits nothing.
+- Hand edits of ctstudio.toml while a project is open (P7-T08 review 2, older behaviour):
+  a changed `backend` is read only on reopen, yet the Materials window's ABMatt hint says to
+  edit the file. Reload the project file when it changes, or add "then reopen the project"
+  to the hint; test the hint or the reload.
 
 ### [ ] P13-T05 — Dependency & size audit
 Remove unused dependencies; check licences; package size budget; exclude unused Qt plugins/translations.
