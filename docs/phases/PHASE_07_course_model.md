@@ -544,7 +544,7 @@ focused button; review 1, kept on purpose). The build starts again once the page
 a script that keeps changing while it is read stops the build after one retry. A long
 script says it is cut; characters that hide or reorder text are written out.
 
-### [ ] P7-T07 — External edit reconciliation (capture & reapply)
+### [x] P7-T07 — External edit reconciliation (capture & reapply) (T07a–T07c2)
 From P7-T04d3: the Materials window offers "Open in BrawlCrate/RiiStudio" for the built
 course model (the card's Open in… choices), so a material can be edited there and captured.
 Complete ARCHITECTURE §8 option 1 using the S4 mechanism (ADR-012): capture is
@@ -596,7 +596,7 @@ present, edit kept, log names the skipped material); after forgetting, the rule 
 The control was `ctstudio forget --material NAME` until P7-T07c1 added the button; the
 `material_kept` note names the skipped settings and the command (agent, owner may overrule).
 
-#### [ ] P7-T07c — Keep & capture and Forget in the Materials window
+#### [x] P7-T07c — Keep & capture and Forget in the Materials window (T07c1–T07c2)
 After an Open in… edit of the built course model, the Materials window offers "Keep &
 capture" (shows the summary) and a per-material "Forget captured edits".
 **Acceptance:** GUI tests for capture, the summary shown, forget, and a failed capture.
@@ -612,7 +612,7 @@ reloaded. Off while there are unsaved choices. The build's notes name the window
 **Acceptance:** GUI tests: kept rows marked and read-only; forget of the selected; forget of
 the unused; a failed forget shown; Forget off with unsaved choices.
 
-##### [ ] P7-T07c2 — Keep & capture in the Materials window
+##### [x] P7-T07c2 — Keep & capture in the Materials window (commit b1aeaa7)
 After an Open in… edit of the built course model, the window offers "Keep & capture": it runs
 `capture_edit` (RiiStudio CLI as the tools settings find it) on the window's worker, shows the
 summary (kept, left out, not in the model) and reloads.

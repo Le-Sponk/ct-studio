@@ -5,9 +5,9 @@
 
 **Current phase:** 6 — Blender bridge (P6 gate passed, tag `phase-06-done`; HC1 pending;
 P6-T07 awaits the owner's decision)
-**Next task:** P5-HC1 — Human checkpoint 1 (owner); agent: P7-T07c2
+**Next task:** P5-HC1 — Human checkpoint 1 (owner); agent: P7-T08
 **Name:** CT Studio · package/CLI `ctstudio` · project data `.ctstudio/` (ADR-015)
-**Last green commit:** `12c0767` (Check, Windows + Ubuntu; Integration, Windows + Ubuntu)
+**Last green commit:** `b1aeaa7` (Check, Windows + Ubuntu; Integration, Windows + Ubuntu)
 
 ## In progress
 - P5-HC1 — Human checkpoint 1 (owner, on the Mint host): see "Needs human — BLOCKING".
@@ -19,10 +19,22 @@ P6-T07 awaits the owner's decision)
   `.brres` files into `files/objects/` (or set up auto-add), rebuild, and retry the cannon.
   Later (agent): `--pt-dir` so the archive keeps the original's `./` folder (cosmetic;
   `wszst diff` lists every file as different without it).
-- P7-T07c2 — Keep & capture in the Materials window (agent; P7-T05e2 waits for the owner's
+- P7-T08 — Open-in for the course model, incl. Wine (agent; P7-T05e2 waits for the owner's
   two build-run answers, Needs human).
 
 ## Done (newest first)
+- 2026-12-23 P7-T07c2 Keep & capture in the Materials window (`b1aeaa7`); with it P7-T07c
+  and P7-T07 (capture & reapply) are complete. After an Open in… edit of the built course
+  model, "Keep & capture" keeps the edit's material changes, says in a few lines what it
+  kept, left out and could not use (CAPTURED.txt has the full list) and reloads, so the
+  kept materials show as kept. Off without an edit, with unsaved choices, while busy and
+  for ABMatt-only projects; an unreadable settings file is said. Lighting-only materials
+  are kept with `ctstudio capture --material NAME` only (agent, owner may overrule).
+  Deferred to P13-T04: an edit saved while the window is open needs a reopen. Review 1 and
+  2 NEEDS_REVISION (a long summary cut off), review 3 APPROVE (real tools, screenshots). 50
+  mutants caught. Gate 7,581 / 12; integration 219 / 25 locally. CI: Check Windows
+  7,576/17 (job 158351213889), Ubuntu 7,571/22 (job 158351213528); Integration Windows
+  217/21 (job 158351214317), Ubuntu 221/17 (job 158351213829).
 - 2026-12-23 P7-T07c1 The Materials window shows kept edits and forgets them (`12c0767`).
   Kept BrawlCrate edits show as kept, read-only rows (matched by name, or by id under
   ABMatt); "Forget kept edits" drops them for the selected materials on the window's worker,
