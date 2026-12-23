@@ -270,3 +270,25 @@ def test_a_model_last_built_by_abmatt_offers_no_keep_material_edits(
         assert settled(qtbot, lambda: not page.busy and not services.status.busy)
         card.show_status(EDITED)
         assert not card.outside.keep_button.isHidden()
+
+
+def test_the_choice_dialog_names_abmatt_after_a_build_that_used_it(
+    qtbot: QtBot, tmp_path: Path
+) -> None:
+    """P7-GATE verification 2: backend "default", but the last build used ABMatt; the
+    dashboard passes the project folder, where that is recorded."""
+    with owned_editors(tmp_path) as (services, project, _document, work, _other):
+        work.gate.set()
+        assert project.manifest.components.course_model.backend == "default"
+        marker = project.root / ".ctstudio" / "built" / "course_model.backend"
+        marker.parent.mkdir(parents=True, exist_ok=True)
+        marker.write_text("abmatt", encoding="utf-8")
+        page = dashboard_for(qtbot, services, project)
+        card = page.cards["course_model"]
+        card.show_status(ComponentStatus(State.READY, present=True))
+        card.open_action.trigger()
+        assert settled(qtbot, lambda: page.editors.dialog is not None)
+        dialog = page.editors.dialog
+        assert isinstance(dialog, EditorChoices)
+        assert dialog.notes.text().endswith(f"\n{ABMATT_EDIT_NOTE}")
+        dialog.reject()

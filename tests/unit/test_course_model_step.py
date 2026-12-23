@@ -349,6 +349,8 @@ def test_the_kept_copy_says_which_tool_made_it(tmp_path: Path, backend: BackendI
     ABMatt cannot reapply captured edits, so capture must know what made the kept copy."""
     manifest = exported(tmp_path)
     assert built_backend(tmp_path) is None and not made_by_abmatt(tmp_path, manifest)
+    # 2: the record is new, so projects built before it rebuild once and get one
+    assert step(tmp_path, manifest, backend).impl_version == 2
     step(tmp_path, manifest, backend).run(context(tmp_path, manifest))
     assert built_backend(tmp_path) == backend
     assert made_by_abmatt(tmp_path, manifest) is (backend == "abmatt")

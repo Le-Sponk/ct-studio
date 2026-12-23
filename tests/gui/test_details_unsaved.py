@@ -21,7 +21,9 @@ from textures_helpers import course_project
 from waits import settled
 
 from ctstudio.gui.main_window import MainWindow
+from ctstudio.gui.materials_model import CULL
 from ctstudio.gui.services import AppServices
+from ctstudio.gui.views.materials_dialog import MaterialsDialog
 from ctstudio.gui.views.project_details import ProjectDetailsDialog
 from ctstudio.gui.views.textures_dialog import TexturesDialog
 
@@ -159,3 +161,68 @@ def test_a_choice_still_open_in_a_cell_counts_when_closing(qtbot: QtBot, tmp_pat
         answer(qtbot, asked(qtbot, dialog), QMessageBox.StandardButton.Discard)
         closed(qtbot, dialog)
     assert saved_overrides(project) == {}
+
+
+def open_material_cell(dialog: MaterialsDialog, picked: bool) -> None:
+    """Choose "back" in the first material's sides cell; ``picked`` clicks it, otherwise the
+    list only moved (the wheel), so the choice is not yet in the table."""
+    dialog.table.setCurrentIndex(dialog.model.index(0, CULL))
+    dialog.table.edit(dialog.model.index(0, CULL))
+    box = dialog.table.findChild(QComboBox, "materialChoiceEditor")
+    assert isinstance(box, QComboBox)
+    box.setCurrentIndex(box.findData("back"))
+    if picked:
+        box.activated.emit(box.currentIndex())
+    else:
+        assert not dialog.model.changed
+
+
+@pytest.mark.parametrize("picked", [False, True], ids=["moved", "picked"])
+def test_a_material_choice_open_in_a_cell_counts_when_closing(
+    qtbot: QtBot, tmp_path: Path, picked: bool
+) -> None:
+    """P7-GATE verification 2: the Course materials… half of the open-cell fix."""
+    project = materials_project(tmp_path)
+    with materials(qtbot, project) as (dialog, _services):
+        open_material_cell(dialog, picked)
+        dialog.close()
+        question = asked(qtbot, dialog)
+        assert dialog.unsaved
+        answer(qtbot, question, QMessageBox.StandardButton.Cancel)
+        assert dialog.isVisible()
+        dialog.close()
+        answer(qtbot, asked(qtbot, dialog), QMessageBox.StandardButton.Discard)
+        closed(qtbot, dialog)
+    assert saved(project) == {}
+
+
+def test_a_material_choice_open_in_a_cell_stops_the_main_window_closing(
+    qtbot: QtBot, tmp_path: Path
+) -> None:
+    made: list[MaterialsDialog] = []
+
+    def make(services: AppServices, parent: QWidget) -> ProjectDetailsDialog:
+        made.append(MaterialsDialog(services, parent=parent))
+        return made[-1]
+
+    window = MainWindow(quiet_services(), edit_materials=make)
+    qtbot.addWidget(window)
+    window.show()
+    qtbot.waitUntil(lambda: not window.welcome.busy)
+    window._opened(materials_project(tmp_path))  # pyright: ignore[reportPrivateUsage]
+    qtbot.waitUntil(lambda: not window.dashboard.busy)
+    try:
+        window.materials_action.trigger()
+        dialog = made[0]
+        qtbot.waitUntil(lambda: not dialog.busy)
+        open_material_cell(dialog, picked=False)
+        assert not window.close()
+        assert window.isVisible() and dialog.isVisible()
+        question = asked(qtbot, dialog)
+        assert not window.close(), "closing again while asked"
+        assert dialog.question is question, "asked once only"
+        answer(qtbot, question, QMessageBox.StandardButton.Discard)
+        assert settled(qtbot, lambda: not window.services.editing), "the window held the project"
+    finally:
+        window.close()
+    assert not window.isVisible()

@@ -95,6 +95,16 @@ None.
    packages, like `status.py`, dropped from one now fails). Logged to P13-T04: continue a
    main-window close after Discard, test or drop `close_now`'s busy guard, and the ABMatt
    capture message after backend was changed since the last build.
+2. Follow-up `790c664`: gaps A, B and C confirmed closed and no new defect (both windows ask
+   for a choice still open in a cell, also during the question, a save, or with the editor
+   already deleted; the tree guard reads all 211 modules and fails when one of two same-named
+   modules is dropped; 18 planted faults, 15 caught). NEEDS_FIXES for tests only, added in
+   the next commit: the Course materials… half of fix B (a list moved without a click, then
+   the window or the main window closed), the dashboard passing the project folder to the
+   Open in… note (the record written, the setting still "default"), and the step's version 2
+   pinned (`test_the_kept_copy_says_which_tool_made_it`). All three surviving faults are
+   now caught (29 planted faults over the gate's fixes, all caught by an assertion).
+   `main_window.py` is at 397 of 400 lines: the next change to it splits it first.
 
 ## Gate evidence
 
@@ -104,3 +114,6 @@ None.
   passed, 22 skipped).
 - Local gate on the follow-up: 7,641 passed, 12 skipped; 26 planted faults over all the
   gate's fixes, each caught by an assertion.
+- CI on `790c664`: Check green on Windows (7,636 passed, 17 skipped) and Ubuntu (7,631
+  passed, 22 skipped); Integration green on `2fca379` and `790c664` (222 passed, 17 skipped,
+  each on Windows and Ubuntu).
