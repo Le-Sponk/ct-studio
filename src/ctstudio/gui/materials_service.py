@@ -41,7 +41,7 @@ from pathlib import Path
 
 from ctstudio.core.bridge.files import BridgeFileError
 from ctstudio.core.build.blender_export import last_export, recorded_files
-from ctstudio.core.build.course_model_step import CAPTURED_DIR, PART
+from ctstudio.core.build.course_model_step import CAPTURED_DIR, PART, made_by_abmatt
 from ctstudio.core.build.model_summary import built_model
 from ctstudio.core.components.capture import capture_edit
 from ctstudio.core.components.capture_report import brief, find_rszst
@@ -89,6 +89,7 @@ class MaterialsSnapshot:
     built: Mapping[str, tuple[BrresLayer, ...]] | None = None  # BRRES material → its layers
     captured: tuple[str, ...] = ()  # kept BrawlCrate edits, by BRRES material name
     edited: bool = False  # the built course model was changed outside CT Studio
+    by_abmatt: bool = False  # ABMatt makes or made the model: captured edits cannot go back
 
     @property
     def overrides(self) -> Table:
@@ -172,7 +173,9 @@ class MaterialsService:
         alpha = self._alpha(pictures)
         captured = kept_materials(details.root / CAPTURED_DIR / PART)
         edited = bool(edited_files(project, PART))
-        return MaterialsSnapshot(details, materials, alpha, None, _built(details), captured, edited)
+        abmatt = made_by_abmatt(details.root, details.manifest)
+        built = _built(details)
+        return MaterialsSnapshot(details, materials, alpha, None, built, captured, edited, abmatt)
 
     def capture(self, project: Project) -> CaptureResult:
         """Keep the material edits of the edited course model, then read everything again."""

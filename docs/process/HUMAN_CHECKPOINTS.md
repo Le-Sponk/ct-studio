@@ -106,6 +106,9 @@ Report: anything confusing, slow, ugly, or wrong; screenshots welcome.
 1. New project from a real `.blend` (or the fixture if you prefer); review the collection mapping.
 2. Build & race: textures correct? transparency (fences, water) correct? any Harry Potter effect?
    performance/slowdown compared with your usual BrawlCrate/RiiStudio import?
+   Expected for now (P7-GATE review): a Cut-out material (a fence with hard-edged holes) is
+   built as solid, so its holes show as solid colour; P8-T09 adds the alpha test. Note how it
+   looks in Dolphin so P8-T09 can be checked against it.
 3. Textures page: do the recommended formats match what you would choose? Change one; rebuild; check.
 4. Materials page: set a material to double-sided/cutout; rebuild; check in game.
 5. Open `course_model.brres` in **BrawlCrate** (Windows or Wine), change a material setting you care

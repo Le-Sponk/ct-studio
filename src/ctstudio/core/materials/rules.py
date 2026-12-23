@@ -50,7 +50,8 @@ _ORDER: tuple[Effective, ...] = ("opaque", "cutout", "translucent")
 TO_BACKEND: Mapping[Cull, CullMode] = {"front": "inside", "back": "outside", "none": "none"}
 SEE_THROUGH = (
     "See-through materials are drawn after the solid ones and can show through each other in "
-    'the wrong order (the "Harry Potter" effect). Use cutout where edges can be hard.'
+    'the wrong order (the "Harry Potter" effect). Cut-out will avoid that where edges can be '
+    "hard, but it is built as solid for now."
 )
 BOTH_SIDES = "Drawing both sides costs more; use it only where both sides can be seen."
 

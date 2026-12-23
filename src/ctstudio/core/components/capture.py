@@ -32,7 +32,12 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import cast
 
-from ctstudio.core.build.course_model_step import BUILT_DIR, CAPTURED_DIR, PART
+from ctstudio.core.build.course_model_step import (
+    BUILT_DIR,
+    CAPTURED_DIR,
+    PART,
+    built_backend,
+)
 from ctstudio.core.components.capture_diff import Changes, MaterialChange, changed_materials
 from ctstudio.core.components.edited import checked_edit
 from ctstudio.core.components.state import GENERATED_DIR, FileRecord, load_state
@@ -95,6 +100,14 @@ def _check_backend(project: Project) -> None:
             f"edits, so {_NOT_DONE}.",
             hint='Set backend = "default" (or "rszst") under [components.course_model] in '
             "ctstudio.toml, build again, then edit the new model.",
+        )
+    if built_backend(project.root) == "abmatt":  # "default" without a direct RiiStudio CLI
+        raise ProjectError(
+            f"The last build made the course model with ABMatt, because RiiStudio CLI could not "
+            f"run directly, and ABMatt cannot reapply captured edits, so {_NOT_DONE}.",
+            hint=f"{_UNTOUCHED} Set up RiiStudio CLI so it runs without Wine, or set backend = "
+            '"rszst" under [components.course_model] in ctstudio.toml, build again, then edit '
+            "the new model.",
         )
 
 

@@ -253,8 +253,35 @@ textures together are very large.
 Save writes only your own choices into the project file
 (`[components.course_model.textures]`), with the same backup and outside-edit checks as
 project details; Save is off until something changed, and Enter never saves (press Save).
-Cancel forgets changes you have not saved. Builds start using these choices
-once CT Studio builds the course model itself, which is not finished yet.
+Cancel, Escape or closing the window with changes you have not saved asks first: Discard
+forgets them, Cancel keeps the window open with them. The next build of the course model
+(auto mode) uses your choices.
+
+## Choosing course material settings
+
+Project → Course materials… lists each material of the course model's last Blender export
+and how it is drawn. It is available when Project details is. Before the first export, or
+when the course model is your own file (manual mode), the window says so and lists nothing.
+
+Each row shows the material's name, its pictures, and four settings you can change:
+See-through (Solid, Cut-out or See-through), Sides drawn (Front, Back or Both), and Wrap
+across and Wrap down (what its pictures do past their edges: Repeat, Mirror or Stretch
+edge). "Auto" is CT Studio's choice, and the list says what it gives; for See-through it
+follows the material's pictures. Double-click a setting to choose from its list. Filter and
+LOD bias are read from the last build and cannot be changed here. Notes say what to watch
+for, for example that see-through materials can show through each other in the wrong order.
+Cut-out is built as solid for now: its clear pixels are not clear in the game yet. Your own
+choices are shown in bold; Reset to auto forgets them for the selected rows. Hover a value
+to see where it comes from.
+
+Save writes only your own choices into the project file
+(`[components.course_model.materials]`), with the same backup and outside-edit checks as
+project details; Save is off until something changed, and Enter never saves. Settings
+saved for materials the export no longer has are kept and listed under the table. Closing
+with changes you have not saved asks first, as in the Textures window. The next build of
+the course model uses your choices. Materials whose BrawlCrate or RiiStudio edits are kept
+show as kept; see [Keeping or discarding an outside edit](#keeping-or-discarding-an-outside-edit)
+for Keep & capture and Forget kept edits.
 
 ## Opening Blender and component folders
 

@@ -18,7 +18,12 @@ from ctstudio.core.bridge.files import MANIFEST_NAME
 from ctstudio.core.bridge.result import ExportManifest, ExportResult, write_manifest
 from ctstudio.core.build import project_build
 from ctstudio.core.build.cache import BuildCache
-from ctstudio.core.build.course_model_step import auto_parts, course_model_step
+from ctstudio.core.build.course_model_step import (
+    auto_parts,
+    built_backend,
+    course_model_step,
+    made_by_abmatt,
+)
 from ctstudio.core.build.graph import BuildGraph, from_manifest
 from ctstudio.core.build.node import BuildContext, Node, NodeResult, StepFailed
 from ctstudio.core.errors import BuildGraphError, Cancelled
@@ -336,3 +341,24 @@ def test_late_inputs_come_after_the_others_once_each(tmp_path: Path) -> None:
         "x", (model,), (tmp_path / "out.brres",), {}, (), frozenset(), 1, run, late_inputs=late
     )
     assert node.read_inputs() == (model, picture)
+
+
+@pytest.mark.parametrize("backend", ["rszst", "abmatt"])
+def test_the_kept_copy_says_which_tool_made_it(tmp_path: Path, backend: BackendId) -> None:
+    """P7-GATE review: "default" uses ABMatt when RiiStudio CLI cannot run directly, and
+    ABMatt cannot reapply captured edits, so capture must know what made the kept copy."""
+    manifest = exported(tmp_path)
+    assert built_backend(tmp_path) is None and not made_by_abmatt(tmp_path, manifest)
+    step(tmp_path, manifest, backend).run(context(tmp_path, manifest))
+    assert built_backend(tmp_path) == backend
+    assert made_by_abmatt(tmp_path, manifest) is (backend == "abmatt")
+    step(tmp_path, manifest, "rszst").run(context(tmp_path, manifest))
+    assert built_backend(tmp_path) == "rszst", "the next build's tool replaces it"
+
+
+@pytest.mark.parametrize("text", [b"wine", b"\xff\xfe", b""])
+def test_a_damaged_tool_record_is_not_known(tmp_path: Path, text: bytes) -> None:
+    marker = tmp_path / ".ctstudio" / "built" / "course_model.backend"
+    marker.parent.mkdir(parents=True)
+    marker.write_bytes(text)
+    assert built_backend(tmp_path) is None

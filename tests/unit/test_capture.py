@@ -288,3 +288,17 @@ def test_an_unedited_model_is_refused_like_lock_and_discard(project: Project) ->
 def test_a_wine_rszst_is_left_to_the_adapter(project: Project, rszst: FakeRszst) -> None:
     capture_edit(project, ToolLocation(Path("rszst.exe"), None, "managed", "wine"))
     assert rszst.executables == [None, None]
+
+
+def test_a_last_build_made_by_abmatt_is_refused(project: Project, rszst: FakeRszst) -> None:
+    """P7-GATE review: backend "default" built with ABMatt (no direct RiiStudio CLI)."""
+    assert project.manifest.components.course_model.backend == "default"
+    write(project.root / BUILT_DIR / "course_model.backend", b"abmatt")
+    error = refused(project)
+    assert error.user_message == (
+        "The last build made the course model with ABMatt, because RiiStudio CLI could not run "
+        "directly, and ABMatt cannot reapply captured edits, so the course model was not captured."
+    )
+    assert error.hint is not None and error.hint.startswith("Your edit was not touched. Set up")
+    write(project.root / BUILT_DIR / "course_model.backend", b"rszst")
+    capture_edit(project, RSZST)  # a model RiiStudio CLI made is captured

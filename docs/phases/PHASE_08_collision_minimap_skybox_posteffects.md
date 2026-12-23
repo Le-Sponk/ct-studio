@@ -78,5 +78,15 @@ E2E test (`slow`): fixture `.blend` + fixture KMP → complete SZS with all auto
 skipped without game files) → `wszst check` issues limited to the known list.
 **Acceptance:** green on Linux + Windows integration CI.
 
+### [ ] P8-T09 — Cut-out materials with an alpha test (P7-GATE review)
+A material whose transparency is Cut-out (binary alpha; MKW_DOMAIN.md "alpha test") is built
+as solid today (`core/materials/rules.py`, the Materials window says so). Measure what each
+backend does with it first (rszst import of a binary-alpha DAE material; ABMatt's pixel mode
+and alpha compare settings), then set the alpha test (compare greater/equal with a reference
+near 128, pixel mode alpha test) on both backends, read it back with CT Studio's BRRES reader
+and drop the "built as solid" notes. Pictures: a fence texture in Dolphin, clear pixels clear.
+**Acceptance:** real-tool tests on both backends assert the alpha-test settings in the built
+model; HC2's fence check (step 2) passes or its finding is recorded here.
+
 ### [ ] P8-GATE — Phase review
 ### [ ] P8-DEEPCLEAN — Deep Clean #2

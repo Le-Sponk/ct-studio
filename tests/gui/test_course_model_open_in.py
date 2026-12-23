@@ -242,3 +242,25 @@ def test_other_parts_and_failed_opens_say_nothing_more(qtbot: QtBot, tmp_path: P
         assert settled(qtbot, lambda: not services.launch.busy and len(work.calls) == 3)
         assert page.launch_notice.text().startswith("Could not open")
         assert NOTE not in page.launch_notice.text()
+
+
+def test_a_model_last_built_by_abmatt_offers_no_keep_material_edits(
+    qtbot: QtBot, tmp_path: Path
+) -> None:
+    """P7-GATE review: backend "default", but the last build used ABMatt."""
+    with owned(tmp_path) as (services, project, _work):
+        marker = project.root / ".ctstudio" / "built" / "course_model.backend"
+        marker.parent.mkdir(parents=True, exist_ok=True)
+        marker.write_text("abmatt", encoding="utf-8")
+        page = Dashboard(services)
+        qtbot.addWidget(page)
+        page.set_project(project)
+        assert settled(qtbot, lambda: not page.busy and not services.status.busy)
+        card = page.cards["course_model"]
+        card.show_status(EDITED)
+        assert card.outside.keep_button.isHidden() and not card.outside.lock_button.isHidden()
+        marker.write_text("rszst", encoding="utf-8")
+        page.set_project(project, changed=True)
+        assert settled(qtbot, lambda: not page.busy and not services.status.busy)
+        card.show_status(EDITED)
+        assert not card.outside.keep_button.isHidden()

@@ -265,6 +265,10 @@ class MainWindow(QMainWindow):
                 self._details.problem.setText("Work is still finishing. Wait, then close again.")
                 event.ignore()
                 return
+            if self._details.unsaved:  # it asks Discard or Cancel; the window stays open
+                self._details.reject()
+                event.ignore()
+                return
         # no export on save or collection review starts meanwhile, not even when closing the
         # details frees the page or the stopped build or launch frees the window
         self.dashboard.export_on_save.closing(True)

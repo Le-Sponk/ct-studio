@@ -14,6 +14,7 @@ from PySide6.QtWidgets import (
     QHBoxLayout,
     QLabel,
     QLineEdit,
+    QMessageBox,
     QPushButton,
     QVBoxLayout,
     QWidget,
@@ -58,6 +59,7 @@ class ProjectDetailsDialog(QDialog):
         self._snapshot: DetailsSnapshot | None = None
         self._busy = False
         self._owns_edit = False
+        self.question: QMessageBox | None = None  # "Discard …?" while it is asked
         self._worker = JoinedWorker(
             self.worker_name,
             self._completed,
@@ -235,9 +237,44 @@ class ProjectDetailsDialog(QDialog):
             )
         self._controls()
 
+    @property
+    def unsaved(self) -> bool:
+        """Choices made here and not saved (windows with a table say so)."""
+        return False
+
     def reject(self) -> None:
-        if not self._busy:
+        """Cancel, Escape and the title bar's close come here: ask before losing choices."""
+        if self._busy or self.question is not None:
+            return
+        if not self.unsaved:
             super().reject()
+            return
+        discard, cancel = QMessageBox.StandardButton.Discard, QMessageBox.StandardButton.Cancel
+        question = QMessageBox(
+            QMessageBox.Icon.Question,
+            "Unsaved changes",
+            f"Discard your unsaved changes to the {self.SUBJECT} and close?",
+            discard | cancel,
+            self,
+        )
+        question.setObjectName("detailsUnsavedQuestion")
+        question.setDefaultButton(cancel)
+        self.question = question
+        question.finished.connect(self._answered)
+        question.open()
+
+    def _answered(self, _result: int) -> None:
+        question, self.question = self.question, None
+        if question is None:
+            return
+        question.deleteLater()
+        if question.clickedButton() is question.button(QMessageBox.StandardButton.Discard):
+            self.close_now()
+
+    def close_now(self) -> None:
+        """Close without asking (Discard, the end of a test); never while work runs."""
+        if not self._busy:
+            QDialog.reject(self)
 
     def _release(self, _result: int) -> None:
         if self._owns_edit:

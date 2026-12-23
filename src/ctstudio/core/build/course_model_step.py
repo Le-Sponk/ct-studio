@@ -21,7 +21,9 @@ an input changes (or a tool's version). The run
 analyses the pictures, builds in a work folder inside ``.ctstudio/`` (one left by a killed
 run is removed first; this one afterwards), and reports the run's notes as warnings. It
 keeps a copy of the model in ``.ctstudio/built/`` (``BUILT_DIR``): Keep & capture compares
-an outside edit with it (``components.capture``, P7-T07a).
+an outside edit with it (``components.capture``, P7-T07a). Beside it, ``<part>.backend`` says
+which model tool made it: with backend "default" that is ABMatt whenever RiiStudio CLI cannot
+run directly, and ABMatt cannot reapply captured edits (``made_by_abmatt``, P7-GATE review).
 """
 
 from __future__ import annotations
@@ -141,6 +143,7 @@ def course_model_step(
         built = root / BUILT_DIR / spec.outputs[0]
         built.parent.mkdir(parents=True, exist_ok=True)
         atomic_write_bytes(built, target.read_bytes())  # what an outside edit is compared with
+        atomic_write_bytes(built.with_name(f"{part}.backend"), backend.encode())
         return NodeResult(tuple(_issue(spec, note) for note in result.notes))
 
     def pictures() -> tuple[Path, ...]:
@@ -161,6 +164,20 @@ def course_model_step(
         component=part,
         late_inputs=pictures,
     )
+
+
+def built_backend(root: Path, part: str = PART) -> BackendId | None:
+    """The model tool that made the copy in ``BUILT_DIR``; None before one was recorded."""
+    try:
+        text = (root / BUILT_DIR / f"{part}.backend").read_text(encoding="utf-8").strip()
+    except (OSError, UnicodeError):
+        return None
+    return "abmatt" if text == "abmatt" else "rszst" if text == "rszst" else None
+
+
+def made_by_abmatt(root: Path, manifest: Manifest) -> bool:
+    """The project names ABMatt, or its last build used it: captured edits cannot go back."""
+    return manifest.components.course_model.backend == "abmatt" or built_backend(root) == "abmatt"
 
 
 def _params(manifest: Manifest, part: str, backend: BackendId, model: str) -> dict[str, object]:

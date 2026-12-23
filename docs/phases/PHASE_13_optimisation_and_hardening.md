@@ -180,7 +180,7 @@ From the Deep Clean #1 consistency audit (docs/reviews/DEEP_CLEAN_1.md):
   P7-T08 (they pass in the gate and CI). Find why the banner's label heights do not settle.
 - Keep material edits… under ABMatt (P7-T08 review 2): the button is hidden, but
   `DashboardOutside.request("course_model", "keep")` still opens the Materials window. Refuse
-  it in `_allowed` when `keeps_by_abmatt`; test that a direct request emits nothing.
+  it in `_allowed` when `made_by_abmatt`; test that a direct request emits nothing.
 - Hand edits of ctstudio.toml while a project is open (P7-T08 review 2, older behaviour):
   a changed `backend` is read only on reopen, yet the Materials window's ABMatt hint says to
   edit the file. Reload the project file when it changes, or add "then reopen the project"
@@ -197,6 +197,27 @@ From the Deep Clean #1 consistency audit (docs/reviews/DEEP_CLEAN_1.md):
 - The "Export only: … kept" log line is labelled `[blender_export]` though it is CT Studio's
   note (P7-T05e2 review): give it its own label (e.g. `ctstudio`) once nothing reads the
   label of export lines.
+- Phase 7 review (P7-GATE, Consider):
+  - Hook scripts are read (`_hooks`, `shown_text`) and `HookTrust.load`/`allow` run on the
+    GUI thread: a huge script blocks the window. Cap the read or use a worker.
+  - `core/build/hooks.py` builds the runner flags itself (`cmd /c`, `-NoProfile
+    -ExecutionPolicy Bypass -File`, `py -3`); checklist §2 puts tool flags in `core/tools`
+    adapters, recorded in TOOLS.md. Move them there.
+  - Each Allow leaves one more `hook_trust.json.<time>.bak` with no limit, and its
+    load-then-write can lose an allowance a second CT Studio made meanwhile. Keep a few
+    backups; re-read under a lock or merge before writing.
+  - A UTF-16 `.ps1` shows as replacement characters in the hook question: say "not UTF-8:
+    open it to read it" instead.
+  - A `post_stage` hook that rewrites `course_model.brres` makes capture say it has "no copy
+    of the course model it last built", hiding the reason: say the model changed after the
+    build (a hook) when the stage record no longer matches.
+  - Notes say "Your BrawlCrate edits" for RiiStudio edits too (`pipelines/course_model.py`
+    152, 195): say "outside edits" or name the program.
+  - Choosing IA8 (grey) for a colour picture (`glass.png` in the textures screenshot) gives
+    no warning: warn that its colours are lost.
+  - The Keep material edits… banner is set when the project is bound, so a build that falls
+    back to ABMatt shows the button until the project is shown again (the Materials window
+    and capture itself refuse, with the reason). Refresh `offer_keep` after a build.
 
 ### [ ] P13-T05 — Dependency & size audit
 Remove unused dependencies; check licences; package size budget; exclude unused Qt plugins/translations.

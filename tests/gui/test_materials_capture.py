@@ -30,6 +30,7 @@ from ctstudio.core.project.settings import SettingsError
 from ctstudio.core.tools.discovery import ToolLocation
 from ctstudio.gui import materials_service
 from ctstudio.gui.materials_model import CULL
+from ctstudio.gui.views.materials_dialog import ABMATT_BUILT
 
 pytestmark = [pytest.mark.gui, pytest.mark.timeout(60)]
 
@@ -326,3 +327,16 @@ def test_an_abmatt_project_cannot_keep_and_capture(qtbot: QtBot, tmp_path: Path)
         assert dialog.capture_button.toolTip().endswith(
             'set backend = "default" under [components.course_model] in ctstudio.toml first.'
         )
+
+
+@pytest.mark.usefixtures("edited")
+def test_a_model_last_built_by_abmatt_cannot_keep_and_capture(qtbot: QtBot, tmp_path: Path) -> None:
+    project = materials_project(tmp_path)
+    assert project.manifest.components.course_model.backend == "default"
+    marker = project.root / ".ctstudio" / "built" / "course_model.backend"
+    marker.parent.mkdir(parents=True, exist_ok=True)
+    marker.write_text("abmatt", encoding="utf-8")
+    with materials(qtbot, project) as (dialog, _services):
+        assert not dialog.capture_button.isEnabled()
+        assert dialog.capture_button.toolTip().endswith(ABMATT_BUILT)
+        assert "set up RiiStudio CLI so it runs without Wine" in ABMATT_BUILT

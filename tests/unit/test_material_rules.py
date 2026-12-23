@@ -128,7 +128,8 @@ def test_hints() -> None:
     both = rule_of("water", MaterialOverride(cull="none")).hints
     assert both == (r.SEE_THROUGH, r.BOTH_SIDES)
     assert "Harry Potter" in r.SEE_THROUGH
-    assert "Use cutout" in r.SEE_THROUGH
+    # P7-GATE review: cut-out is built as solid until P8-T09, so it is not recommended yet
+    assert "built as solid for now" in r.SEE_THROUGH and "Use cutout" not in r.SEE_THROUGH
     assert rule_of("fence", MaterialOverride(cull="back")).hints == ()
 
 

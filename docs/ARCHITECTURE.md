@@ -53,22 +53,31 @@ src/ctstudio/
                  watch.py slots.py slots.json settings.py (user-level)
                  editor_preferences.py custom_tool_preferences.py wine_preferences.py
     components/  registry.py state.py status.py assign.py edited.py
+                 capture.py capture_diff.py capture_report.py   # Keep & capture (P7-T07a/b)
+                 forget.py                     # forget kept material edits (P7-T07c1)
     build/       node.py graph.py cache.py runner.py events.py part_state.py build_log.py
                  stage.py assemble.py objects.py validate.py project_build.py event_json.py
                  backups.py object_files.py blender_export.py folder_swap.py
                  course_model_step.py   # stage:course_model in auto mode, backend (P7-T05b1)
+                 model_summary.py       # the course model card's counts and notes (P7-T05c)
+                 hooks.py hook_trust.py # project hook scripts, which ones are allowed (P7-T06c)
     tools/       spec.py registry.py discovery.py availability.py versions.py doctor.py
                  process.py process_errors.py process_tree.py staging.py commands.py
                  wiimm.py wiimm_kcl.py wiimm_convert.py wiimm_objects.py wiimm_autoadd.py
                  rszst_install.py rszst_setup.py rszst_wine.py wine.py abmatt.py
                  abmatt_edit.py blender.py riistudio.py editors.py custom_editors.py
                  saved_editors.py folders.py             # planned: dolphin.py (Phase 11)
+                 abmatt_commands.py import_args.py   # ABMatt command file, import arguments
+                 wiimm_brres.py wszst_extra.py wszst_options.py   # wszst/wimgt BRRES, options
     bridge/      files.py job.py result.py inspection.py scene_checks.py   # read in Blender too
                  run.py addon.py issues.py scene_issues.py mapping.py mapping_names.py
                  preview.py                    # Blender bridge (§12, docs/dev/BRIDGE.md)
     formats/     magic.py brres.py   # brres: models/textures for inspect; planned: kcl.py kmp.py
     validation/  issues.py wszst_check.py report.py issue_parts.py   # planned: kmp_rules.py
     pipelines/   brres_backend.py   # BrresBackend interface + choose_backend (ADR-004)
+                 backends.py        # which backend a build uses, and its tools (P7-T05b1)
+                 rszst_backend.py abmatt_backend.py   # the two backends (P7-T01)
+                 texture_formats.py material_settings.py   # how each applies the choices
                  course_pictures.py # the export copy the course model import reads (P7-T05a1)
                  course_textures.py # which course textures are re-encoded, notes (P7-T05a2)
                  course_model.py    # the course model run: import → stage, notes (P7-T05a3)
@@ -77,6 +86,7 @@ src/ctstudio/
     materials/   rules.py dae_map.py overrides.py  # effective material settings, DAE material map (P7-T04a), override edits (P7-T04d1)
     (planned: more pipelines/ auto-mode stages)
   cli/           __init__.py (COMMANDS)  new.py status.py open_file.py doctor.py setup.py build.py
+                 capture.py forget.py   # Keep & capture and forget, project closed (P7-T07)
   gui/           app.py main_window.py window_dialogs.py settings_window.py services.py
                  crash.py watchdog.py gc_policy.py joined_worker.py offscreen_font.py
                  recent_projects.py appearance.py
@@ -87,7 +97,8 @@ src/ctstudio/
                  component_modes.py assign_text.py launch_text.py
                  mapping_service.py mapping_text.py mapping_prompt.py project_menu.py
                  export_on_save.py source_text.py textures_service.py textures_model.py
-                 materials_service.py materials_model.py
+                 materials_service.py materials_model.py material_filters.py
+                 hook_question.py   # the "allow these scripts?" question (P7-T06c2)
     views/       welcome_page.py new_project.py new_project_pages.py project_details.py
                  dashboard.py dashboard_page.py dashboard_follow.py dashboard_watch.py
                  header_buttons.py component_card.py card_files.py card_text.py
@@ -97,7 +108,8 @@ src/ctstudio/
                  tools_page.py machine_choice.py editors_page.py editors_parts.py
                  custom_tool_dialog.py advanced_page.py appearance_section.py
                  wine_prefix_section.py mapping_dialog.py source_card.py card_focus.py
-                 textures_dialog.py materials_dialog.py
+                 textures_dialog.py materials_dialog.py material_editors.py
+                 model_details.py   # the course model card's details (P7-T05c)
     (planned: viewport/ for the 3D preview, Phase 9)
   blender_bridge/ runner.py blender_scene.py run_job.py preview_mesh.py scene_checks.py
                  # inside Blender: stdlib, bpy and core/bridge's file modules (§2, BRIDGE.md)

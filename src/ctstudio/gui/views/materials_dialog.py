@@ -70,10 +70,22 @@ ABMATT_ONLY = (
     " This project makes its course model with ABMatt, which cannot put captured edits back: "
     'set backend = "default" under [components.course_model] in ctstudio.toml first.'
 )
+ABMATT_BUILT = (
+    " The last build made the course model with ABMatt, because RiiStudio CLI could not run "
+    "directly, and ABMatt cannot put captured edits back: set up RiiStudio CLI so it runs "
+    "without Wine, then build again."
+)
 CHANGED = "The project changed: close this window and open it again."
 UNSAVED_TIP = " Save or cancel your choices first."
 NAME_WIDTH = 200  # px at most for the name column
 PICTURES_WIDTH = 220
+
+
+def _abmatt_reason(loaded: MaterialsSnapshot | None) -> str:
+    """Why Keep & capture is off because ABMatt makes (or last made) the model; else ""."""
+    if loaded is None or not loaded.by_abmatt:
+        return ""
+    return ABMATT_ONLY if loaded.naming == "id" else ABMATT_BUILT
 
 
 class MaterialsDialog(ProjectDetailsDialog):
@@ -231,9 +243,9 @@ class MaterialsDialog(ProjectDetailsDialog):
         """Keep & capture: on after an outside edit, unless ABMatt makes the model."""
         loaded = self._loaded
         edited = loaded is not None and loaded.edited
-        abmatt = loaded is not None and loaded.naming == "id"  # ABMatt cannot reapply them
-        self.capture_button.setEnabled(free and edited and not abmatt)
-        why = ABMATT_ONLY if abmatt else wait or ("" if edited else NO_EDIT)
+        blocked = _abmatt_reason(loaded)
+        self.capture_button.setEnabled(free and edited and not blocked)
+        why = blocked or wait or ("" if edited else NO_EDIT)
         self.capture_button.setToolTip(CAPTURE_TIP + why)
 
     @override
@@ -242,6 +254,10 @@ class MaterialsDialog(ProjectDetailsDialog):
         not close the window)."""
         if event.key() not in (Qt.Key.Key_Return, Qt.Key.Key_Enter):
             super().keyPressEvent(event)
+
+    @property
+    def unsaved(self) -> bool:
+        return self.model.changed
 
     def _busy_text(self, saving: bool) -> str:
         if self._forgetting:

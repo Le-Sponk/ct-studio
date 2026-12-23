@@ -245,6 +245,10 @@ class TexturesDialog(ProjectDetailsDialog):
         focus = cast("QWidget | None", self.focusWidget())  # None when nothing has focus
         return focus is not None and any(b is focus or b.isAncestorOf(focus) for b in boxes)
 
+    @property
+    def unsaved(self) -> bool:
+        return self.model.changed
+
     def _busy_text(self, saving: bool) -> str:
         return "Saving the texture settings…" if saving else "Reading the course textures…"
 

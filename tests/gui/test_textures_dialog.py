@@ -44,7 +44,7 @@ def textures(qtbot: QtBot, project: Project) -> Generator[tuple[TexturesDialog, 
         yield dialog, services
     finally:
         idle = settled(qtbot, lambda: not dialog.busy)
-        dialog.reject()
+        dialog.close_now()  # tests may end with unsaved choices
         assert services.shutdown(10)
         assert idle, "the dialog was still busy at the end of the test"
 

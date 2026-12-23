@@ -12,12 +12,12 @@ from typing import TYPE_CHECKING
 
 from PySide6.QtCore import QObject
 
+from ctstudio.core.build.course_model_step import made_by_abmatt
 from ctstudio.core.errors import CTStudioError
 from ctstudio.core.project.manifest import Manifest
 from ctstudio.core.project.project import Project
 from ctstudio.gui.dashboard_reconcile import present_reconcile
 from ctstudio.gui.launch_controller import LaunchResult
-from ctstudio.gui.launch_text import keeps_by_abmatt
 
 if TYPE_CHECKING:
     from ctstudio.gui.views.dashboard import Dashboard
@@ -60,8 +60,8 @@ class DashboardOutside(QObject):
         self.clear()
         self._root, self._manifest = project.root, project.manifest
         course = self.page.cards.get("course_model")
-        if course is not None:  # ABMatt cannot put material edits back (P7-T08 review)
-            course.outside.offer_keep(not keeps_by_abmatt(project.manifest))
+        if course is not None:  # ABMatt cannot put material edits back (P7-T08, P7-GATE)
+            course.outside.offer_keep(not made_by_abmatt(project.root, project.manifest))
 
     def _eligible(self, project: Project) -> bool:
         return (

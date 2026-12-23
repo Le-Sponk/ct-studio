@@ -260,13 +260,18 @@ def test_a_script_changed_before_the_question_is_shown_as_it_is_now(
         )
 
 
-def test_allow_that_cannot_be_saved_says_so(qtbot: QtBot, tmp_path: Path) -> None:
+@pytest.mark.parametrize("blocked", ["trust file is a folder", "its folder is a file"])
+def test_allow_that_cannot_be_saved_says_so(qtbot: QtBot, tmp_path: Path, blocked: str) -> None:
     builds = HookBuilds()
     with overview(qtbot, tmp_path, builds) as (page, _services, project):
         script_in(project.root)
-        folder = tmp_path / "trust is a folder"
-        folder.mkdir()
-        page.builds.trust_path = folder
+        folder = tmp_path / "blocked"
+        if blocked == "trust file is a folder":
+            folder.mkdir()
+            page.builds.trust_path = folder
+        else:  # P7-GATE review: mkdir raised OSError past the Build page
+            folder.write_text("x", encoding="utf-8")
+            page.builds.trust_path = folder / "hook_trust.json"
         page.builds.ask_hooks = answering(True, [])
         with qtbot.capture_exceptions() as escaped:
             page.builds.start()

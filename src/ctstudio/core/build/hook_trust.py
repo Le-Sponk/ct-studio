@@ -17,6 +17,7 @@ from pathlib import Path
 from typing import cast
 
 from ctstudio.core import platform as ct_platform
+from ctstudio.core.errors import ProjectError
 from ctstudio.core.fsutil import replace_with_backup
 
 FILE_NAME = "hook_trust.json"
@@ -44,7 +45,14 @@ class HookTrust:
         """Allow these scripts (kind: fingerprint) for ``root``, and save."""
         self.projects.setdefault(_key(root), {}).update(fingerprints)
         text = json.dumps({"format": FORMAT, "projects": self.projects}, indent=2, sort_keys=True)
-        self.path.parent.mkdir(parents=True, exist_ok=True)
+        try:
+            self.path.parent.mkdir(parents=True, exist_ok=True)
+        except OSError as exc:  # P7-GATE review: a file in the way, no permission
+            raise ProjectError(
+                f"Could not make the folder for {self.path.name}, so the scripts were not allowed.",
+                hint=f"Check that {self.path.parent} can be a folder you may write to.",
+                details=f"path={self.path.parent}; error={exc}",
+            ) from exc
         replace_with_backup(self.path, (text + "\n").encode("utf-8"))
 
 

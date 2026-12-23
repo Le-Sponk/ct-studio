@@ -388,7 +388,7 @@ on both backends (texture override and material rule reach `inspect`; a preset c
 twice, the second wins; a JPG picture arrives as its pixels, not the stand-in) unless it
 moves to b for the budget.
 
-#### P7-T05b — Build graph wiring, backend choice, caching
+#### [x] P7-T05b — Build graph wiring, backend choice, caching (b1–b3 done)
 Split (2026-12-21, agent, owner may overrule) into b1–b3: the step and its planning alone pass
 the leaf budget, and the real-tool tests (with a3's) need their own review.
 
