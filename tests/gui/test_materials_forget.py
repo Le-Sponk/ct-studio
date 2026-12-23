@@ -64,6 +64,7 @@ def test_a_kept_material_is_marked_and_cannot_be_changed(qtbot: QtBot, tmp_path:
         assert not dialog.reset_button.isEnabled(), "a kept row has no choices to clear"
         assert dialog.forget_unused_button.isHidden() and dialog.unused.text() == ""
         assert not dialog.forget_unused_button.isEnabled(), "nothing unused to forget"
+        assert dialog.unknown.isHidden() and dialog.unused.isHidden(), "empty lines take no room"
 
 
 def test_forget_drops_the_selected_kept_edits_and_reads_the_table_again(
@@ -240,3 +241,17 @@ def test_a_forget_that_finished_after_the_project_changed_says_both(
         assert dialog.unused.text() == "" and dialog.forget_unused_button.isHidden()
         lost.clear()  # for the fixture's tidy close
     assert not (folder / "Road Main.rspreset").exists()
+
+
+def test_a_long_list_of_unused_kept_edits_names_a_few(qtbot: QtBot, tmp_path: Path) -> None:
+    project = materials_project(tmp_path)
+    kept(project, *(f"old{n}" for n in range(7)))
+    with materials(qtbot, project) as (dialog, _services):
+        assert dialog.unused.text() == (
+            "Kept BrawlCrate edits no material has now: 'old0', 'old1', 'old2' and 4 more."
+        )
+        click(qtbot, dialog, dialog.forget_unused_button)
+        assert dialog.problem.text().startswith(
+            "Forgot the kept edits to old0, old1, old2, old3, old4, old5, old6:"
+        )
+        assert dialog.unused.isHidden() and dialog.forget_unused_button.isHidden()

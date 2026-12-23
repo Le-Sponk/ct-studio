@@ -30,7 +30,8 @@ from ctstudio.core.project.project import Project
 from ctstudio.gui.materials_model import CULL, NOTES, TRANSPARENCY, WRAP_U
 from ctstudio.gui.materials_service import MANUAL, NO_EXPORT
 from ctstudio.gui.services import AppServices
-from ctstudio.gui.views.materials_dialog import MaterialEditors, MaterialsDialog
+from ctstudio.gui.views.material_editors import MaterialEditors
+from ctstudio.gui.views.materials_dialog import MaterialsDialog
 
 pytestmark = [pytest.mark.gui, pytest.mark.timeout(60)]
 

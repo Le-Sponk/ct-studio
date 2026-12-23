@@ -505,8 +505,8 @@ reports this. Before any overwrite of a file whose hash differs from what the ap
 wrote, a timestamped backup is made — no exceptions.
 
 Choices 2 and 3 are core functions in `core/components/edited.py`; the GUI offers them on
-the card's banner (§10). Choice 1 is `core/components/capture.py` (P7-T07a; its button is
-P7-T07c), for the course model only:
+the card's banner (§10). Choice 1 is `core/components/capture.py` (P7-T07a; Keep & capture in
+Project → Course materials…, P7-T07c2), for the course model only:
 - Each run of the course model step keeps a copy of the model it made in
   `.ctstudio/built/course_model.brres`. `capture_edit(project, rszst, *, materials=())`
   refuses unless that copy is the model the last build recorded (state.json digest), so
@@ -847,7 +847,11 @@ interrupts arrive as one `LaunchResult`; `edit_action`, `editor_action` (with `d
   under the backend's naming; `unused` lists those no material has), so their rows are
   marked read-only; `forget` runs `forget_captured` and loads again (`ForgetResult`, a
   refusal in `problem`). The window's Forget runs it on the same worker, keeps the selection
-  and is off while there are unsaved choices (a forget reloads the table).
+  and is off while there are unsaved choices (a forget reloads the table). Keep & capture
+  (P7-T07c2): `edited` (`edited.edited_files`) turns it on; `capture` runs `capture_edit`
+  with RiiStudio CLI (`capture_report.find_rszst`, Settings → Tools) and loads again
+  (`CaptureResult`: `capture_report.report`'s summary, or the refusal). The table's cell
+  editors are `gui/views/material_editors.py`.
 - Material rules (`core/materials/rules.py`, P7-T04a): each course-model material's
   transparency and cull from its override, else from the alpha classes of the pictures it uses
   (the exported DAE's material → picture map, `dae_map.py`), else opaque / cull front (ABMatt

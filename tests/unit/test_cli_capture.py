@@ -15,9 +15,9 @@ from edited_helpers import edit, made, stage, write
 from test_capture import BUILT, EDITED, SAVED, FakeRszst
 
 from ctstudio.__main__ import main
-from ctstudio.cli import capture as cli_capture
 from ctstudio.core.build.course_model_step import BUILT_DIR
 from ctstudio.core.components import capture as capture_module
+from ctstudio.core.components import capture_report
 from ctstudio.core.project.project import Project
 from ctstudio.core.tools.discovery import ToolLocation
 
@@ -56,7 +56,7 @@ def found(monkeypatch: pytest.MonkeyPatch, where: ToolLocation | None) -> list[o
         asked.append((getattr(spec, "id", spec), options.get("include_dev")))
         return where
 
-    monkeypatch.setattr(cli_capture, "discover", discover)
+    monkeypatch.setattr(capture_report, "discover", discover)
     return asked
 
 

@@ -12,36 +12,39 @@ Materials whose BrawlCrate edits are kept (P7-T07c1) show as kept and cannot be 
 here; "Forget kept edits" drops them for the selected materials (and the row below the
 table for kept edits no material has now) on the window's worker, says what it did and
 reads the table again. It is off while there are unsaved choices: forgetting reloads the
-table, which would lose them.
+table, which would lose them. "Keep & capture" (P7-T07c2), on after an Open in… edit of the
+built course model, keeps that edit's material changes the same way (``capture``) and
+shows what was kept.
 """
 
 from __future__ import annotations
 
-from functools import partial
 from pathlib import Path
 from typing import override
 
-import shiboken6
-from PySide6.QtCore import QAbstractItemModel, QItemSelectionModel, QObject, Qt
+from PySide6.QtCore import QItemSelectionModel, Qt
 from PySide6.QtGui import QKeyEvent
 from PySide6.QtWidgets import (
     QAbstractItemView,
-    QComboBox,
     QDialog,
     QHBoxLayout,
     QPushButton,
-    QStyledItemDelegate,
-    QStyleOptionViewItem,
     QTableView,
     QVBoxLayout,
     QWidget,
 )
 
 from ctstudio.core.project.project import Project
-from ctstudio.gui.materials_model import CHOICES_ROLE, Index, MaterialsModel
-from ctstudio.gui.materials_service import ForgetResult, MaterialsService, MaterialsSnapshot
+from ctstudio.gui.materials_model import MaterialsModel
+from ctstudio.gui.materials_service import (
+    CaptureResult,
+    ForgetResult,
+    MaterialsService,
+    MaterialsSnapshot,
+)
 from ctstudio.gui.project_details import DetailsSnapshot
 from ctstudio.gui.services import AppServices
+from ctstudio.gui.views.material_editors import MaterialEditors
 from ctstudio.gui.views.plain import plain_label
 from ctstudio.gui.views.project_details import ProjectDetailsDialog
 from ctstudio.gui.views.textures_dialog import reason
@@ -57,6 +60,15 @@ INTRO = (
 FORGET_TIP = (
     "Drop the BrawlCrate edits kept for the selected materials, so your settings apply to "
     "them again from the next build. The kept files are moved aside as backups."
+)
+CAPTURE_TIP = (
+    "Keep the material changes made in BrawlCrate or RiiStudio to the built course model, so "
+    "every later build puts them back."
+)
+NO_EDIT = " Open the built course model in BrawlCrate or RiiStudio (Open in… on its card) first."
+ABMATT_ONLY = (
+    " This project makes its course model with ABMatt, which cannot put captured edits back: "
+    'set backend = "default" under [components.course_model] in ctstudio.toml first.'
 )
 CHANGED = "The project changed: close this window and open it again."
 UNSAVED_TIP = " Save or cancel your choices first."
@@ -78,6 +90,7 @@ class MaterialsDialog(ProjectDetailsDialog):
         self._materials_service = service if service is not None else MaterialsService()
         self._loaded: MaterialsSnapshot | None = None
         self._forgetting = False
+        self._capturing = False
         self.model = MaterialsModel()
         super().__init__(services, parent=parent)
         self.setObjectName("materialsDialog")
@@ -100,6 +113,9 @@ class MaterialsDialog(ProjectDetailsDialog):
         self.reset_button.clicked.connect(lambda: self.model.reset_rows(self.selected()))
         self.forget_button = _button(self, "materialsForget", "&Forget kept edits", FORGET_TIP)
         self.forget_button.clicked.connect(lambda: self._forget(self._kept_selected()))
+        self.capture_button = _button(self, "materialsCapture", "&Keep && capture", CAPTURE_TIP)
+        self.capture_button.clicked.connect(self._capture)
+        row.addWidget(self.capture_button)
         row.addStretch()
         row.addWidget(self.forget_button)
         row.addWidget(self.reset_button)
@@ -157,6 +173,7 @@ class MaterialsDialog(ProjectDetailsDialog):
         note = self.model.note(rows[0]) if len(rows) == 1 else ""
         name = self.model.rules[rows[0]].name if note else ""
         self.details.setText(f"{name}: {note}" if note else "")
+        self.details.setVisible(bool(note))  # an empty line takes no room from the table
         self._controls()
 
     def _kept_selected(self) -> tuple[str, ...]:
@@ -178,18 +195,13 @@ class MaterialsDialog(ProjectDetailsDialog):
         loaded = self._loaded
         unknown = loaded.unknown(self.model.overrides) if loaded is not None else ()
         self.unknown.setText(
-            f"Settings saved for materials the export no longer has: "
-            f"{', '.join(repr(u) for u in unknown)}."
-            if unknown
-            else ""
+            _listed("Settings saved for materials the export no longer has", unknown)
         )
         unused = self._unused()
-        self.unused.setText(
-            f"Kept BrawlCrate edits no material has now: {', '.join(repr(u) for u in unused)}."
-            if unused
-            else ""
-        )
+        self.unused.setText(_listed("Kept BrawlCrate edits no material has now", unused))
         self.forget_unused_button.setVisible(bool(unused))
+        self.unknown.setVisible(bool(unknown))  # empty lines take no room from the table
+        self.unused.setVisible(bool(unused))
 
     def _controls(self) -> None:
         super()._controls()
@@ -205,11 +217,24 @@ class MaterialsDialog(ProjectDetailsDialog):
         rules = self.model.rules
         chosen = editable and any(not rules[row].captured for row in self.selected())
         self.reset_button.setEnabled(chosen)
-        forgetting = editable and not self.model.changed  # a forget reloads the table
+        self._kept_controls(editable and not self.model.changed)  # they reload the table
+
+    def _kept_controls(self, forgetting: bool) -> None:
+        """Forget and Keep & capture: off while busy, read-only or with unsaved choices."""
         self.forget_button.setEnabled(forgetting and bool(self._kept_selected()))
         self.forget_unused_button.setEnabled(forgetting and bool(self._unused()))
         wait = UNSAVED_TIP if self.model.changed else ""
         self.forget_button.setToolTip(FORGET_TIP + wait)
+        self._capture_controls(forgetting, wait)
+
+    def _capture_controls(self, free: bool, wait: str) -> None:
+        """Keep & capture: on after an outside edit, unless ABMatt makes the model."""
+        loaded = self._loaded
+        edited = loaded is not None and loaded.edited
+        abmatt = loaded is not None and loaded.naming == "id"  # ABMatt cannot reapply them
+        self.capture_button.setEnabled(free and edited and not abmatt)
+        why = ABMATT_ONLY if abmatt else wait or ("" if edited else NO_EDIT)
+        self.capture_button.setToolTip(CAPTURE_TIP + why)
 
     @override
     def keyPressEvent(self, event: QKeyEvent) -> None:
@@ -221,11 +246,13 @@ class MaterialsDialog(ProjectDetailsDialog):
     def _busy_text(self, saving: bool) -> str:
         if self._forgetting:
             return "Forgetting the kept edits…"
+        if self._capturing:
+            return "Keeping the material edits…"
         return "Saving the material settings…" if saving else "Reading the course materials…"
 
     @staticmethod
     def _result_root(result: object) -> Path | None:
-        if isinstance(result, ForgetResult):
+        if isinstance(result, ForgetResult | CaptureResult):
             result = result.snapshot
         if isinstance(result, MaterialsSnapshot):
             result = result.details
@@ -249,11 +276,19 @@ class MaterialsDialog(ProjectDetailsDialog):
         self._forgetting = True
         self._start(lambda: self._materials_service.forget(project, materials))
 
+    def _capture(self) -> None:
+        project = self.project
+        if self._busy or not self._allowed() or project is None:
+            return
+        self._capturing = True
+        self._start(lambda: self._materials_service.capture(project))
+
     def _completed(self, payload: object) -> None:
         self._busy = False
-        forgetting, self._forgetting = self._forgetting, False
-        said = _forget_text(payload) if forgetting else None
-        if isinstance(payload, ForgetResult):
+        action = _action(self._forgetting, self._capturing, self._saving)
+        self._forgetting = self._capturing = False
+        said = _said(payload)
+        if isinstance(payload, ForgetResult | CaptureResult):
             payload = payload.snapshot
         project = self.project if self._allowed() else None  # None: the project changed
         if isinstance(payload, MaterialsSnapshot) and project is not None:
@@ -263,12 +298,11 @@ class MaterialsDialog(ProjectDetailsDialog):
                 QDialog.accept(self)
                 return
             self._show(payload, said)
-        elif said is not None:  # forgotten, but the project changed meanwhile
+        elif said is not None:  # forgotten or captured, but the project changed meanwhile
             self.problem.setText(f"{said}\n{CHANGED}")
             self._loaded = None  # what is listed may be gone: nothing is listed until reopened
         else:
-            doing = "forget the kept edits of" if forgetting else "save" if self._saving else "read"
-            self.problem.setText(f"Could not {doing} the course materials. {reason(payload)}")
+            self.problem.setText(f"Could not {action} the course materials. {reason(payload)}")
         self._footer()
 
     def _show(self, loaded: MaterialsSnapshot, said: str | None) -> None:
@@ -280,6 +314,16 @@ class MaterialsDialog(ProjectDetailsDialog):
         self.problem.setText(" ".join(t for t in (said, loaded.note) if t))
 
 
+def _listed(what: str, names: tuple[str, ...], most: int = 3) -> str:
+    """``what: 'a', 'b', 'c' and N more.``; empty without names (a long list would push the
+    table off the window)."""
+    if not names:
+        return ""
+    shown = ", ".join(repr(name) for name in names[:most])
+    more = f" and {len(names) - most} more" if len(names) > most else ""
+    return f"{what}: {shown}{more}."
+
+
 def _button(parent: QWidget, name: str, text: str, tip: str) -> QPushButton:
     button = QPushButton(text, parent)
     button.setObjectName(name)
@@ -288,8 +332,19 @@ def _button(parent: QWidget, name: str, text: str, tip: str) -> QPushButton:
     return button
 
 
-def _forget_text(result: object) -> str | None:
-    """What a forget did, before the table's own note; None when it did not finish."""
+def _action(forgetting: bool, capturing: bool, saving: bool) -> str:
+    if forgetting:
+        return "forget the kept edits of"
+    if capturing:
+        return "keep the edits to"
+    return "save" if saving else "read"
+
+
+def _said(result: object) -> str | None:
+    """What a forget or capture did, before the table's own note; None when neither
+    finished."""
+    if isinstance(result, CaptureResult):
+        return result.problem or result.summary
     if not isinstance(result, ForgetResult):
         return None
     if result.problem is not None:
@@ -297,52 +352,3 @@ def _forget_text(result: object) -> str | None:
     names = ", ".join(result.forgotten)
     them = "it" if len(result.forgotten) == 1 else "them"
     return f"Forgot the kept edits to {names}: your settings apply to {them} from the next build."
-
-
-class MaterialEditors(QStyledItemDelegate):
-    """A list of a setting's choices, from the model's ``CHOICES_ROLE``."""
-
-    def __init__(self, parent: QObject | None = None) -> None:
-        super().__init__(parent)
-        self._open: QWidget | None = None
-
-    def finish(self) -> None:
-        """Commit and close the editor still open in a cell, if any."""
-        editor, self._open = self._open, None
-        if editor is not None and shiboken6.isValid(editor):  # Qt may have deleted it
-            self.commitData.emit(editor)
-            self.closeEditor.emit(editor, QStyledItemDelegate.EndEditHint.NoHint)
-
-    @override
-    def destroyEditor(self, editor: QWidget, index: Index) -> None:
-        if editor is self._open:
-            self._open = None
-        super().destroyEditor(editor, index)
-
-    @override
-    def createEditor(self, parent: QWidget, option: QStyleOptionViewItem, index: Index) -> QWidget:
-        choices: object = index.data(CHOICES_ROLE)
-        if not isinstance(choices, tuple):
-            return super().createEditor(parent, option, index)
-        box = QComboBox(parent)
-        box.setObjectName("materialChoiceEditor")
-        for value, words in choices:  # pyright: ignore[reportUnknownVariableType]
-            box.addItem(str(words), value)  # pyright: ignore[reportUnknownArgumentType]
-        box.activated.connect(partial(self.picked, box))
-        self._open = box
-        return box
-
-    def picked(self, editor: QWidget, *_: object) -> None:
-        """A choice counts once it is picked, not only when the list closes: Save turns on
-        at once, and clicking it (it is off until then) does not take focus from the list."""
-        self.commitData.emit(editor)
-
-    @override
-    def setEditorData(self, editor: QWidget, index: Index) -> None:
-        if isinstance(editor, QComboBox):
-            editor.setCurrentIndex(editor.findData(index.data(Qt.ItemDataRole.EditRole)))
-
-    @override
-    def setModelData(self, editor: QWidget, model: QAbstractItemModel, index: Index) -> None:
-        if isinstance(editor, QComboBox):
-            model.setData(index, editor.currentData(), Qt.ItemDataRole.EditRole)

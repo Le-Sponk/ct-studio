@@ -20,6 +20,13 @@ needs RiiStudio CLI, which names them). ``unused`` lists kept edits no material 
 ``forget`` drops kept edits (``forget.forget_captured``) and reads everything again; a
 refusal or failure comes back in ``ForgetResult.problem`` with the reloaded table.
 
+``edited`` says whether the built course model was changed outside CT Studio (an Open in…
+edit, ``edited.edited_files``); ``capture`` keeps its material edits (P7-T07c2,
+``capture_edit`` with RiiStudio CLI as Settings → Tools find it) and reads everything again:
+``CaptureResult.summary`` says what was kept (``capture_report.brief``), ``problem`` why
+nothing was; a settings file that cannot be read is said too (the tools are looked for
+without it).
+
 ``save`` writes the override table into ``[components.course_model.materials]`` through
 Project details' stale-input checks (``persist_snapshot``). The service never publishes the
 manifest: the window does that on the GUI thread after joining.
@@ -36,8 +43,11 @@ from ctstudio.core.bridge.files import BridgeFileError
 from ctstudio.core.build.blender_export import last_export, recorded_files
 from ctstudio.core.build.course_model_step import CAPTURED_DIR, PART
 from ctstudio.core.build.model_summary import built_model
+from ctstudio.core.components.capture import capture_edit
+from ctstudio.core.components.capture_report import brief, find_rszst
+from ctstudio.core.components.edited import edited_files
 from ctstudio.core.components.forget import forget_captured, kept_materials
-from ctstudio.core.errors import ProjectError
+from ctstudio.core.errors import CTStudioError, ProjectError
 from ctstudio.core.formats.brres import BrresLayer
 from ctstudio.core.materials.dae_map import DaeMaterial, DaeReadError, material_textures
 from ctstudio.core.materials.overrides import Table
@@ -48,7 +58,9 @@ from ctstudio.core.materials.rules import (
     unknown_overrides,
 )
 from ctstudio.core.pipelines.course_model import MODEL
+from ctstudio.core.project import settings
 from ctstudio.core.project.project import Project
+from ctstudio.core.project.settings import SettingsError
 from ctstudio.core.textures.analyze import AlphaClass, TextureAnalysis, TextureAnalyzer
 from ctstudio.gui.project_details import DetailsSnapshot, ProjectDetailsService, persist_snapshot
 
@@ -76,6 +88,7 @@ class MaterialsSnapshot:
     note: str | None  # why there are no rows
     built: Mapping[str, tuple[BrresLayer, ...]] | None = None  # BRRES material → its layers
     captured: tuple[str, ...] = ()  # kept BrawlCrate edits, by BRRES material name
+    edited: bool = False  # the built course model was changed outside CT Studio
 
     @property
     def overrides(self) -> Table:
@@ -117,6 +130,16 @@ class ForgetResult:
     problem: str | None  # why nothing, or not everything, was forgotten
 
 
+@dataclass(frozen=True)
+class CaptureResult:
+    snapshot: MaterialsSnapshot  # read again after capturing (or trying to)
+    summary: str | None  # what was kept, left out and could not be used
+    problem: str | None  # why nothing was captured
+
+
+KEEP_ONE = "ctstudio capture --material NAME keeps one"
+
+
 class MaterialsService:
     """Blocking reads and saves; the caller owns the worker and the project's lifetime."""
 
@@ -148,7 +171,21 @@ class MaterialsService:
             return MaterialsSnapshot(details, (), {}, f"{exc.user_message} {exc.hint}")
         alpha = self._alpha(pictures)
         captured = kept_materials(details.root / CAPTURED_DIR / PART)
-        return MaterialsSnapshot(details, materials, alpha, None, _built(details), captured)
+        edited = bool(edited_files(project, PART))
+        return MaterialsSnapshot(details, materials, alpha, None, _built(details), captured, edited)
+
+    def capture(self, project: Project) -> CaptureResult:
+        """Keep the material edits of the edited course model, then read everything again."""
+        configured, unread = configured_rszst()
+        try:
+            captured = capture_edit(project, find_rszst(configured))
+            summary = brief(captured, project.root, keep_one=KEEP_ONE)
+            problem = None
+        except CTStudioError as exc:
+            summary, problem = None, str(exc)
+        if unread is not None:
+            problem = f"{problem or summary}\n{unread} RiiStudio CLI was looked for without it."
+        return CaptureResult(self.load(project), summary, problem)
 
     def forget(self, project: Project, materials: tuple[str, ...]) -> ForgetResult:
         """Drop the kept edits of ``materials``, then read everything again."""
@@ -193,3 +230,12 @@ def _built(details: DetailsSnapshot) -> dict[str, tuple[BrresLayer, ...]] | None
         return None
     course = [model for model in info.models if model.name == MODEL] or info.models[:1]
     return {m.name: m.layers for model in course for m in model.materials}
+
+
+def configured_rszst() -> tuple[Path | None, str | None]:
+    """RiiStudio CLI's path in Settings → Tools, and why the settings could not be read
+    (they then count as none)."""
+    try:
+        return settings.load().configured().get("rszst"), None
+    except SettingsError as exc:
+        return None, exc.user_message

@@ -203,7 +203,9 @@ Every line matches this JSON Schema (the tests check it):
 ## `ctstudio capture [FOLDER] [--material NAME]...`
 Keep the material edits made to the course model in BrawlCrate or RiiStudio (the card's
 "Edited outside CT Studio"), so every later build applies them (P7-T07a; ARCHITECTURE §8).
-It needs RiiStudio CLI and takes the project's lock (CT Studio must not have it open).
+It needs RiiStudio CLI and takes the project's lock (CT Studio must not have it open; in
+CT Studio it is Keep & capture in Project → Course materials…, P7-T07c2). The report is
+`capture_report.report`, shared with that window.
 Prints the kept materials with what changed, the materials left out because only their
 lighting colours changed (`--material NAME` keeps one anyway; repeatable) and any material
 only in the edit. Files: `overrides/captured/course_model/` (`*.rspreset`, `captured.json`,

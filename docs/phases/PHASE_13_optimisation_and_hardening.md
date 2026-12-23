@@ -166,6 +166,11 @@ From the Deep Clean #1 consistency audit (docs/reviews/DEEP_CLEAN_1.md):
   status checks already hash staged files the same way. Either keep the card's last summary
   while a build runs, or retry the replace on `PermissionError`; test with a slow reader
   holding the file open while a fake step replaces it.
+- Course materials window, Keep & capture (P7-T07c2 review 1): whether the built model was
+  edited outside CT Studio is read when the window loads, so an edit saved in BrawlCrate
+  while the window is open leaves the button off until the window is reopened. Read it
+  again when the window is activated; test: open with no edit, make `edited_files` report
+  one, activate the window, the button turns on.
 
 ### [ ] P13-T05 — Dependency & size audit
 Remove unused dependencies; check licences; package size budget; exclude unused Qt plugins/translations.
