@@ -210,6 +210,15 @@ only in the edit. Files: `overrides/captured/course_model/` (`*.rspreset`, `capt
 `CAPTURED.txt`; replaced files are backed up beside them). Exit status: 0 captured,
 1 nothing captured (the reason and what to do are printed), 2 bad command line.
 
+## `ctstudio forget [FOLDER] --material NAME...`
+Drop the material edits `ctstudio capture` kept for the course model, so the material rules
+apply to those materials again from the next build (P7-T07b). `--material` is required and
+repeatable; a name is the material's name in the built model, as `CAPTURED.txt` lists it.
+Each kept preset is moved aside as a backup in `overrides/captured/course_model/`
+(`<name>.rspreset.<time>.<id>.bak`) and the record is updated. Takes the project's lock.
+Exit status: 0 forgotten (prints the backups), 1 nothing forgotten or only partly (the
+reason and what to do are printed), 2 bad command line.
+
 ## `ctstudio open FILE [--with EDITOR] [--wine-prefix DIR]`
 
 - Picks the first installed editor for the file type: `.blend` Blender; `.brres` BrawlCrate,

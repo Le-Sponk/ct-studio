@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import argparse
+import shlex
 import shutil
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
@@ -12,6 +14,7 @@ from brres_build import Lay, Mat, Mdl, Tex, build
 from PIL import Image
 from test_course_model_pipeline import ARCHIVE, CMPR, FakeBackend, export, run, seen
 
+from ctstudio.cli import forget as cli_forget
 from ctstudio.core.formats.brres import ModelInfo
 from ctstudio.core.pipelines.brres_backend import (
     BackendUnsupported,
@@ -19,7 +22,12 @@ from ctstudio.core.pipelines.brres_backend import (
     MaterialSettings,
     TextureSpec,
 )
-from ctstudio.core.pipelines.course_model import CourseModelInput, CourseModelResult, ModelNote
+from ctstudio.core.pipelines.course_model import (
+    CourseModelInput,
+    CourseModelResult,
+    ModelNote,
+    forget_command,
+)
 from ctstudio.core.project.manifest import MaterialOverride, TextureOverride
 
 DAE = """<?xml version="1.0" encoding="utf-8"?>
@@ -183,6 +191,93 @@ def test_edits_kept_for_a_material_the_model_no_longer_has(tmp_path: Path) -> No
             "material_orphan",
             "Your BrawlCrate edits for material Old were kept but not used: the model has no "
             "material of that name now. Give it that name again in Blender, or forget those "
-            "edits.",
+            "edits (ctstudio forget --material Old).",
         )
     ]
+
+
+def test_a_kept_material_names_each_setting_of_yours_it_skipped(tmp_path: Path) -> None:
+    given = export(tmp_path)
+    captured = tmp_path / "captured"
+    captured.mkdir()
+    (captured / "Glass.rspreset").write_bytes(b"preset")
+    for override, skipped in (
+        (MaterialOverride(cull="none"), "which faces are drawn"),
+        (MaterialOverride(wrap_v="clamp"), "texture wrap"),
+        (
+            MaterialOverride(transparency="opaque", cull="back", wrap_u="mirror"),
+            "transparency, which faces are drawn, texture wrap",
+        ),
+    ):
+        result = run(
+            tmp_path,
+            CourseModelInput(
+                given.dae, given.pictures, given.analyses, {}, {"Glass": override}, captured
+            ),
+            FakeBackend(),
+        )
+        assert [n.text for n in result.notes if n.code == "material_kept"] == [
+            f"Glass: kept your BrawlCrate edits, so your settings for it ({skipped}) were not "
+            "used. To use them instead, forget those edits (ctstudio forget --material Glass)."
+        ]
+        shutil.rmtree(tmp_path / "work", ignore_errors=True)
+        shutil.rmtree(tmp_path / "stage", ignore_errors=True)
+
+
+def test_under_the_id_naming_the_command_names_the_kept_file(tmp_path: Path) -> None:
+    """A backend naming materials by id keeps "Road Main"'s edits as Road_Main.rspreset."""
+    folder = tmp_path / "exports"
+    folder.mkdir()
+    (folder / "course.dae").write_bytes(DAE.format(a="Road Main", a_id="Road_Main").encode())
+    for picture in ("road.png", "12.png"):
+        Image.new("RGB", (64, 64)).save(folder / picture)
+    materials = (
+        Mat("Road_Main", layers=(Lay("road"),)),
+        Mat("Numbered", layers=(Lay("12"), Lay("road"))),
+    )
+    archive, _at = build(
+        [Mdl("course", materials)],
+        (Tex("road", format=CMPR, images=4), Tex("12", format=CMPR, images=4)),
+    )
+    captured = tmp_path / "captured"
+    captured.mkdir()
+    (captured / "Road_Main.rspreset").write_bytes(b"preset")
+    given = CourseModelInput(
+        folder / "course.dae",
+        (folder / "road.png", folder / "12.png"),
+        {"road.png": seen(), "12.png": seen()},
+        {},
+        {"Road Main": MaterialOverride(cull="none")},
+        captured,
+    )
+    notes = run(tmp_path, given, FakeBackend(archive=archive, id="abmatt")).notes
+    assert [n.text for n in notes if n.code == "material_kept"] == [
+        "Road Main: kept your BrawlCrate edits, so your settings for it (which faces are drawn) "
+        "were not used. To use them instead, forget those edits (ctstudio forget --material "
+        "Road_Main)."
+    ]
+
+
+@pytest.mark.parametrize(
+    ("name", "shown"),
+    [
+        ("road_1", "ctstudio forget --material road_1"),
+        ("Pistë-2.b", "ctstudio forget --material Pistë-2.b"),
+        ("Road Main", 'ctstudio forget --material "Road Main"'),
+        ("a&b", 'ctstudio forget --material "a&b"'),
+        ("it's (old)", 'ctstudio forget --material "it\'s (old)"'),
+    ],
+)
+def test_the_forget_command_quotes_a_name_the_shell_would_split(name: str, shown: str) -> None:
+    assert forget_command(name) == shown
+    words = shlex.split(shown)  # what a shell hands the command
+    assert words[:2] == ["ctstudio", "forget"]
+    parser = argparse.ArgumentParser()
+    commands = parser.add_subparsers(dest="command")
+    cli_forget.add_parser(commands)
+    assert parser.parse_args(words[1:]).material == [name]
+
+
+@pytest.mark.parametrize("name", ['a"b', "$x", "x`y", "a%PATH%b", "-x", "wow!", "a\\b", "a\tb", ""])
+def test_a_name_no_shell_takes_safely_is_not_printed(name: str) -> None:
+    assert forget_command(name) == "ctstudio forget --material with the name CAPTURED.txt lists"

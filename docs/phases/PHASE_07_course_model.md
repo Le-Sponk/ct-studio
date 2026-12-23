@@ -593,6 +593,8 @@ may overrule). The comparison needs the model the build made: the step keeps a c
 lines, so material rules apply to it again; the orphan note names this control.
 **Acceptance:** a captured cull and xlu edit survives a rule that sets the opposite (rule
 present, edit kept, log names the skipped material); after forgetting, the rule applies.
+The control is `ctstudio forget --material NAME` until P7-T07c adds the button; the
+`material_kept` note names the skipped settings and the command (agent, owner may overrule).
 
 #### [ ] P7-T07c — Keep & capture and Forget in the Materials window
 After an Open in… edit of the built course model, the Materials window offers "Keep &

@@ -363,7 +363,10 @@ later). It lists the materials it kept and what changed in each (for example "ro
 faces are drawn"), and saves them in `overrides/captured/course_model/` (`CAPTURED.txt`
 lists them). A material whose only change is its lighting colours is left out, because
 saving in ABMatt rewrites those in every material; name it with `--material NAME` to keep
-it. Build again to use the kept edits; material rules leave those materials alone.
+it. Build again to use the kept edits; material rules leave those materials alone, and the
+build's notes say which of your settings were skipped. To let your material settings apply
+to a material again, run `ctstudio forget --material NAME` (CT Studio closed): its kept edit
+is moved aside as a backup and taken off the list, and the next build uses your settings.
 
 The choices are disabled in a read-only project, while statuses are being checked, during a
 build, while an edit dialog is open, or while another launch or file request is running.

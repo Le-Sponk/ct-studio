@@ -20,7 +20,10 @@ P6-T07 awaits the owner's decision)
   Later (agent): `--pt-dir` so the archive keeps the original's `./` folder (cosmetic;
   `wszst diff` lists every file as different without it).
 - P7-T07b — Forgetting captured edits per material, core and CLI (agent; P7-T05e2 waits
-  for the owner's two build-run answers, Needs human).
+  for the owner's two build-run answers, Needs human). Plan: `core/components/forget.py`
+  (presets moved aside as backups, record kept true), `ctstudio forget --material NAME`,
+  the kept/orphan notes name it; real-tool test: captured edits win over opposite rules
+  until forgotten.
 
 ## Done (newest first)
 - 2026-12-23 P7-T07a Capturing edits, core and CLI (`c8b760e`). `ctstudio capture` compares

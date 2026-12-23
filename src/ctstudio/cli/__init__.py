@@ -9,7 +9,7 @@ import argparse
 from collections.abc import Mapping
 from typing import Protocol
 
-from ctstudio.cli import build, capture, doctor, new, open_file, setup, status
+from ctstudio.cli import build, capture, doctor, forget, new, open_file, setup, status
 
 
 class Command(Protocol):
@@ -25,6 +25,7 @@ COMMANDS: Mapping[str, Command] = {
     "status": status,
     "build": build,
     "capture": capture,
+    "forget": forget,
     "open": open_file,
     "doctor": doctor,
     "setup": setup,

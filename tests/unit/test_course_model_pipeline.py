@@ -198,7 +198,15 @@ def test_captured_edits_are_passed_and_win(tmp_path: Path) -> None:
         )
     ]
     assert backend.presets == ["Glass.rspreset"]
-    assert ModelNote("material_kept", "Glass: kept your BrawlCrate edits.") in result.notes
+    assert (  # its own transparency setting is skipped, and the note says how to use it
+        ModelNote(
+            "material_kept",
+            "Glass: kept your BrawlCrate edits, so your settings for it (transparency) were "
+            "not used. To use them instead, forget those edits (ctstudio forget --material "
+            "Glass).",
+        )
+        in result.notes
+    )
     assert (
         ModelNote("texture_captured", "glass.png: kept as your BrawlCrate edits left it.")
         in result.notes

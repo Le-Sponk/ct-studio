@@ -151,11 +151,52 @@ def _orphans(captured: Sequence[str], info: ModelInfo) -> list[ModelNote]:
             "material_orphan",
             f"Your BrawlCrate edits for material {name} were kept but not used: the model has "
             "no material of that name now. Give it that name again in Blender, or forget "
-            "those edits.",
+            f"those edits ({forget_command(name)}).",
         )
         for name in captured
         if name not in have
     ]
+
+
+def forget_command(material: str) -> str:
+    """The command that forgets a material's captured edits (P7-T07b), quoted when needed. A
+    name no shell takes as it is inside double quotes (``"$`%!\\``, a leading ``-``,
+    control characters) is not printed: CAPTURED.txt lists it."""
+    if (
+        not material
+        or material[0] == "-"
+        or not material.isprintable()
+        or _UNQUOTABLE & set(material)
+    ):
+        return "ctstudio forget --material with the name CAPTURED.txt lists"
+    plain = all(c.isalnum() or c in "_-." for c in material)
+    return f"ctstudio forget --material {material if plain else f'{chr(34)}{material}{chr(34)}'}"
+
+
+_UNQUOTABLE = frozenset('"$`%!\\')
+
+
+def _kept(rule: MaterialRule, naming: str) -> str:
+    """A captured material keeps its edits; say which of your own settings were skipped."""
+    yours = [
+        what
+        for what, source in (
+            ("transparency", rule.transparency_source),
+            ("which faces are drawn", rule.cull_source),
+            (
+                "texture wrap",
+                "yours" if "yours" in (rule.wrap_u_source, rule.wrap_v_source) else "",
+            ),
+        )
+        if source == "yours"
+    ]
+    if not yours:
+        return f"{rule.name}: kept your BrawlCrate edits."
+    return (
+        f"{rule.name}: kept your BrawlCrate edits, so your settings for it "
+        f"({', '.join(yours)}) were not used. To use them instead, forget those edits "
+        f"({forget_command(rule.name if naming == 'name' else rule.id)})."
+    )
 
 
 def _alpha(given: CourseModelInput) -> dict[str, AlphaClass]:
@@ -187,11 +228,7 @@ def _presets(captured: Path | None, folder: Path) -> Path | None:
 
 def _material_notes(rules: Sequence[MaterialRule], wanted: Changes, naming: str) -> list[ModelNote]:
     by_name = {rule.name: rule for rule in rules}
-    notes = [
-        ModelNote("material_kept", f"{r.name}: kept your BrawlCrate edits.")
-        for r in rules
-        if r.captured
-    ]
+    notes = [ModelNote("material_kept", _kept(r, naming)) for r in rules if r.captured]
     notes += [
         ModelNote(
             "material_absent",

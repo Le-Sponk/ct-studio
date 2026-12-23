@@ -307,7 +307,7 @@ def _record(folder: Path, saved: tuple[MaterialChange, ...]) -> None:
     preset still holds), and nothing is rewritten when the record is already right."""
     if not saved:
         return  # nothing saved now: an earlier record stays as it is
-    entries = _entries(folder / RECORD)
+    entries = recorded_entries(folder / RECORD)
     stamp = datetime.now(UTC).strftime("%Y-%m-%d %H:%M UTC")
     changed = False
     for change in saved:
@@ -330,7 +330,7 @@ def _fields(entry: Mapping[str, object] | None) -> list[str]:
     return [str(f) for f in cast(list[object], old)] if isinstance(old, list) else []
 
 
-def _entries(path: Path) -> dict[str, dict[str, object]]:
+def recorded_entries(path: Path) -> dict[str, dict[str, object]]:
     """The recorded materials; a missing or damaged record counts as none (it is backed up
     before it is replaced)."""
     try:

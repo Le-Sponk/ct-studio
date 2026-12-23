@@ -6,6 +6,8 @@ opens it, as when CT Studio is not running.
 
 from __future__ import annotations
 
+import sys
+import types
 from pathlib import Path
 
 import pytest
@@ -20,6 +22,18 @@ from ctstudio.core.project.project import Project
 from ctstudio.core.tools.discovery import ToolLocation
 
 pytestmark = pytest.mark.timeout(30)
+
+
+@pytest.fixture(autouse=True)
+def no_gui(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A command that is not dispatched must fail fast, not open the real window."""
+    fake = types.ModuleType("ctstudio.gui.app")
+
+    def run_gui(*_args: object) -> int:
+        raise AssertionError("the GUI must not start")
+
+    fake.run_gui = run_gui  # type: ignore[attr-defined]
+    monkeypatch.setitem(sys.modules, "ctstudio.gui.app", fake)
 
 
 def edited_project(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> tuple[Path, FakeRszst]:

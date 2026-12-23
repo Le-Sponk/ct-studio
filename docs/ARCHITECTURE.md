@@ -522,6 +522,13 @@ P7-T07c), for the course model only:
 - The edited model is left in place; the next build backs it up and replaces it.
   Refusals use `edited.checked_edit` (as Lock and Discard), and also an ABMatt-only
   project (it cannot reapply presets).
+- `forget.forget_captured(project, materials)` (P7-T07b, `ctstudio forget`) moves each named
+  preset aside as a backup (`<name>.rspreset.<time>.<id>.bak`, which no build reads) and
+  makes the record list exactly the presets still kept, so material rules apply to those
+  materials again from the next build. Every name is checked first (a name with no kept
+  edits refuses, changing nothing); a failure partway says what was forgotten. The build's
+  `material_kept` note names the user's settings it skipped and the forget command, and the
+  `material_orphan` note names the command too.
 - `edited_files(project, part)` lists the outputs changed, or added to an output folder, since
   they were made (`status.output_changes`, the comparison the status uses). A gone output is
   not an edit.

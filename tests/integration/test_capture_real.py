@@ -1,10 +1,11 @@
-"""P7-T07a: Keep & capture with the real tools, through a changed export.
+"""P7-T07a/b: Keep & capture, and forgetting it, with the real tools.
 
 The course model is made from the rszst 5.11.5 fixture export, as a build would, and the
 build's record and kept copy are written. ABMatt then changes two materials the way a
 BrawlCrate edit does; ``capture_edit`` (real rszst) keeps them and says what changed. The
 export then changes (a material renamed) and the model is made again with the captured
-edits: the kept edit persists, and the renamed material's capture is reported.
+edits: the kept edit persists, and the renamed material's capture is reported. Captured
+edits also win over material rules that set the opposite, until they are forgotten (P7-T07b).
 """
 
 from __future__ import annotations
@@ -16,7 +17,8 @@ from test_course_model_run_real import FILES, INPUTS, NEEDS_RSZST, backend, mate
 from test_course_model_run_real import pytestmark as course_model_marks
 
 from ctstudio.core.build.course_model_step import BUILT_DIR, CAPTURED_DIR
-from ctstudio.core.components.capture import SUMMARY, capture_edit
+from ctstudio.core.components.capture import SUMMARY, Capture, capture_edit
+from ctstudio.core.components.forget import forget_captured
 from ctstudio.core.components.state import (
     GENERATED_DIR,
     ProjectState,
@@ -25,6 +27,7 @@ from ctstudio.core.components.state import (
     save_state,
 )
 from ctstudio.core.components.status import State, evaluate, settings_key
+from ctstudio.core.project.manifest import MaterialOverride
 from ctstudio.core.project.project import Project
 from ctstudio.core.tools.abmatt_edit import MaterialEdit, edit_materials
 from ctstudio.core.tools.discovery import ToolLocation
@@ -55,27 +58,36 @@ def renamed(export: Path, old: str, new: str) -> None:
     dae.write_text(changed, encoding="utf-8")
 
 
-def test_a_captured_edit_persists_through_a_changed_export(tmp_path: Path) -> None:
+def an_export(tmp_path: Path) -> Path:
     export = tmp_path / "export é"
     export.mkdir()
     for name in FILES:
         shutil.copyfile(INPUTS / name, export / name)
-    with Project.create(tmp_path / "Pistë 日本", "T") as project:
-        target = made_by_a_build(project, export)
-        edit_materials(  # what a BrawlCrate edit leaves (ABMatt rewrites every material)
-            target,
-            [
-                MaterialEdit("road", "course", cull="none"),
-                MaterialEdit("fence", "course", xlu=True),
-            ],
-            executable=tp.ABMATT,
-            wimgt=tp.WIMGT,
-        )
-        for backup in target.parent.glob("course_model.brres.*.bak"):
-            backup.unlink()  # edit_materials' own backup: not an output of the build
-        assert evaluate(project, ())["course_model"].state == State.EDITED_EXTERNALLY
+    return export
 
-        result = capture_edit(project, ToolLocation(tp.RSZST, None, "path", "direct"))
+
+def edited_and_captured(project: Project, export: Path) -> Capture:
+    """road made two-sided and fence translucent elsewhere, then captured (real rszst)."""
+    target = made_by_a_build(project, export)
+    edit_materials(  # what a BrawlCrate edit leaves
+        target,
+        [
+            MaterialEdit("road", "course", cull="none"),
+            MaterialEdit("fence", "course", xlu=True),
+        ],
+        executable=tp.ABMATT,
+        wimgt=tp.WIMGT,
+    )
+    for backup in target.parent.glob("course_model.brres.*.bak"):
+        backup.unlink()  # edit_materials' own backup: not an output of the build
+    assert evaluate(project, ())["course_model"].state == State.EDITED_EXTERNALLY
+    return capture_edit(project, ToolLocation(tp.RSZST, None, "path", "direct"))
+
+
+def test_a_captured_edit_persists_through_a_changed_export(tmp_path: Path) -> None:
+    export = an_export(tmp_path)
+    with Project.create(tmp_path / "Pistë 日本", "T") as project:
+        result = edited_and_captured(project, export)
 
         assert [(c.material, c.fields) for c in result.kept] == [
             ("fence", ("flag", "xlu")),  # ABMatt keeps translucency in the flags too
@@ -96,3 +108,44 @@ def test_a_captured_edit_persists_through_a_changed_export(tmp_path: Path) -> No
         assert material(again.info, "road").cull == "none", "the captured edit persists"
         orphans = [note.text for note in again.notes if note.code == "material_orphan"]
         assert len(orphans) == 1 and "fence" in orphans[0], again.notes
+
+
+def test_captured_edits_win_over_opposite_rules_until_forgotten(tmp_path: Path) -> None:
+    export = an_export(tmp_path)
+    rules = {
+        "road": MaterialOverride(cull="back"),  # drawn from outside only ("outside" in BRRES)
+        "fence": MaterialOverride(transparency="opaque"),
+    }
+    with Project.create(tmp_path / "Pistë 日本", "T") as project:
+        edited_and_captured(project, export)
+        folder = project.root / CAPTURED_DIR / "course_model"
+
+        kept = run(
+            backend("rszst"),
+            export,
+            tmp_path / "kept" / "m.brres",
+            materials=rules,
+            captured=folder,
+        )
+        assert material(kept.info, "road").cull == "none", "the captured edit wins over the rule"
+        assert material(kept.info, "fence").translucent
+        said = sorted(n.text for n in kept.notes if n.code == "material_kept")
+        assert said == [
+            "fence: kept your BrawlCrate edits, so your settings for it (transparency) were not "
+            "used. To use them instead, forget those edits (ctstudio forget --material fence).",
+            "road: kept your BrawlCrate edits, so your settings for it (which faces are drawn) "
+            "were not used. To use them instead, forget those edits (ctstudio forget --material "
+            "road).",
+        ]
+
+        forget_captured(project, ["road", "fence"])
+        ruled = run(
+            backend("rszst"),
+            export,
+            tmp_path / "ruled" / "m.brres",
+            materials=rules,
+            captured=folder,
+        )
+        assert material(ruled.info, "road").cull == "outside", "after forgetting, the rule applies"
+        assert not material(ruled.info, "fence").translucent
+        assert [n for n in ruled.notes if n.code in ("material_kept", "material_orphan")] == []
