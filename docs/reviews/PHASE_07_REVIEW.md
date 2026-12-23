@@ -105,6 +105,7 @@ None.
    pinned (`test_the_kept_copy_says_which_tool_made_it`). All three surviving faults are
    now caught (29 planted faults over the gate's fixes, all caught by an assertion).
    `main_window.py` is at 397 of 400 lines: the next change to it splits it first.
+3. Tests `f97cac8`: PASS on the tests themselves (each new test fails with an assertion under its fault, five repeat runs all pass, nothing left running; pyright, ruff and limits clean). It corrected one figure here (Integration on Windows is 218 passed, 21 skipped) and asked the Course materials… main-window test to check why the close was refused; both done in the closeout commit, and that test now also catches the main window's missing commit of an open cell.
 
 ## Gate evidence
 
@@ -115,5 +116,7 @@ None.
 - Local gate on the follow-up: 7,641 passed, 12 skipped; 26 planted faults over all the
   gate's fixes, each caught by an assertion.
 - CI on `790c664`: Check green on Windows (7,636 passed, 17 skipped) and Ubuntu (7,631
-  passed, 22 skipped); Integration green on `2fca379` and `790c664` (222 passed, 17 skipped,
-  each on Windows and Ubuntu).
+  passed, 22 skipped); Integration green on `2fca379` and `790c664`, each time Windows 218
+  passed, 21 skipped and Ubuntu 222 passed, 17 skipped.
+- CI on `f97cac8` (tests only): Check green, Windows 7,640 passed, 17 skipped; Ubuntu 7,635 passed, 22 skipped (jobs 158979931877, 158979932349).
+- Verdict: Phase 7 passes its gate. Tag `phase-07-done`; next P7-HC2 (owner) and P6-T07.

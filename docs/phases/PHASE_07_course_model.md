@@ -651,7 +651,7 @@ Skybox card says so beforehand; the card's status names the same tools as the co
 windows stay course-model-only (agent, owner may overrule): skybox choices are set in
 `ctstudio.toml`. Test: `tests/integration/test_skybox_build_real.py` (the fixture's Skybox).
 
-### [ ] P7-GATE — Phase review
+### [x] P7-GATE — Phase review (fixes 2fca379, 790c664, f97cac8; docs/reviews/PHASE_07_REVIEW.md)
 ### [ ] P7-HC2 — Human checkpoint 2
 Add when writing the steps (from P7-T01a): open one model saved by BrawlCrate in CT Studio
 (its reader accepts MDL0 v11 and TEX0 v1/v3 only; TEX0 v1 is accepted from the format notes

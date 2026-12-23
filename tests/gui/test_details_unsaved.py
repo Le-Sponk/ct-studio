@@ -219,6 +219,8 @@ def test_a_material_choice_open_in_a_cell_stops_the_main_window_closing(
         assert not window.close()
         assert window.isVisible() and dialog.isVisible()
         question = asked(qtbot, dialog)
+        # asked, not refused: the dashboard stays, with no "still stopping" note
+        assert window.dashboard.isVisible() and not window.welcome.isVisible()
         assert not window.close(), "closing again while asked"
         assert dialog.question is question, "asked once only"
         answer(qtbot, question, QMessageBox.StandardButton.Discard)

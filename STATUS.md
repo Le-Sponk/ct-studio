@@ -3,12 +3,12 @@
 > The agent updates this file at the end of every session. The human reads it to see progress
 > and to answer "Needs human" items. Keep entries short; link to files/commits for detail.
 
-**Current phase:** 6 — Blender bridge (P6 gate passed, tag `phase-06-done`; HC1 pending;
-P6-T07 awaits the owner's decision)
-**Next task:** P5-HC1 — Human checkpoint 1 (owner); agent: P7-GATE (Phase 7 review), then
-P6-T07 (live link, design B, approved 2026-12-23)
+**Current phase:** 7 — Course model (P7 gate passed, tag `phase-07-done`; HC1 steps 7-10 and
+HC2 pending, owner); Phase 6's P6-T07 is the agent's next task
+**Next task:** P7-HC2 and P5-HC1 steps 7-10 (owner); agent: P6-T07 (live link, design B,
+approved 2026-12-23)
 **Name:** CT Studio · package/CLI `ctstudio` · project data `.ctstudio/` (ADR-015)
-**Last green commit:** `0d8e95d` (Check, Windows + Ubuntu; Integration at `e2d37b4`)
+**Last green commit:** `f97cac8` (Check, Windows + Ubuntu; Integration at `790c664`)
 
 ## In progress
 - P5-HC1 — Human checkpoint 1 (owner, on the Mint host): see "Needs human — BLOCKING".
@@ -20,9 +20,23 @@ P6-T07 (live link, design B, approved 2026-12-23)
   `.brres` files into `files/objects/` (or set up auto-add), rebuild, and retry the cannon.
   Later (agent): `--pt-dir` so the archive keeps the original's `./` folder (cosmetic;
   `wszst diff` lists every file as different without it).
-- P7-GATE — Phase 7 review (agent, next): every Phase 7 task is done.
+- P7-HC2 — Human checkpoint 2 (owner): see "Needs human — BLOCKING".
+- P6-T07 — Blender live link, design B (agent, next).
 
 ## Done (newest first)
+- 2026-12-24 P7-GATE Phase 7 review (fixes `2fca379`, `790c664`, `f97cac8`; tag
+  `phase-07-done`; docs/reviews/PHASE_07_REVIEW.md). Fresh reviewer: PASS, no Must fix,
+  seven Should fix, all resolved: Allow and build no longer crashes when the trust file's
+  folder cannot be made; the build records which model tool made the course model, so Keep
+  & capture, the Materials window, the banner and the Open in… note refuse an ABMatt-made
+  model with the real reason (a "default" setting can fall back to ABMatt); the user guide
+  covers Course materials… (guard test per Project menu item); ARCHITECTURE §3 lists every
+  module (guard test by package path); pictures of the hook question, kept materials and the
+  Keep banner; cut-out is no longer recommended while it is built solid (new task P8-T09,
+  HC2 step 2); closing Course textures… / Course materials… or the main window with unsaved
+  choices, also one still open in a cell, asks first. Three verification reviews (the
+  first two found gaps, fixed; the third passed). Consider items logged to P13-T04. 29 planted faults,
+  all caught; local gate 7,641 passed / 12 skipped; Check and Integration CI green.
 - 2026-12-23 P7-T05e2 Build-run decisions (`0d8e95d`; closes P7-T05, and P7-T04 whose rules
   P7-T05 applies). Owner answers (both as recommended): saving the `.blend` with "Export
   when the .blend is saved" runs the Blender export only (unchanged, now in the guide); an
@@ -3247,6 +3261,41 @@ numbers are for the pre-P1-T07 checkout; CI covers the P1-T07 tests and workflow
 
 ## Needs human — BLOCKING
 <!-- Question · options · agent's recommendation · what is blocked -->
+- **HC2 — Course model automation (≈25 min; Windows, or Mint with BrawlCrate through Wine).**
+  Follow docs/process/HUMAN_CHECKPOINTS.md "HC2" in a fresh clone at tag `phase-07-done`
+  (or `git pull`, `git submodule update --init`, `uv sync` in your clone; then
+  `uv run ctstudio`). It needs no Phase 6 live link. As built:
+  1. File → New project… from a real `.blend` (or the fixture); Project → Blender
+     collections… shows which collection is the course model; set the course model card to
+     auto. Build test (Ctrl+B) exports from Blender and builds the course model itself.
+  2. Race it in Dolphin: are textures right, are see-through materials (water, glass) right,
+     any "Harry Potter" effect (see-through surfaces showing each other in the wrong order),
+     and is it slower than your usual BrawlCrate/RiiStudio import? Expected for now: a fence
+     whose material is Cut-out is built solid, so its holes show as solid colour; write down
+     how it looks (task P8-T09 adds the real cut-out).
+  3. Project → Course textures…: do the recommended formats match what you would pick?
+     Change one, Save, Build test again and check it in game.
+  4. Project → Course materials…: set a material's "Sides drawn" to Both (and, if you like,
+     "See-through" to Cut-out, built solid for now); Save; rebuild; check in game.
+  5. On the Course model card choose More (…) → Open in… → BrawlCrate (on Linux through
+     Wine, with your prefix). Does it open, and does the choice window say "Edit and save it
+     in BrawlCrate or RiiStudio…"? Change a material setting you care about, save. Does the
+     card show "Edited outside CT Studio" with Lock as manual, Discard… and Keep material
+     edits…, and does Keep material edits… open Project → Course materials… with Keep &
+     capture on? Press it; the kept materials show in the list. Repeat once with RiiStudio.
+     Keyboard, in that window: Alt+K is Keep & capture, Alt+F Forget kept edits, Alt+T Forget
+     those (only shown when kept edits belong to materials the model no longer has).
+  6. Move a mesh in Blender, save, Build test: did your BrawlCrate edit survive in game? Try
+     the edits the checkpoint lists (a shader/TEV edit, an indirect texture, a multi-layer
+     material, a PAT0 or CLR0 animation, LightSet/FogSet): which survive? Then rename a
+     material whose edits are kept, rebuild: the card should say "Your BrawlCrate edits for
+     material … were kept but not used" and how to forget them. Note material counts and
+     build times.
+  7. Also from Phase 7: open one model saved by BrawlCrate in CT Studio and note any
+     refusal message; build a skybox from a Blender collection and look at it in Dolphin
+     (seen from inside? lighting and fog like an original track's sky?).
+  8. Windows spot check (if you used Mint): `uv sync`, `uv run ctstudio`, steps 1-2 briefly.
+  Report anything confusing, slow, ugly or wrong; results go to "Human checkpoint results".
 - **HC1 — Manual-mode MVP (≈15 min, Mint host; blocks Phase 6's start, not Deep Clean #1).**
   Follow docs/process/HUMAN_CHECKPOINTS.md "HC1" in a fresh clone at tag `phase-05-done`
   (`git clone https://github.com/Le-Sponk/ct-studio.git`, `git submodule update --init`,
@@ -3583,6 +3632,13 @@ RiiStudio" warns before launching on a non-ASCII path (PHASE_02 P2-T05/P2-T08). 
   run's output was not kept), then passed 6/6 more alone (about 59 s each), so it is not
   full-suite-only. Gate rerun once per the rule. Logs local-only in
   `%LOCALAPPDATA%/ct-studio-diagnostics/P7-T01a-TD018/`.
+  Recorded instance (P7-GATE closeout gate, 2026-12-24, docs and one test assertion):
+  `test_outside_canonical_failures.py::test_postwrite_canonical_failure_keeps_errors_bytes_
+  and_real_ownership[bootstrap-PermissionError-discard-absolute]` failed
+  `outside_failure_helpers.py` line 68 "watcher-to-banner exceeded two seconds" at 25% of
+  the run; its sibling cases passed. The 48-test file then passed 5/5 alone (about 60 s
+  each). Gate rerun once per the rule. Logs local-only in
+  `%LOCALAPPDATA%/ct-studio-diagnostics/P7-GATE-TD018/`.
 - **TD-019 · resolved by the P5-T08a repair (2026-11-23).** One very long folder name in a
   damaged-settings banner widened the window; with the P5-T08a page list beside the page,
   Ubuntu's Check hit it with the deliberately long test paths (folder names of 48 and 56
