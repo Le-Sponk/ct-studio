@@ -42,8 +42,8 @@ work running).
 
 Tick **Export when the .blend is saved** on the same card to export each time you save the
 Blender file: 2 seconds after the last save (saving several times in a row exports once),
-CT Studio runs the same export as Export now, and the build bar starts with "The .blend was
-saved.". A save while a build, an export, a status check, Project details or an "Open in"
+CT Studio runs the same export as Export now (only the export, never a whole build; Build
+test is one click away), and the build bar starts with "The .blend was saved.". A save while a build, an export, a status check, Project details or an "Open in"
 runs waits for it and then exports once. Clicking Export now meanwhile exports your saves, so
 the waiting export is dropped; a save made after that click is exported again afterwards. Blender's backup copy (`.blend1`) and its temporary save file do not count.
 The choice is saved in this project's file (`[blender] export_on_save`), so each project has
@@ -144,6 +144,12 @@ The dashboard scrolls to keyboard-focused controls in a small window. While a bu
 small window also scrolls the dashboard down to keep the newest output, the build bar and the
 final result in view. Scroll the dashboard up to read the cards without being pulled back;
 scroll back to the bottom (or start another build) to follow again.
+
+An export alone (Export now, or a save of the `.blend`) keeps the last build's messages in
+the log and its results on the cards ("Build: failed" stays on a card until the next build),
+so a save right after a failed build does not hide the failure. After a build, the first
+export adds a line saying the build's output above is kept; the exports' own messages follow. Build test or Build release starts
+the log and the cards' build results afresh.
 
 New output follows the bottom only while you are at the end. Scroll upwards to read older
 messages without being pulled back; return to the end to follow again. The view retains at

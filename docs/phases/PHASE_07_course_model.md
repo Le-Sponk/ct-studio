@@ -452,6 +452,14 @@ The P6-T05b and P6-GATE questions (saving the `.blend`: export or full build; an
 run keeping the last build's log and card results), as the owner answers them (STATUS "Needs
 human — non-blocking").
 **Acceptance:** service and pytest-qt tests for each; screenshots.
+Owner answers (2026-12-23, both as recommended): (1) saving the `.blend` runs the Blender
+export only (unchanged; `test_export_on_save.py` checks its one run is `only=blender_export`).
+(2) An export-only run (Export now or a save) keeps the last build's log and card results:
+`DashboardBuilds.start(export=True)` does not clear them; the first export after a build adds
+one line saying they are kept (none when no build is shown: review 1) and the exports' lines
+follow; a build, or showing the project again, clears both. Not changed: the build bar shows the export's own result, and the build
+logs kept on disk (20 by default) count export runs too.
+Test: `tests/gui/test_export_keeps_last_build.py` (pictures light and dark).
 
 Notes (P7-T01b review): (1) re-capturing leaves `<material>.rspreset.<time>.bak` files in the
 captured folder and `import_model` copies the whole folder into `--preset-path`; copy only

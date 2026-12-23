@@ -3295,12 +3295,6 @@ RiiStudio" warns before launching on a non-ASCII path (PHASE_02 P2-T05/P2-T08). 
   button only asks a running CT Studio to export (small, no new exporter). Agent's
   recommendation: B now, A later only if Blender's start-up time matters in practice. Nothing
   in the add-on or its submodule is changed until you choose.
-- **P7-T05e2 build-run decisions — two answers (added 2026-12-21; nothing waits on them yet):**
-  (1) with "export on save" on, should saving the `.blend` run only the Blender export (now)
-  or a full test build? Agent's recommendation: the export only (quick; a build is one key
-  away). (2) Any run, an export on save too, clears the last build's log and the cards'
-  build results, so a save after a failed build hides the failure: should an export alone
-  keep the last full build's log and card results? Agent's recommendation: yes, keep them.
 - **P7-T02 texture recommendation — confirm or change (added 2026-12-18; nothing waits on
   it, defaults stay until HC2):** (1) mipmaps only for textures a material repeats (Wiimm and
   ABMatt make them for every texture)? (2) the 4 MiB "huge total" warning is a guess — no

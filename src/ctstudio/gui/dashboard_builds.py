@@ -1,4 +1,11 @@
-"""Coordinate dashboard presentation through the existing application build owner."""
+"""Coordinate dashboard presentation through the existing application build owner.
+
+A run that only exports the .blend (Export now, or a save of the .blend) keeps the last
+build's output in the log and its results on the cards (P7-T05e2, owner decision
+2026-12-23): a save after a failed build must not hide the failure. The first export after
+a build adds a line saying so (none when no build is shown); the exports' output follows.
+A build clears both, as does showing a project again.
+"""
 
 from __future__ import annotations
 
@@ -47,6 +54,7 @@ _REFUSED = _Stopped(
     "Nothing was built: you chose not to run this project's scripts.",
     hint="Build again to be asked again, or empty the [hooks] paths in ctstudio.toml.",
 )
+KEPT = "Export only: the last build's output above and its results on the cards are kept."
 _CHANGING = CTStudioError(
     "A script of this project kept changing while CT Studio read it, so nothing was built.",
     hint="Wait until the scripts are saved, then build again.",
@@ -85,6 +93,7 @@ class DashboardBuilds(QObject):
         self._terminal: set[str] = set()
         self._working: set[str] = set()
         self._cancelled = False
+        self._kept = False  # the log shows a build's output, not yet followed by KEPT
         self.controls.build_requested.connect(self.start)
         self.controls.cancel_requested.connect(self.cancel)
         controller = page.services.build
@@ -137,9 +146,8 @@ class DashboardBuilds(QObject):
             return
         self._run = _Run(project, project.root, project.manifest)
         self._release = release
-        self.log.clear()
         self.controls.clear()
-        self._clear_cards()
+        self._reset(export)
         self.controls.begin(release, export=export, saved=saved)
         self.follow.start()
         try:
@@ -156,6 +164,18 @@ class DashboardBuilds(QObject):
             elif not self.page.services.build.running and self._matches():
                 self._failed(RuntimeError("The build did not start. Try again."))
         self.sync()
+
+    def _reset(self, export: bool) -> None:
+        """A build starts the log and the cards' results afresh; an export keeps them."""
+        if export:  # the last build stays readable (P7-T05e2)
+            self._forget_steps()
+            if self._kept:  # once, and only after a build's output
+                self.log.append(LogLine(EXPORT_STEP, KEPT))
+            self._kept = False
+        else:
+            self.log.clear()
+            self._clear_cards()
+            self._kept = True
 
     def cancel(self) -> None:
         """Cancellation is a request, never a shutdown or project release."""
@@ -258,17 +278,21 @@ class DashboardBuilds(QObject):
         if prefix == "stage" and component in self.page.cards:
             self.page.cards[component].show_build_state(f"Build: {text}")
 
-    def _clear_cards(self) -> None:
+    def _forget_steps(self) -> None:
         self._steps.clear()
         self._terminal.clear()
         self._working.clear()
         self._cancelled = False
+
+    def _clear_cards(self) -> None:
+        self._forget_steps()
         for card in self.page.cards.values():
             card.show_build_state("")
 
     def clear(self) -> None:
         """Rebinding forgets presentation, never cancels/releases a build owner."""
         self._run, self._again, self._changing = None, None, False
+        self._kept = False
         self.follow.stop()
         self.log.clear(collapse=True)
         self.controls.clear()
