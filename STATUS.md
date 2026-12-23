@@ -5,7 +5,8 @@
 
 **Current phase:** 6 — Blender bridge (P6 gate passed, tag `phase-06-done`; HC1 pending;
 P6-T07 awaits the owner's decision)
-**Next task:** P5-HC1 — Human checkpoint 1 (owner); agent: P7-GATE (Phase 7 review)
+**Next task:** P5-HC1 — Human checkpoint 1 (owner); agent: P7-GATE (Phase 7 review), then
+P6-T07 (live link, design B, approved 2026-12-23)
 **Name:** CT Studio · package/CLI `ctstudio` · project data `.ctstudio/` (ADR-015)
 **Last green commit:** `0d8e95d` (Check, Windows + Ubuntu; Integration at `e2d37b4`)
 
@@ -3297,8 +3298,18 @@ RiiStudio" warns before launching on a non-ASCII path (PHASE_02 P2-T05/P2-T08). 
   one here); non-ASCII paths on Linux; how Lorenzi's editor and BrawlCrate
   **save** (in place, temp+rename, or backup?), which P5-T06's change detection depends on;
   and whether BrawlCrate's model preview works in your setup. Listed as HC1 step 9.
-- **P6-T07 Live link in the Blender add-on — decide: approve A, approve B, reject or later**
-  (added 2026-12-08; nothing waits on it, P6-GATE goes ahead without it). Proposal:
+- ~~P6-T07 Live link~~ **answered 2026-12-23: approve B** (the panel's button asks a running
+  CT Studio to export; one leaf, after P7-GATE; the add-on change goes on a branch of the fork
+  and is merged only with the owner's OK). Owner-may-overrule decisions confirmed as built the
+  same day: P7-T01d (the ABMatt backend changes texture formats and mipmaps through Wiimm's
+  route), P7-T07a/T07c2 (lighting-only edits kept only with `ctstudio capture --material`),
+  P7-T07c1 (Forget kept edits off with unsaved choices, no confirmation), P7-T08 (no Keep
+  material edits… under ABMatt), P7-T09 (skybox choices set in ctstudio.toml). The Alt+F,
+  Alt+T and Alt+K checks move from HC1 to HC2 step 5. HC1 step 7's automated part ran on the
+  agent's Windows PC (own library, never committed): `pytest -m realdata tests/realdata` 5 passed,
+  after the real-track test was given the track's object files (it predated the HC1 repair
+  that stops a build lacking them); steps 7-10 by hand stay with the owner. Original question (2026-12-08), kept
+  as the record: approve A, approve B, reject or later. Proposal:
   `docs/dev/ADDON_LIVE_LINK.md`. A = a "CT Studio" panel in Blender that exports inside your
   Blender session into `.ctstudio/exports/` (no second Blender, but Blender freezes while it
   exports, plus a shared lock and an add-on module on a branch of your fork). B = the panel's

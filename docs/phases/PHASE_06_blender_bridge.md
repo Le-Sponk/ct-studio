@@ -224,6 +224,15 @@ Status (2026-12-08): proposal written (`docs/dev/ADDON_LIVE_LINK.md`: design A i
 lighter design B "ask CT Studio to export", recommendation B) and the STATUS "Needs human —
 non-blocking" item added; implementation awaits the owner's decision, so the task stays open.
 Approving splits it into parts (see the proposal's decision table); rejecting closes it.
+**Owner decision 2026-12-23: approve B** — one leaf after P7-GATE: the panel's "Export to
+project" button writes `.ctstudio/requests/export`; CT Studio, running with that project
+open, runs its normal Export now (the same rules as a save: the dashboard must be free). The
+panel shows whether CT Studio's "Export when the .blend is saved" is on. The add-on module
+(~60 lines, off unless enabled in its preferences) goes on the fork branch
+`ctstudio/live-link`, merged into the fork and pinned only with the owner's OK.
+**Acceptance:** CT Studio: unit and pytest-qt tests that a request file starts one export,
+only for the open project and never while it cannot start one; the add-on: a headless
+Blender test that the operator writes the request (the panel is only checked as registered).
 
 ### [x] P6-GATE — Phase review (commit def955b)
 Review revision (docs/reviews/PHASE_06_BRIEF.md): T02's promise is kept by `gui/mapping_prompt.py`.

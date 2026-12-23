@@ -1,7 +1,7 @@
 # Live link in the Blender add-on — proposal (P6-T07)
 
-Status: **proposal only, waiting for the owner's decision.** Nothing in the add-on or in CT Studio
-is changed by it. The add-on lives in `vendor/blender-mkw-utilities` (the owner's fork
+Status: **design B approved by the owner on 2026-12-23** (P6-T07, one leaf); design A stays a
+proposal for later. The add-on lives in `vendor/blender-mkw-utilities` (the owner's fork
 `Le-Sponk/Blender-MKW-Utilities` of Gabriela_'s add-on, pinned at `ffa905f`).
 
 ## What the user gets

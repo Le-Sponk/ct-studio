@@ -115,6 +115,9 @@ Report: anything confusing, slow, ugly, or wrong; screenshots welcome.
    say "Edit and save it in BrawlCrate or RiiStudio…"? After saving, does the card show
    "Edited outside CT Studio" with Keep material edits…, and does that button open
    Project → Course materials…, where Keep & capture is on? Repeat once with RiiStudio.
+   Keyboard (moved from HC1, 2026-12-23; offscreen tests cannot press Alt shortcuts): in
+   Project → Course materials…, Alt+K presses Keep & capture, Alt+F Forget kept edits, and
+   Alt+T Forget those (shown only when kept edits belong to materials the model no longer has).
 6. Change something in Blender (move a mesh), save — auto-rebuild — confirm your BrawlCrate edit
    survived in game.
    **From S4 (P0-T07), these are the specific unknowns this step exists to settle.** The spike

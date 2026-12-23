@@ -77,6 +77,17 @@ def test_a_real_tracks_own_parts_build_and_rebuild(tmp_path: Path) -> None:
             shutil.copytree(source, root / "files" / name)
         else:
             shutil.copyfile(source, root / "files" / name)
+    # The rest is the objects' files (brasd/, effect/, their .brres): without them the build
+    # stops, as the game would crash (HC1 repair); auto-add is off, so they come from here.
+    objects = root / "files" / "objects"
+    for source in extracted.iterdir():
+        if source.name in PARTS.values() or source.name == "wszst-setup.txt":
+            continue
+        if source.is_dir():
+            shutil.copytree(source, objects / source.name)
+        else:
+            objects.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(source, objects / source.name)
     path = root / manifest_io.FILE_NAME
     manifest = manifest_io.load(path)
     chosen = {
