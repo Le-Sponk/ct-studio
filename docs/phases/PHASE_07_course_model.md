@@ -199,7 +199,7 @@ mipmaps is estimated at 352 B). Limit the box per row to the picture's possible 
 P7-T05.) From the P7-T03c review: Save stays off while the first change is still in an open
 cell editor (Enter or Tab commits it); left as is.
 
-### [ ] P7-T04 — Material rules & Materials page
+### [x] P7-T04 — Material rules & Materials page (a–d done; the rules reach `inspect` in real builds, P7-T05b3)
 Per material: transparency (auto/opaque/cutout/translucent; auto derives from the texture alpha
 class), culling (front default / back / none), wrap U/V, min/mag filter, LOD bias, lightmap/fog flags
 only if the backend supports them. Page shows material → textures, current effective settings, and
@@ -316,7 +316,7 @@ P7-T05 build warnings; this window learns of them only from a build, so from P7-
 text names what to rename: the material, or for a wrap rule the picture with the unusable
 name (P7-T04c2 review; `Changes` may need to carry the reason).
 
-### [ ] P7-T05 — Course model node
+### [x] P7-T05 — Course model node (a1–e2 done; last commit 0d8e95d)
 Pipeline: exported DAE → `import_model` (model name `course`; it also reapplies captured edits,
 P7-T07) → texture formats → material rules → optional post-import ABMatt command file →
 (release profile) optimise if the backend supports it → stage `course_model.brres`. Card summary:
@@ -447,7 +447,7 @@ mipmaps (agent decision, owner may overrule): the built model's wraps only matte
 once captured edits do (P7-T07).
 **Acceptance:** service and pytest-qt tests; screenshots light and dark.
 
-#### [ ] P7-T05e2 — Build-run decisions (after the owner answers)
+#### [x] P7-T05e2 — Build-run decisions (after the owner answers) (commit 0d8e95d)
 The P6-T05b and P6-GATE questions (saving the `.blend`: export or full build; an export-only
 run keeping the last build's log and card results), as the owner answers them (STATUS "Needs
 human — non-blocking").

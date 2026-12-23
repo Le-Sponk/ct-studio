@@ -191,6 +191,12 @@ From the Deep Clean #1 consistency audit (docs/reviews/DEEP_CLEAN_1.md):
   the blockers first for an error; test `reasons[0]` and the card's summary text.
 - The skybox's "no Blender collection is chosen for it" (P7-T09 review 2) could name where
   to choose one (Project → Blender collections…), as the build's message does.
+- After an export alone the bar shows only the export's result while the cards keep the
+  last build's (P7-T05e2 review): add "The cards still show the last build." to the bar's
+  summary when a card shows a build result; pin it in `test_export_keeps_last_build.py`.
+- The "Export only: … kept" log line is labelled `[blender_export]` though it is CT Studio's
+  note (P7-T05e2 review): give it its own label (e.g. `ctstudio`) once nothing reads the
+  label of export lines.
 
 ### [ ] P13-T05 — Dependency & size audit
 Remove unused dependencies; check licences; package size budget; exclude unused Qt plugins/translations.

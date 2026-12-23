@@ -5,10 +5,9 @@
 
 **Current phase:** 6 — Blender bridge (P6 gate passed, tag `phase-06-done`; HC1 pending;
 P6-T07 awaits the owner's decision)
-**Next task:** P5-HC1 — Human checkpoint 1 (owner); agent: P7-T05e2 (needs the owner's two
-build-run answers), then P7-GATE
+**Next task:** P5-HC1 — Human checkpoint 1 (owner); agent: P7-GATE (Phase 7 review)
 **Name:** CT Studio · package/CLI `ctstudio` · project data `.ctstudio/` (ADR-015)
-**Last green commit:** `e2d37b4` (Check, Windows + Ubuntu; Integration, Windows + Ubuntu)
+**Last green commit:** `0d8e95d` (Check, Windows + Ubuntu; Integration at `e2d37b4`)
 
 ## In progress
 - P5-HC1 — Human checkpoint 1 (owner, on the Mint host): see "Needs human — BLOCKING".
@@ -20,10 +19,21 @@ build-run answers), then P7-GATE
   `.brres` files into `files/objects/` (or set up auto-add), rebuild, and retry the cannon.
   Later (agent): `--pt-dir` so the archive keeps the original's `./` folder (cosmetic;
   `wszst diff` lists every file as different without it).
-- P7-T05e2 — Build-run decisions: waits for the owner's two answers (Needs human); it is
-  the last Phase 7 task before P7-GATE.
+- P7-GATE — Phase 7 review (agent, next): every Phase 7 task is done.
 
 ## Done (newest first)
+- 2026-12-23 P7-T05e2 Build-run decisions (`0d8e95d`; closes P7-T05, and P7-T04 whose rules
+  P7-T05 applies). Owner answers (both as recommended): saving the `.blend` with "Export
+  when the .blend is saved" runs the Blender export only (unchanged, now in the guide); an
+  export alone (Export now or a save) keeps the last build's log and the cards' build
+  results, so a save after a failed build no longer hides the failure. The first export
+  after a build adds a line saying so (none when no build is shown: review 1); a build or
+  showing the project again clears both. Not changed: the bar shows the export's result;
+  the build logs kept on disk count exports. Deferred to P13-T04: the bar could say the
+  cards still show the last build; the kept line's `[blender_export]` label. Review APPROVE
+  (real window and save timer). 11 mutants caught. Gate 7,615 / 12. CI: Check Windows
+  7,610/17 (job 158675883881), Ubuntu 7,605/22 (job 158675884459); Integration not run
+  (window code only; last at `e2d37b4`, Windows + Ubuntu).
 - 2026-12-23 P7-T09 Skybox from its Blender collection (`e2d37b4`). A skybox in auto mode is
   built like the course model: its collection's export becomes `vrcorn_model.brres` with a
   model named `vrcorn`, by the course model's tool, with the skybox's own texture and
