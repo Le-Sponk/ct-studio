@@ -69,7 +69,7 @@ MODELS = {PART: MODEL, SKYBOX: "vrcorn"}  # the parts this step makes, and their
 CAPTURED_DIR = "overrides/captured"
 BUILT_DIR = ".ctstudio/built"  # a copy of each model the step made, for capture (P7-T07a)
 COMMANDS = "overrides/course_model.abmatt"
-IMPL_VERSION = 1
+IMPL_VERSION = 2  # 2: the kept copy's tool is recorded (P7-GATE review)
 _IMPORT_WRONG = (
     "Nothing was built: the project's extra import arguments cannot be used with {}, the "
     "model tool this build uses. "

@@ -96,7 +96,7 @@ class DashboardEditors(QObject):
         card = self.page.cards.get(part)
         project = self.page.shown_project
         if self.dialog is None and card is not None and card.can_open() and card.path:
-            note = edit_note(part, project.manifest) if project is not None else ""
+            note = edit_note(part, project.manifest, project.root) if project else ""
             name = COMPONENT_BY_ID[part].name
             self.prepare(card.path, offer=True, part=name, note=note)
 

@@ -218,6 +218,14 @@ From the Deep Clean #1 consistency audit (docs/reviews/DEEP_CLEAN_1.md):
   - The Keep material edits… banner is set when the project is bound, so a build that falls
     back to ABMatt shows the button until the project is shown again (the Materials window
     and capture itself refuse, with the reason). Refresh `offer_keep` after a build.
+  - (Verification review) After Discard from a main-window close CT Studio stays open and
+    must be closed again: continue the close after Discard.
+  - (Verification review) `ProjectDetailsDialog.close_now`'s busy guard has no test (a mutant
+    survived); it looks unreachable while the question blocks the window. Test it, or drop
+    it if it cannot happen.
+  - (Verification review) Capture's ABMatt message says "because RiiStudio CLI could not run
+    directly" also when backend was changed to "rszst" since the last build: word it for
+    that case (the hint, build again, is right either way).
 
 ### [ ] P13-T05 — Dependency & size audit
 Remove unused dependencies; check licences; package size budget; exclude unused Qt plugins/translations.

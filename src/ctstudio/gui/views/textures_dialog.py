@@ -249,6 +249,10 @@ class TexturesDialog(ProjectDetailsDialog):
     def unsaved(self) -> bool:
         return self.model.changed
 
+    @override
+    def finish_edits(self) -> None:
+        self.editors.finish()
+
     def _busy_text(self, saving: bool) -> str:
         return "Saving the texture settings…" if saving else "Reading the course textures…"
 

@@ -242,10 +242,14 @@ class ProjectDetailsDialog(QDialog):
         """Choices made here and not saved (windows with a table say so)."""
         return False
 
+    def finish_edits(self) -> None:
+        """Commit a choice still open in a cell (windows with a table do), so it counts."""
+
     def reject(self) -> None:
         """Cancel, Escape and the title bar's close come here: ask before losing choices."""
         if self._busy or self.question is not None:
             return
+        self.finish_edits()  # a choice still open in a cell is unsaved too (P7-GATE review)
         if not self.unsaved:
             super().reject()
             return

@@ -259,6 +259,10 @@ class MaterialsDialog(ProjectDetailsDialog):
     def unsaved(self) -> bool:
         return self.model.changed
 
+    @override
+    def finish_edits(self) -> None:
+        self.editors.finish()
+
     def _busy_text(self, saving: bool) -> str:
         if self._forgetting:
             return "Forgetting the kept edits…"

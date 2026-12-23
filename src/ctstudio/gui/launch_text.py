@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from ctstudio.core.build.course_model_step import made_by_abmatt
 from ctstudio.core.components.registry import COMPONENT_BY_ID
 from ctstudio.core.errors import CTStudioError
 from ctstudio.core.project.manifest import Manifest
@@ -27,17 +28,13 @@ ABMATT_EDIT_NOTE = (  # ABMatt makes this project's model: it cannot put materia
 )
 
 
-def edit_note(part: str, manifest: Manifest) -> str:
-    """What happens after ``part``'s file is edited outside CT Studio ("" when nothing new)."""
+def edit_note(part: str, manifest: Manifest, root: Path) -> str:
+    """What happens after ``part``'s file is edited outside CT Studio ("" when nothing new).
+    ABMatt cannot reapply captured material edits: the project names it, or its last build
+    used it (backend "default" without a direct RiiStudio CLI, P7-GATE review)."""
     if part != "course_model":
         return ""
-    return ABMATT_EDIT_NOTE if keeps_by_abmatt(manifest) else EDIT_NOTE
-
-
-def keeps_by_abmatt(manifest: Manifest) -> bool:
-    """The project file names ABMatt, which cannot reapply captured material edits. With
-    "default" the Materials window says whether RiiStudio CLI is there to do it."""
-    return manifest.components.course_model.backend == "abmatt"
+    return ABMATT_EDIT_NOTE if made_by_abmatt(root, manifest) else EDIT_NOTE
 
 
 def component_name(component_id: str | None) -> str:

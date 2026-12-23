@@ -80,9 +80,27 @@ None.
 
 ## Verification reviews
 
-Pending: a fresh-context verification review of the fix commit.
+1. Fix commit `2fca379`: NEEDS_FIXES (findings 1, 3, 4, 6 confirmed; 150 targeted tests,
+   pyright, ruff, limits; 17 planted faults, 14 caught). Three gaps, fixed in the follow-up:
+   - A. The Open in… note still promised Keep material edits… after a build that used
+     ABMatt: `edit_note` now takes the project folder and uses `made_by_abmatt`
+     (`test_the_course_model_note_is_the_app_s_own` writes the record).
+   - B. A choice still open in a Course textures… cell was lost without asking when the
+     window was closed from its title bar or the main window closed: `reject` and the main
+     window's close first commit it (`finish_edits`; `test_details_unsaved.py`, both ways).
+   - C. The banner picture showed its buttons off: the test turns them on as the dashboard
+     does and asserts it; the new pictures were looked at again.
+   Also taken: `IMPL_VERSION` 2, so projects built before the tool record rebuild the course
+   model once and get one; the ARCHITECTURE guard compares package paths (a name in two
+   packages, like `status.py`, dropped from one now fails). Logged to P13-T04: continue a
+   main-window close after Discard, test or drop `close_now`'s busy guard, and the ABMatt
+   capture message after backend was changed since the last build.
 
 ## Gate evidence
 
 - Local gate on the fixes (scripts/check.py --all through gate.py): 7,639 passed, 12 skipped,
   269 deselected; ruff, pyright strict, import contracts, xenon, vulture and file lengths pass.
+- CI on `2fca379`: Check green on Windows (7,634 passed, 17 skipped) and Ubuntu (7,629
+  passed, 22 skipped).
+- Local gate on the follow-up: 7,641 passed, 12 skipped; 26 planted faults over all the
+  gate's fixes, each caught by an assertion.

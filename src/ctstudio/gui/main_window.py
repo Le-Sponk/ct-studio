@@ -265,6 +265,7 @@ class MainWindow(QMainWindow):
                 self._details.problem.setText("Work is still finishing. Wait, then close again.")
                 event.ignore()
                 return
+            self._details.finish_edits()  # a choice still open in a cell counts
             if self._details.unsaved:  # it asks Discard or Cancel; the window stays open
                 self._details.reject()
                 event.ignore()

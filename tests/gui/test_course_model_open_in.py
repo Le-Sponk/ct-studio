@@ -146,11 +146,17 @@ def test_the_request_opens_the_materials_window(qtbot: QtBot, tmp_path: Path) ->
 def test_the_course_model_note_is_the_app_s_own(tmp_path: Path) -> None:
     with Project.create(tmp_path / "Pistë", "T") as project:
         manifest = project.manifest
-        assert EDIT_NOTE == NOTE and edit_note("course_model", manifest) == NOTE
+        root = project.root
+        assert EDIT_NOTE == NOTE and edit_note("course_model", manifest, root) == NOTE
         abmatt = backend(manifest, "abmatt")
-        assert edit_note("kcl", manifest) == "" and edit_note("kcl", abmatt) == ""
-        assert edit_note("course_model", abmatt) == ABMATT_EDIT_NOTE
-        assert edit_note("course_model", backend(manifest, "rszst")) == NOTE
+        assert edit_note("kcl", manifest, root) == "" and edit_note("kcl", abmatt, root) == ""
+        assert edit_note("course_model", abmatt, root) == ABMATT_EDIT_NOTE
+        assert edit_note("course_model", backend(manifest, "rszst"), root) == NOTE
+        marker = root / ".ctstudio" / "built" / "course_model.backend"
+        marker.parent.mkdir(parents=True, exist_ok=True)
+        marker.write_text("abmatt", encoding="utf-8")  # "default", but built with ABMatt
+        assert edit_note("course_model", manifest, root) == ABMATT_EDIT_NOTE
+        assert edit_note("kcl", manifest, root) == ""
     assert "Keep material edits" not in ABMATT_EDIT_NOTE and "Discard" in ABMATT_EDIT_NOTE
 
 

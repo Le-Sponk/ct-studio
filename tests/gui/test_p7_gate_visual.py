@@ -110,11 +110,13 @@ def test_the_keep_material_edits_banner(
         card = ComponentCard(COMPONENT_BY_ID["course_model"])
         qtbot.addWidget(card)
         card.bind(project)
+        card.set_actions_enabled(True)  # as on the dashboard: the buttons are on
         card.show_status(ComponentStatus(State.EDITED_EXTERNALLY))
         card.outside.offer_keep(True)
         card.resize(420, card.sizeHint().height())
         card.show()
         qtbot.waitUntil(card.outside.keep_button.isVisible)
         assert card.outside.keep_button.text().replace("&", "") == "Keep material edits…"
+        assert card.outside.keep_button.isEnabled() and card.outside.lock_button.isEnabled()
         shot(card, f"p7-gate-keep-edits-banner-{theme}.png")
     assert (SCREENS / f"p7-gate-keep-edits-banner-{theme}.png").stat().st_size > 0

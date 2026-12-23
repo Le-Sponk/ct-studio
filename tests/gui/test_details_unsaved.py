@@ -12,7 +12,7 @@ from pathlib import Path
 import pytest
 from PySide6.QtCore import Qt
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QDialogButtonBox, QMessageBox, QWidget
+from PySide6.QtWidgets import QComboBox, QDialogButtonBox, QMessageBox, QWidget
 from pytestqt.qtbot import QtBot
 from test_materials_dialog import TRANSPARENCY, choose, materials, materials_project, saved
 from test_new_project_window import quiet_services
@@ -98,7 +98,10 @@ def test_nothing_unsaved_closes_at_once(qtbot: QtBot, tmp_path: Path) -> None:
         assert dialog.question is None
 
 
-def test_closing_the_window_asks_and_stays_open(qtbot: QtBot, tmp_path: Path) -> None:
+@pytest.mark.parametrize("still_open", [False, True], ids=["in the table", "open in a cell"])
+def test_closing_the_window_asks_and_stays_open(
+    qtbot: QtBot, tmp_path: Path, still_open: bool
+) -> None:
     made: list[TexturesDialog] = []
 
     def make(services: AppServices, parent: QWidget) -> ProjectDetailsDialog:
@@ -115,7 +118,10 @@ def test_closing_the_window_asks_and_stays_open(qtbot: QtBot, tmp_path: Path) ->
         window.textures_action.trigger()
         dialog = made[0]
         qtbot.waitUntil(lambda: not dialog.busy)
-        edit_cell(dialog, "road.png", FORMAT, "IA8")
+        if still_open:
+            open_cell_choice(dialog)
+        else:
+            edit_cell(dialog, "road.png", FORMAT, "IA8")
         assert not window.close()
         assert window.isVisible() and dialog.isVisible()
         question = asked(qtbot, dialog)
@@ -126,3 +132,30 @@ def test_closing_the_window_asks_and_stays_open(qtbot: QtBot, tmp_path: Path) ->
     finally:
         window.close()
     assert not window.isVisible()
+
+
+def open_cell_choice(dialog: TexturesDialog) -> None:
+    """Pick IA8 in glass.png's format cell and leave its list open (not yet in the table)."""
+    dialog.table.edit(dialog.table.model().index(1, FORMAT))
+    box = dialog.findChild(QComboBox, "textureFormatEditor")
+    assert isinstance(box, QComboBox)
+    box.setCurrentIndex(box.findData("IA8"))
+    box.activated.emit(box.currentIndex())
+    assert dialog.editors.editing and not dialog.model.changed
+
+
+def test_a_choice_still_open_in_a_cell_counts_when_closing(qtbot: QtBot, tmp_path: Path) -> None:
+    """P7-GATE verification: the title bar's close came here with the choice still open in
+    its cell, so nothing looked unsaved and the window closed without asking."""
+    project = course_project(tmp_path)
+    with textures(qtbot, project) as (dialog, _services):
+        open_cell_choice(dialog)
+        dialog.close()
+        question = asked(qtbot, dialog)
+        assert dialog.unsaved and not dialog.editors.editing
+        answer(qtbot, question, QMessageBox.StandardButton.Cancel)
+        assert dialog.isVisible() and dialog.unsaved
+        dialog.close()
+        answer(qtbot, asked(qtbot, dialog), QMessageBox.StandardButton.Discard)
+        closed(qtbot, dialog)
+    assert saved_overrides(project) == {}
