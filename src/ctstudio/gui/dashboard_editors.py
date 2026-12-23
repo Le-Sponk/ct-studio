@@ -7,7 +7,7 @@ chosen editor opens through ``open``, so the owner re-checks project and choice 
 from __future__ import annotations
 
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -18,10 +18,11 @@ from ctstudio.core.components.registry import COMPONENT_BY_ID
 from ctstudio.core.errors import CTStudioError
 from ctstudio.core.project.manifest import Manifest
 from ctstudio.core.project.project import Project
+from ctstudio.core.tools.editors import Launched
 from ctstudio.core.tools.saved_editors import EditorChoice
 from ctstudio.gui.editor_launch import PreparedEditors
 from ctstudio.gui.launch_controller import LaunchResult
-from ctstudio.gui.launch_text import describe_editor, describe_launch
+from ctstudio.gui.launch_text import describe_editor, describe_launch, edit_note
 from ctstudio.gui.views.editor_choices import EditorChoices
 
 if TYPE_CHECKING:
@@ -40,6 +41,7 @@ class _Request:
     label: str = ""
     offer: bool = False  # show the choice dialog when choices arrive
     part: str = ""  # the part whose card asked, named in the dialog ("" for other files)
+    note: str = ""  # what happens after an edit of that part's file (``edit_note``)
 
     def matches(self, result: LaunchResult) -> bool:
         return (
@@ -92,29 +94,36 @@ class DashboardEditors(QObject):
     def request(self, part: str) -> None:
         """A card asked to open its single file: prepare, then offer the choice dialog."""
         card = self.page.cards.get(part)
+        project = self.page.shown_project
         if self.dialog is None and card is not None and card.can_open() and card.path:
-            self.prepare(card.path, offer=True, part=COMPONENT_BY_ID[part].name)
+            note = edit_note(part, project.manifest) if project is not None else ""
+            name = COMPONENT_BY_ID[part].name
+            self.prepare(card.path, offer=True, part=name, note=note)
 
-    def prepare(self, document: Path, *, offer: bool = False, part: str = "") -> None:
+    def prepare(
+        self, document: Path, *, offer: bool = False, part: str = "", note: str = ""
+    ) -> None:
         """Ask for choices for ``document``; read-only projects may prepare (reading only)."""
         project = self.page.shown_project
         if project is None or not self.page.inspectable:
             return
         self._choices = None
         root, manifest = project.root, project.manifest
-        request = _Request(project, root, manifest, "prepare", offer=offer, part=part)
+        request = _Request(project, root, manifest, "prepare", offer=offer, part=part, note=note)
         self._start(request, lambda: self.page.services.start_prepare_editors(document))
 
     def open(self, choice: EditorChoice) -> None:
         """Open ``choice`` from the current delivered choices; the owner re-checks it."""
         project = self.page.shown_project
-        prepared = self.choices
-        if project is None or prepared is None or not self.page.mutable:
+        prepared, kept = self.choices, self._choices
+        if project is None or prepared is None or kept is None or not self.page.mutable:
             return
         labels = [option.label for option in prepared.options if option.choice == choice]
         if len(labels) != 1:
             return
+        note = kept[0].note  # the prepared part's
         request = _Request(project, project.root, project.manifest, "open", choice, labels[0])
+        request = replace(request, note=note)
         self._start(request, lambda: self.page.services.start_open_editor(prepared, choice))
 
     def _start(self, request: _Request, start: Callable[[], bool]) -> None:
@@ -141,6 +150,8 @@ class DashboardEditors(QObject):
             self._choices = (request, result.receipt)
         label = request.label
         text = describe_editor(result, label) if label else describe_launch(result)
+        if request.note and isinstance(result.receipt, Launched):
+            text += f"\n{request.note}"
         prepared = self.choices
         if request.offer and prepared is not None:
             if self._may_offer():
@@ -160,6 +171,7 @@ class DashboardEditors(QObject):
             can_open=not project.read_only,
             why_not=project.read_only_reason,
             part=request.part or None,
+            note=request.note,
             parent=self.page,
         )
         self.dialog = dialog

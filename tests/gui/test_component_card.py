@@ -340,8 +340,13 @@ def test_two_column_layout_fits_720_and_keyboard_tab_order(qtbot: QtBot, project
     qtbot.waitUntil(cards[0].more_button.hasFocus)
     QTest.keyClick(cards[0].more_button, Qt.Key.Key_Tab)
     qtbot.waitUntil(cards[1].more_button.hasFocus)
-    # Change mode plus mounted Lock / Discard (More is a QToolButton; Copy path is in it).
-    assert len(host.findChildren(QPushButton)) == 3 * len(COMPONENTS)
+    # Change mode plus mounted Lock / Discard / Keep material edits… (More is a QToolButton;
+    # Copy path is in it). Keep material edits… is offered by the course model only (P7-T08).
+    assert len(host.findChildren(QPushButton)) == 4 * len(COMPONENTS)
+    shown = [
+        s.id for s, c in zip(COMPONENTS, cards, strict=True) if c.outside.keep_button.isVisible()
+    ]
+    assert shown == ["course_model"], shown  # every card here is edited
 
 
 def test_long_reason_does_not_make_an_enormous_card(qtbot: QtBot, project: Project) -> None:

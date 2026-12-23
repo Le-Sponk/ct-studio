@@ -357,16 +357,17 @@ Use Tab to reach Lock as manual or Discard… and Space to activate the focused 
 In the Discard confirmation, Escape chooses Cancel; Enter also keeps the default Cancel
 unless you explicitly select Discard. The dashboard scrolls to keyboard-focused controls.
 For the course model there is a third way: keep only the material edits, so the model is
-still made from your Blender export and the edits are put back on every build. Open
-Project → Course materials… and choose Keep & capture (it is on once the built course model
+still made from your Blender export and the edits are put back on every build. Choose Keep
+material edits… on the Course model card (or open Project → Course materials…) and choose
+Keep & capture (it is on once the built course model
 was changed outside CT Studio; save or cancel your choices there first), or run
 `ctstudio capture` in the project folder while CT Studio is closed. It lists the materials it
 kept and what changed in each (for example "road: which faces are drawn"), and saves them in
 `overrides/captured/course_model/` (`CAPTURED.txt` lists them). Both need RiiStudio CLI
 (Settings → Tools). A material whose only change is its lighting colours is left out,
 because saving in ABMatt rewrites those in every material; name it with
-`--material NAME` (the command only) to keep it. Build again to use the kept edits; material rules leave those materials alone, and the
-build's notes say which of your settings were skipped. Project → Course materials… shows
+`--material NAME` (the command only) to keep it. Build again to use the kept edits; material
+rules leave those materials alone, and the build's notes say which of your settings were skipped. Project → Course materials… shows
 those materials as kept (their settings cannot be changed there). To let your material
 settings apply to one again, select it and choose Forget kept edits, or run
 `ctstudio forget --material NAME` while CT Studio is closed: its kept edit is moved aside as

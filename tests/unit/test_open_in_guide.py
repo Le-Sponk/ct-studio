@@ -130,3 +130,16 @@ def test_hc1_asks_for_the_manual_open_in_run() -> None:
     text = _flat(CHECKPOINTS.read_text(encoding="utf-8").split("## HC2")[0])
     assert 'Try "Open in…" for the BRRES and the KMP.' in text
     assert "Settings → Editors…" in text and "Wine prefix" in text and "started" in text
+
+
+def test_the_course_model_section_quotes_the_app_s_own_note() -> None:
+    from ctstudio.gui.launch_text import ABMATT_EDIT_NOTE, EDIT_NOTE  # GUI text, plain data
+    from ctstudio.gui.views.outside_edit_banner import KEEP_TIP
+
+    section = _flat(_section("Editing the course model"))
+    assert _flat(EDIT_NOTE) in section
+    assert "ABMatt" in section and "only Lock as manual and Discard…" in section
+    assert "(Lock as manual) or Discard it." in ABMATT_EDIT_NOTE
+    assert "Keep material edits…" in section and "Course materials…" in KEEP_TIP
+    assert "Keep & capture" in section and ".ctstudio/stage/course_model.brres" in section
+    assert "(PROJECT_NAVIGATION.md)" in section and "Wine" in section

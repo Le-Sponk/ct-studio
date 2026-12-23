@@ -104,7 +104,7 @@ class ComponentCard(QWidget):
         self.assign_note.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
         self.assign_note.hide()
         layout.addWidget(self.assign_note)
-        self.outside = OutsideEditBanner(self)
+        self.outside = OutsideEditBanner(self, keep=spec.id == "course_model")
         self.outside.requested.connect(self._request_outside)
         layout.addWidget(self.outside)
         self._add_actions(layout)
@@ -272,7 +272,7 @@ class ComponentCard(QWidget):
         return self._edited and self._can_assign()
 
     def _request_outside(self, action: str) -> None:
-        if self.can_reconcile() and action in ("lock", "discard"):
+        if self.can_reconcile() and action in ("lock", "discard", "keep"):
             self.reconcile_requested.emit(self._spec.id, action)
 
     def _sync_actions(self) -> None:

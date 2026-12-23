@@ -110,6 +110,11 @@ Report: anything confusing, slow, ugly, or wrong; screenshots welcome.
 4. Materials page: set a material to double-sided/cutout; rebuild; check in game.
 5. Open `course_model.brres` in **BrawlCrate** (Windows or Wine), change a material setting you care
    about (e.g. transparency/blend/shader), save. In CT Studio choose "Keep & capture".
+   From P7-T08: start it from the Course model card (More (…) → Open in… → BrawlCrate). Does
+   BrawlCrate open the file (on Linux: through Wine, with your prefix)? Does the choice window
+   say "Edit and save it in BrawlCrate or RiiStudio…"? After saving, does the card show
+   "Edited outside CT Studio" with Keep material edits…, and does that button open
+   Project → Course materials…, where Keep & capture is on? Repeat once with RiiStudio.
 6. Change something in Blender (move a mesh), save — auto-rebuild — confirm your BrawlCrate edit
    survived in game.
    **From S4 (P0-T07), these are the specific unknowns this step exists to settle.** The spike

@@ -239,6 +239,8 @@ def _wine_world(
         ("kmp_cloud", "pièce.kmp", ()),
         ("riistudio", "course.brres", ()),
         ("kmp_editor_lorenzi", "pièce.kmp", ()),
+        ("brawlcrate", "course_model.brres", ("/audio:none",)),  # the course model (P7-T08)
+        ("riistudio", "course_model.brres", ()),
     ],
 )
 def test_a_wine_editor_is_launched_through_the_wine_adapter(

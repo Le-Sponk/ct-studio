@@ -171,6 +171,13 @@ From the Deep Clean #1 consistency audit (docs/reviews/DEEP_CLEAN_1.md):
   while the window is open leaves the button off until the window is reopened. Read it
   again when the window is activated; test: open with no edit, make `edited_files` report
   one, activate the window, the button turns on.
+- Course materials window without a Blender export (P7-T08 review): after an outside edit of
+  the course model when the export is missing, the window shows "No course materials yet"
+  and Keep & capture's tooltip says to open the model in an editor first. Give it its own
+  reason (the export is needed to compare); test with an edited model and no export.
+- Outside-edit visual tests (P7-T08 review): `test_dashboard_outside_visual.py[discard-*]`
+  timed out in `settle_layout` in the reviewer's isolated offscreen setup, before and after
+  P7-T08 (they pass in the gate and CI). Find why the banner's label heights do not settle.
 
 ### [ ] P13-T05 — Dependency & size audit
 Remove unused dependencies; check licences; package size budget; exclude unused Qt plugins/translations.

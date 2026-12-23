@@ -506,7 +506,8 @@ wrote, a timestamped backup is made — no exceptions.
 
 Choices 2 and 3 are core functions in `core/components/edited.py`; the GUI offers them on
 the card's banner (§10). Choice 1 is `core/components/capture.py` (P7-T07a; Keep & capture in
-Project → Course materials…, P7-T07c2), for the course model only:
+Project → Course materials…, P7-T07c2, which the course model card's banner opens with Keep
+material edits…, P7-T08), for the course model only:
 - Each run of the course model step keeps a copy of the model it made in
   `.ctstudio/built/course_model.brres`. `capture_edit(project, rszst, *, materials=())`
   refuses unless that copy is the model the last build recorded (state.json digest), so

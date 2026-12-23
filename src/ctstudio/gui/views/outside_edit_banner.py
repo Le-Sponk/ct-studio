@@ -1,4 +1,8 @@
-"""Signal-only outside-edit choices; project/worker ownership belongs to the dashboard."""
+"""Signal-only outside-edit choices; project/worker ownership belongs to the dashboard.
+
+The course model's banner has a third choice, "Keep material edits…" (P7-T08): it asks for
+Project → Course materials…, whose Keep & capture keeps only the material changes.
+"""
 
 from __future__ import annotations
 
@@ -34,12 +38,18 @@ def confirm_discard(parent: QWidget) -> bool:
         dialog.deleteLater()
 
 
+KEEP_TIP = (
+    "Keep only the material changes, put back on every build: opens Project → Course "
+    "materials…, where Keep & capture keeps them."
+)
+
+
 class OutsideEditBanner(QWidget):
     """Render caller-supplied eligibility without inspecting or changing any files."""
 
-    requested = Signal(str)  # explicit action: lock or discard
+    requested = Signal(str)  # explicit action: lock, discard or keep (the course model)
 
-    def __init__(self, parent: QWidget | None = None) -> None:
+    def __init__(self, parent: QWidget | None = None, *, keep: bool = False) -> None:
         super().__init__(parent)
         self.setObjectName("outsideEditBanner")
         self._edited = self._eligible = self._working = self._confirming = False
@@ -52,6 +62,8 @@ class OutsideEditBanner(QWidget):
         layout.addWidget(self.title)
         self.lock_button = QPushButton("Lock as manual", self)
         self.discard_button = QPushButton("Discard…", self)
+        self.keep_button = QPushButton("Keep material edits…", self)
+        self._keep = keep
         for button, name, tip in (
             (
                 self.lock_button,
@@ -59,6 +71,7 @@ class OutsideEditBanner(QWidget):
                 "Keep this change: copy it into files/ and use manual mode.",
             ),
             (self.discard_button, "Discard", "Back up this change; the next build will remake it."),
+            (self.keep_button, "Keep", KEEP_TIP),
         ):
             button.setObjectName(f"outsideEdit{name}")
             button.setAccessibleName(button.text())
@@ -67,6 +80,7 @@ class OutsideEditBanner(QWidget):
             layout.addWidget(button)
         self.lock_button.clicked.connect(lambda: self._request("lock"))
         self.discard_button.clicked.connect(lambda: self._request("discard"))
+        self.keep_button.clicked.connect(lambda: self._request("keep"))
         self.activity, self.note = self._label("Activity"), self._label("Note")
         self.progress = busy_bar(self, "outsideEditProgress")
         self.progress.setAccessibleName("Outside-edit request progress")
@@ -100,6 +114,11 @@ class OutsideEditBanner(QWidget):
         self.progress.setAccessibleDescription(text)
         self._sync()
 
+    def offer_keep(self, on: bool) -> None:
+        """Whether Keep material edits… is offered (the course model, not under ABMatt)."""
+        self._keep = on
+        self._sync()
+
     def show_note(self, text: str, detail: str = "") -> None:
         """Keep the latest outcome visible, even after the edited status goes away."""
         self._text(self.note, text, detail)
@@ -119,6 +138,8 @@ class OutsideEditBanner(QWidget):
         for button in (self.lock_button, self.discard_button):
             button.setVisible(self._edited)
             button.setEnabled(self._can_request())
+        self.keep_button.setVisible(self._edited and self._keep)
+        self.keep_button.setEnabled(self._keep and self._can_request())
         self.setVisible(self._edited or self._working or bool(self.note.text()))
 
     def _label(self, suffix: str) -> QLabel:

@@ -43,6 +43,7 @@ class EditorChoices(QDialog):
         can_open: bool,
         why_not: str | None = None,
         part: str | None = None,
+        note: str = "",
         parent: QWidget | None = None,
     ) -> None:
         super().__init__(parent)
@@ -54,6 +55,7 @@ class EditorChoices(QDialog):
         self._options = prepared.options
         self._can_open = can_open
         self._why_not = why_not
+        self._note = note  # what happens after an edit of the part's file (P7-T08)
         layout = QVBoxLayout(self)
         # Its buddy makes every & a shortcut mark: a file called "R&D" must show its &.
         heading = QLabel(f"&Choose an editor for {what.replace('&', '&&')}:", self)
@@ -97,6 +99,8 @@ class EditorChoices(QDialog):
             lines.append(NONE_AVAILABLE)
         lines += [f"{o.label}: {_reason(o)}" for o in self._options if o.state != "available"]
         lines.append(LAUNCH_ONLY)
+        if self._note and any(option.state == "available" for option in self._options):
+            lines.append(self._note)  # only when something can open it
         return "\n".join(lines)
 
     def _setup_button(self) -> QPushButton:

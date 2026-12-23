@@ -6,6 +6,7 @@ from pathlib import Path
 
 from ctstudio.core.components.registry import COMPONENT_BY_ID
 from ctstudio.core.errors import CTStudioError
+from ctstudio.core.project.manifest import Manifest
 from ctstudio.core.project.project import Project
 from ctstudio.core.tools import editors
 from ctstudio.core.tools import folders as corefolders
@@ -13,6 +14,30 @@ from ctstudio.core.tools.registry import TOOL_BY_ID
 from ctstudio.core.tools.saved_editors import EditorChoice
 from ctstudio.gui.editor_launch import PreparedEditors
 from ctstudio.gui.launch_controller import LaunchResult
+
+EDIT_NOTE = (  # the course model: what happens after an outside edit, said when it is opened
+    "After you open it, edit and save it in BrawlCrate or RiiStudio. CT Studio will notice the "
+    "change, and the Course model card then asks what to keep: the whole file (Lock as manual) "
+    "or only the material edits (Keep material edits…)."
+)
+ABMATT_EDIT_NOTE = (  # ABMatt makes this project's model: it cannot put material edits back
+    "After you open it, edit and save it in BrawlCrate or RiiStudio. CT Studio will notice the "
+    "change, and the Course model card then asks what to do with it: keep the whole file (Lock "
+    "as manual) or Discard it."
+)
+
+
+def edit_note(part: str, manifest: Manifest) -> str:
+    """What happens after ``part``'s file is edited outside CT Studio ("" when nothing new)."""
+    if part != "course_model":
+        return ""
+    return ABMATT_EDIT_NOTE if keeps_by_abmatt(manifest) else EDIT_NOTE
+
+
+def keeps_by_abmatt(manifest: Manifest) -> bool:
+    """The project file names ABMatt, which cannot reapply captured material edits. With
+    "default" the Materials window says whether RiiStudio CLI is there to do it."""
+    return manifest.components.course_model.backend == "abmatt"
 
 
 def component_name(component_id: str | None) -> str:

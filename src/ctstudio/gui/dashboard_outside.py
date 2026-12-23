@@ -1,4 +1,8 @@
-"""Memory-only routing of outside-edit choices through the existing joined owner."""
+"""Memory-only routing of outside-edit choices through the existing joined owner.
+
+"keep" (the course model's Keep material edits…, P7-T08) starts no work here: the page asks
+for Project → Course materials…, whose Keep & capture runs on that window's own worker.
+"""
 
 from __future__ import annotations
 
@@ -13,6 +17,7 @@ from ctstudio.core.project.manifest import Manifest
 from ctstudio.core.project.project import Project
 from ctstudio.gui.dashboard_reconcile import present_reconcile
 from ctstudio.gui.launch_controller import LaunchResult
+from ctstudio.gui.launch_text import keeps_by_abmatt
 
 if TYPE_CHECKING:
     from ctstudio.gui.views.dashboard import Dashboard
@@ -54,6 +59,9 @@ class DashboardOutside(QObject):
         """Capture the identity that produced the displayed cards before modal callbacks."""
         self.clear()
         self._root, self._manifest = project.root, project.manifest
+        course = self.page.cards.get("course_model")
+        if course is not None:  # ABMatt cannot put material edits back (P7-T08 review)
+            course.outside.offer_keep(not keeps_by_abmatt(project.manifest))
 
     def _eligible(self, project: Project) -> bool:
         return (
@@ -67,18 +75,29 @@ class DashboardOutside(QObject):
         for card in self.page.cards.values():
             card.outside.clear()
 
-    def request(self, part: str, action: str) -> None:
-        page = self.page
-        project = page.services.project
-        card = page.cards.get(part)
+    def _allowed(self, part: str, action: str) -> Project | None:
+        """The shown project when ``part``'s card may ask for ``action`` now."""
+        project = self.page.services.project
+        card = self.page.cards.get(part)
         if (
             project is None
             or card is None
-            or action not in ("lock", "discard")
+            or action not in ("lock", "discard", "keep")
             or not self._eligible(project)
             or not card.can_reconcile()
         ):
+            return None
+        return project
+
+    def request(self, part: str, action: str) -> None:
+        page = self.page
+        project = self._allowed(part, action)
+        if project is None:
             return
+        if action == "keep":  # the Materials window does it, on its own worker
+            page.materials_requested.emit()
+            return
+        card = page.cards[part]
         request = _Request(project, project.root, project.manifest, part, action)
         self._pending = request  # busy/completion callbacks can run inside start_reconcile
         card.outside.show_work(action)

@@ -115,9 +115,11 @@ def test_guide_retains_keyboard_capture_and_linux_limits() -> None:
     for wording in ("tab", "space", "escape", "capture", "linux desktop appearance"):
         assert wording in text
     assert "not verified" in text
-    # P7-T07a: the command; P7-T07c2: the Course materials window's Keep & capture
+    # P7-T07a: the command; P7-T07c2: the Course materials window's Keep & capture; P7-T08:
+    # the card's way there
     assert "run ctstudio capture in the project folder while ct studio is closed" in text
-    assert "project → course materials… and choose keep & capture" in text
+    assert "keep material edits… on the course model card" in text
+    assert "project → course materials…) and choose keep & capture" in text
     assert "comes later" not in text.split("keep only the material edits")[1][:600]
 
 

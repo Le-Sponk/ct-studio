@@ -301,6 +301,7 @@ class MainWindow(QMainWindow):
         self.dashboard.mapping_requested.connect(self._edit_mapping)
         self.dashboard.reveal_requested.connect(self._launch)
         self.dashboard.tools_requested.connect(self._show_tools)
+        self.dashboard.materials_requested.connect(partial(self._edit_with, self._make_materials))
         return self.dashboard_page
 
     def _edit_project(self) -> None:

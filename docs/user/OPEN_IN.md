@@ -57,6 +57,25 @@ editor's own menu. Changes you save there are noticed by the project's cards as 
 A warning is shown when a path is known to cause trouble, such as RiiStudio with accented or
 non-Latin letters in the path on Windows.
 
+## Editing the course model
+
+The Course model card's Open in… opens the model CT Studio built
+(`.ctstudio/stage/course_model.brres`). The choice window and the started message both say
+what happens next:
+
+    After you open it, edit and save it in BrawlCrate or RiiStudio. CT Studio will notice the
+    change, and the Course model card then asks what to keep: the whole file (Lock as manual)
+    or only the material edits (Keep material edits…).
+
+Once you save, the card shows "Edited outside CT Studio" with Lock as manual, Discard… and
+Keep material edits…. Keep material edits… opens Project → Course materials…, where Keep &
+capture keeps only the material changes: the model is still made from your Blender export,
+and the next build puts your edits back on it. When the project file names ABMatt as the
+course model's tool (`backend = "abmatt"`), which cannot put material edits back, the card
+offers only Lock as manual and Discard…, and the note says so. The choices are described in
+[Project navigation](PROJECT_NAVIGATION.md). On Linux, BrawlCrate and RiiStudio run through
+Wine as described below.
+
 ## Choosing editors: Settings → Editors…
 
 Settings → Editors… has three tabs. Each change is saved at once, and the next Open in… uses it

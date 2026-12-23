@@ -73,6 +73,7 @@ class Dashboard(QWidget):
     mapping_requested = Signal()  # Review mapping… (P6-T05a): Project → Blender collections…
     reveal_requested = Signal(str)
     tools_requested = Signal(str)  # a tool id to set up in Settings → Tools (P5-T07e2)
+    materials_requested = Signal()  # Keep material edits… (P7-T08): Project → Course materials…
 
     def __init__(self, services: AppServices, parent: QWidget | None = None) -> None:
         super().__init__(parent)

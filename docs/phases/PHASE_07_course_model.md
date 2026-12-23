@@ -623,6 +623,12 @@ Wire BrawlCrate/RiiStudio launch for `course_model.brres` with Linux Wine suppor
 explanation panel: "Edit and save in BrawlCrate. CT Studio will detect the change and ask
 what to keep."
 **Acceptance:** argument construction tests; manual verification scheduled for HC2.
+Done so far: the card's Open in… and its BrawlCrate/RiiStudio commands, native and through
+Wine, came with P2-T05g and P5-T07 (`tests/unit/test_editors.py` builds them for
+`course_model.brres`). This task adds the explanation (the choice window and the started
+message, `launch_text.EDIT_NOTES`) and the "asks what to keep" part: the course model's
+outside-edit banner offers Keep material edits…, which opens Project → Course materials…
+(Keep & capture there). HC2 step 5 checks it by hand.
 
 ### [ ] P7-T09 — Skybox reuse
 Skybox (Blender collection mode) uses the same node with model name `vrcorn` and its own texture /
