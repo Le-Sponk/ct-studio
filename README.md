@@ -5,7 +5,7 @@
 > may still change without notice.
 
 <!-- progress:start (written by scripts/progress.py; do not edit by hand) -->
-**Progress:** `███████████████░░░░░` 78% — 197 of 252 planned tasks done.
+**Progress:** `███████████████░░░░░` 78% — 198 of 252 planned tasks done.
 Now working on phase 5, GUI shell & dashboard (manual-mode MVP) (74 of 75 done). Counted from the phase plans; see the [roadmap](docs/ROADMAP.md).
 <!-- progress:end -->
 

@@ -185,6 +185,12 @@ From the Deep Clean #1 consistency audit (docs/reviews/DEEP_CLEAN_1.md):
   a changed `backend` is read only on reopen, yet the Materials window's ABMatt hint says to
   edit the file. Reload the project file when it changes, or add "then reopen the project"
   to the hint; test the hint or the reload.
+- An error card's visible line (P7-T09 review 2, every part): `status._judge` puts the
+  blockers after "… has not been made yet", so a red card shows that line and the cause
+  ("no Blender collection is chosen for it", "needs Blender, …") only in its tooltip. Put
+  the blockers first for an error; test `reasons[0]` and the card's summary text.
+- The skybox's "no Blender collection is chosen for it" (P7-T09 review 2) could name where
+  to choose one (Project → Blender collections…), as the build's message does.
 
 ### [ ] P13-T05 — Dependency & size audit
 Remove unused dependencies; check licences; package size budget; exclude unused Qt plugins/translations.

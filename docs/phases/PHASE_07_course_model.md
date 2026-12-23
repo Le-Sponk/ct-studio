@@ -630,7 +630,7 @@ message, `launch_text.edit_note`) and the "asks what to keep" part: the course m
 outside-edit banner offers Keep material edits…, which opens Project → Course materials…
 (Keep & capture there). HC2 step 5 checks it by hand.
 
-### [ ] P7-T09 — Skybox reuse
+### [x] P7-T09 — Skybox reuse (commit e2d37b4)
 Skybox (Blender collection mode) uses the same node with model name `vrcorn` and its own texture /
 material overrides namespace. (Template/manual modes come in P8.)
 **Acceptance:** fixture skybox builds; `wszst check` doesn't flag it.

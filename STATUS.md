@@ -5,9 +5,10 @@
 
 **Current phase:** 6 — Blender bridge (P6 gate passed, tag `phase-06-done`; HC1 pending;
 P6-T07 awaits the owner's decision)
-**Next task:** P5-HC1 — Human checkpoint 1 (owner); agent: P7-T09
+**Next task:** P5-HC1 — Human checkpoint 1 (owner); agent: P7-T05e2 (needs the owner's two
+build-run answers), then P7-GATE
 **Name:** CT Studio · package/CLI `ctstudio` · project data `.ctstudio/` (ADR-015)
-**Last green commit:** `8f891f3` (Check, Windows + Ubuntu; Integration, Windows + Ubuntu)
+**Last green commit:** `e2d37b4` (Check, Windows + Ubuntu; Integration, Windows + Ubuntu)
 
 ## In progress
 - P5-HC1 — Human checkpoint 1 (owner, on the Mint host): see "Needs human — BLOCKING".
@@ -19,10 +20,23 @@ P6-T07 awaits the owner's decision)
   `.brres` files into `files/objects/` (or set up auto-add), rebuild, and retry the cannon.
   Later (agent): `--pt-dir` so the archive keeps the original's `./` folder (cosmetic;
   `wszst diff` lists every file as different without it).
-- P7-T09 — Skybox reuse (agent; P7-T05e2 waits for the owner's
-  two build-run answers, Needs human).
+- P7-T05e2 — Build-run decisions: waits for the owner's two answers (Needs human); it is
+  the last Phase 7 task before P7-GATE.
 
 ## Done (newest first)
+- 2026-12-23 P7-T09 Skybox from its Blender collection (`e2d37b4`). A skybox in auto mode is
+  built like the course model: its collection's export becomes `vrcorn_model.brres` with a
+  model named `vrcorn`, by the course model's tool, with the skybox's own texture and
+  material choices (`[components.skybox.textures]` / `.materials`, set in ctstudio.toml;
+  the Textures and Materials windows stay course-model-only, agent, owner may overrule).
+  With no skybox collection chosen the card says so and the build stops with a plain
+  message. P7-HC2 gains a Dolphin look at a Blender skybox (seen from inside; lighting and
+  fog). Deferred to P13-T04: an error card's visible line shows "not made yet" before the
+  cause (all parts), and the reason could name Project → Blender collections…. Reviews 1
+  and 2 APPROVE (real tools: `wszst analyze` sees the vrcorn, `wszst check` says nothing
+  about it). 21 mutants caught. Gate 7,607 / 12; integration 220 / 25 locally. CI: Check
+  Windows 7,602/17 (job 158538695518), Ubuntu 7,597/22 (job 158538694562); Integration
+  Windows 218/21 (job 158538693727), Ubuntu 222/17 (job 158538694262).
 - 2026-12-23 P7-T08 Open in… for the course model, incl. Wine (`8f891f3`). The course model
   already opened in BrawlCrate or RiiStudio (through Wine on Linux); now the Open in… window
   and the "started" message say what happens next, and after a saved edit the Course model
