@@ -5,7 +5,7 @@
 
 **Current phase:** 6 — Blender bridge (P6 gate passed, tag `phase-06-done`; HC1 pending;
 P6-T07 awaits the owner's decision)
-**Next task:** P5-HC1 — Human checkpoint 1 (owner); agent: P7-T07
+**Next task:** P5-HC1 — Human checkpoint 1 (owner); agent: P7-T07a
 **Name:** CT Studio · package/CLI `ctstudio` · project data `.ctstudio/` (ADR-015)
 **Last green commit:** `01732ce` (Check, Windows + Ubuntu; Integration, Windows + Ubuntu)
 
@@ -19,7 +19,7 @@ P6-T07 awaits the owner's decision)
   `.brres` files into `files/objects/` (or set up auto-add), rebuild, and retry the cannon.
   Later (agent): `--pt-dir` so the archive keeps the original's `./` folder (cosmetic;
   `wszst diff` lists every file as different without it).
-- P7-T07 — External edit reconciliation (agent; P7-T05e2 waits for the owner's two
+- P7-T07a — Capturing edits, core and CLI (agent; P7-T05e2 waits for the owner's two
   build-run answers, Needs human).
 
 ## Done (newest first)
@@ -2419,6 +2419,10 @@ P6-T07 awaits the owner's decision)
   Xvfb, no Python 3.12 yet. [ENVIRONMENT.md](docs/dev/ENVIRONMENT.md) — commit b69cc17
 
 ## Plan changes
+- 2026-12-23 P7-T07 split into a (capturing edits, core and CLI), b (forgetting captured
+  edits per material) and c (Keep & capture and Forget in the Materials window): reapplying
+  captured presets and "captured edits win" already exist (P7-T05); together the rest is
+  well over one ~400-line leaf.
 - 2026-12-21 P7-T06b split into b1 (the ABMatt command file) and b2 (`extra_import_args`).
   Agent decisions for b1 (owner may overrule): `post_import_commands` names the file, else
   `overrides/course_model.abmatt` runs when it is there; it runs after CT Studio's material
@@ -3539,6 +3543,10 @@ RiiStudio" warns before launching on a non-ASCII path (PHASE_02 P2-T05/P2-T08). 
   only notes left-out material settings although a command file stops the build. Fix: record
   the file as absent in the part record and, when there is a command file, list ABMatt and
   wimgt as needed in `components/status._tools`.
+- **TD-027 · P13-T06 · a re-capture keeps an old capture time (P7-T07a review 3 O1).** A
+  re-capture that saves a material's preset again with new values but no new fields keeps its earlier capture time in
+  `captured.json`/`CAPTURED.txt` (`capture._record` re-stamps only new or grown entries).
+  Fix: re-stamp every material written now, keep the time only for unchanged ones.
 - **TD-026 · P13-T06 · file names in the issues panel and report are not made visible
   (P7-T06c2 review 3 O1).** Hook messages write out hidden characters in script names
   (`hooks.visible_name`), but an error's `file`, shown through `report.shown_file` in the

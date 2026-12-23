@@ -576,6 +576,29 @@ regenerate → edit persists; renamed material reported; a captured cull and xlu
 survives a material rule that sets the opposite (rule present, edit kept, log names the
 skipped material); after "Forget captured edits" the rule applies.
 
+#### [ ] P7-T07a — Capturing edits (core and CLI)
+Capture the edited course model's material state into `overrides/captured/course_model/`
+(rszst `dump-presets` through `capture_material_state`), replacing an earlier capture only
+after a backup, with a readable summary beside it (which materials, what changed: a
+`brres-to-json` comparison of the built and the edited model). `ctstudio capture` runs it.
+**Acceptance:** integration test: generate → simulate edit → capture → change DAE →
+regenerate → edit persists; renamed material reported; summary lists the changed materials.
+Measured (TOOLS.md "Capturing outside edits"): ABMatt rewrites every material's lighting
+colours on save, so a material changed only there is left out unless named (agent, owner
+may overrule). The comparison needs the model the build made: the step keeps a copy in
+`.ctstudio/built/`. The edited model stays in place until the next build backs it up.
+
+#### [ ] P7-T07b — Forgetting captured edits per material (core and CLI)
+"Forget captured edits" for one material removes its preset (backup kept) and its summary
+lines, so material rules apply to it again; the orphan note names this control.
+**Acceptance:** a captured cull and xlu edit survives a rule that sets the opposite (rule
+present, edit kept, log names the skipped material); after forgetting, the rule applies.
+
+#### [ ] P7-T07c — Keep & capture and Forget in the Materials window
+After an Open in… edit of the built course model, the Materials window offers "Keep &
+capture" (shows the summary) and a per-material "Forget captured edits".
+**Acceptance:** GUI tests for capture, the summary shown, forget, and a failed capture.
+
 ### [ ] P7-T08 — Open-in for course model (incl. Wine)
 Wire BrawlCrate/RiiStudio launch for `course_model.brres` with Linux Wine support and a clear
 explanation panel: "Edit and save in BrawlCrate. CT Studio will detect the change and ask

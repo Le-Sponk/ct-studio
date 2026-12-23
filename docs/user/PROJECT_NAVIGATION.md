@@ -356,7 +356,14 @@ Cancel changes nothing: no file is moved, no backup is made and no setting chang
 Use Tab to reach Lock as manual or Discard… and Space to activate the focused button.
 In the Discard confirmation, Escape chooses Cancel; Enter also keeps the default Cancel
 unless you explicitly select Discard. The dashboard scrolls to keyboard-focused controls.
-There is no Capture button yet; capturing edits back into the source is planned for P7.
+For the course model there is a third way: keep only the material edits, so the model is
+still made from your Blender export and the edits are put back on every build. Run
+`ctstudio capture` in the project folder while CT Studio is closed (the card's button comes
+later). It lists the materials it kept and what changed in each (for example "road: which
+faces are drawn"), and saves them in `overrides/captured/course_model/` (`CAPTURED.txt`
+lists them). A material whose only change is its lighting colours is left out, because
+saving in ABMatt rewrites those in every material; name it with `--material NAME` to keep
+it. Build again to use the kept edits; material rules leave those materials alone.
 
 The choices are disabled in a read-only project, while statuses are being checked, during a
 build, while an edit dialog is open, or while another launch or file request is running.

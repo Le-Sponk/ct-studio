@@ -200,6 +200,16 @@ Every line matches this JSON Schema (the tests check it):
 }
 ```
 
+## `ctstudio capture [FOLDER] [--material NAME]...`
+Keep the material edits made to the course model in BrawlCrate or RiiStudio (the card's
+"Edited outside CT Studio"), so every later build applies them (P7-T07a; ARCHITECTURE §8).
+It needs RiiStudio CLI and takes the project's lock (CT Studio must not have it open).
+Prints the kept materials with what changed, the materials left out because only their
+lighting colours changed (`--material NAME` keeps one anyway; repeatable) and any material
+only in the edit. Files: `overrides/captured/course_model/` (`*.rspreset`, `captured.json`,
+`CAPTURED.txt`; replaced files are backed up beside them). Exit status: 0 captured,
+1 nothing captured (the reason and what to do are printed), 2 bad command line.
+
 ## `ctstudio open FILE [--with EDITOR] [--wine-prefix DIR]`
 
 - Picks the first installed editor for the file type: `.blend` Blender; `.brres` BrawlCrate,

@@ -110,12 +110,14 @@ def test_guide_explains_uncertain_start_and_unsafe_saved_state(wording: str) -> 
     assert wording in _outside()
 
 
-def test_guide_retains_keyboard_future_capture_and_linux_limits() -> None:
+def test_guide_retains_keyboard_capture_and_linux_limits() -> None:
     text = _outside()
-    for wording in ("tab", "space", "escape", "capture", "p7", "linux desktop appearance"):
+    for wording in ("tab", "space", "escape", "capture", "linux desktop appearance"):
         assert wording in text
     assert "not verified" in text
-    assert "no capture button" in text
+    # P7-T07a: capture is the command for now; the card's button is P7-T07c
+    assert "run ctstudio capture in the project folder while ct studio is closed" in text
+    assert "the card's button comes later" in text
 
 
 def test_start_docstring_does_not_treat_false_as_cancellation() -> None:

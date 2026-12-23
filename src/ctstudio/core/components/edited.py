@@ -48,7 +48,7 @@ def lock_as_manual(project: Project, part: str) -> Assigned:
 
     The caller publishes the returned manifest.
     """
-    spec, raw = _checked(project, part, LOCKED)
+    spec, raw = checked_edit(project, part, LOCKED)
     name = spec.outputs[0].rstrip("/")
     output = (project.root / GENERATED_DIR / name).resolve()
     not_done = f"the {spec.name} was not {LOCKED}"
@@ -70,7 +70,7 @@ def lock_as_manual(project: Project, part: str) -> Assigned:
 
 def discard_edit(project: Project, part: str) -> Path:
     """Move the edited output into a new backup folder, which is returned."""
-    spec, _raw = _checked(project, part, DISCARDED)
+    spec, _raw = checked_edit(project, part, DISCARDED)
     root = project.root
     name = spec.outputs[0].rstrip("/")
     backups = root / BACKUP_DIR
@@ -115,8 +115,9 @@ def _remove_empty(folders: list[Path]) -> None:
             continue  # not empty, or never made because the failure came first
 
 
-def _checked(project: Project, part: str, done: str) -> tuple[ComponentSpec, bytes]:
-    """The part, and ctstudio.toml's bytes, when the action may go ahead; else ProjectError."""
+def checked_edit(project: Project, part: str, done: str) -> tuple[ComponentSpec, bytes]:
+    """The part, and ctstudio.toml's bytes, when an action on its outside edit (lock,
+    discard, capture) may go ahead; else ProjectError saying it was not ``done``."""
     spec = _made_part(part, done)
     if project.read_only:
         reason = project.read_only_reason or "it is open elsewhere"

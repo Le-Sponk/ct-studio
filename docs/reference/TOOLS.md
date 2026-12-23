@@ -1172,6 +1172,25 @@ The fixture DAE imported plain and with each argument (`spike.py` in the P7-T06b
   anyway (collision and positions keep Blender's size).
 - `core/tools/import_args.py` checks the arguments for the build's tool before any step.
 
+### Capturing outside edits (P7-T07a, measured 2026-12-23 on Windows, rszst 5.11.5, ABMatt 1.3.2)
+The fixture DAE imported, then edited and compared (`p7/t07/probe1-4.py` in the notes):
+- `brres-to-json`: top level `models`, `textures`, `srts`, `pats`, `clrs`, `chrs`, `viss`;
+  each model has `materials`, each material `name`, `id`, `cullMode`, `xlu`, `flag`,
+  `samplers`, `chanData`, `tevColors`, `mStages`, `texGens`… An SRT0 is an `srts` entry
+  whose `matrices[].target.materialName` names the material it moves.
+- `dump-presets` writes `<material name>.rspreset` per material; two dumps of one model are
+  byte-identical. `import-brres --preset-path DIR` builds normally with other files in the
+  folder (`summary.json`, `.txt`) and reapplies only the presets given; a reapplied cull
+  and xlu edit matches the edit field for field, and so does an SRT0 (presets carry it).
+- **ABMatt can rewrite every material on save:** on a plain `import-brres` model (no
+  texture steps), after `set material cullmode:none` on one material and `xlu:true` on
+  another, every material's `chanData` (light channel colours) differs, so every preset
+  differs too, and `xlu:true` also set the first sampler's `mMinFilter` lin_mip_lin →
+  Linear. On the model CT Studio's build makes, the same edits changed only `cullMode`, and
+  `xlu` with `flag` 0 → 2147483648 (`tests/integration/test_capture_real.py` pins this).
+  CT Studio's capture leaves a material whose only change is `chanData` out unless it is
+  named. BrawlCrate's save is not measured yet (HC1 step 8).
+
 ### ABMatt command files (P7-T06b1, measured 2026-12-21 on Windows, ABMatt 1.3.2)
 An rszst import of the fixture DAE, then `abmatt -b t.brres -f c.txt -o`:
 - All or nothing: `set ... for road` then a line matching nothing exits 1 ("No items found

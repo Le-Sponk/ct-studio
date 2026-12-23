@@ -17,7 +17,9 @@ then). Its params are the course model's texture and material overrides without 
 unknown keys, the backend and the model name, so the cache skips it until one of those or
 an input changes (or a tool's version). The run
 analyses the pictures, builds in a work folder inside ``.ctstudio/`` (one left by a killed
-run is removed first; this one afterwards), and reports the run's notes as warnings.
+run is removed first; this one afterwards), and reports the run's notes as warnings. It
+keeps a copy of the model in ``.ctstudio/built/`` (``BUILT_DIR``): Keep & capture compares
+an outside edit with it (``components.capture``, P7-T07a).
 """
 
 from __future__ import annotations
@@ -35,6 +37,7 @@ from ctstudio.core.build.stage import manual_parts
 from ctstudio.core.components.registry import COMPONENT_BY_ID, ComponentSpec
 from ctstudio.core.components.state import GENERATED_DIR
 from ctstudio.core.errors import BuildGraphError, Cancelled
+from ctstudio.core.fsutil import atomic_write_bytes
 from ctstudio.core.pipelines.backends import Found, backend_tools, chosen_backend, make_backend
 from ctstudio.core.pipelines.brres_backend import BackendId, BrresBackend, CommandFile
 from ctstudio.core.pipelines.course_model import (
@@ -52,6 +55,7 @@ from ctstudio.core.validation.issues import Issue
 
 PART = "course_model"
 CAPTURED_DIR = "overrides/captured"
+BUILT_DIR = ".ctstudio/built"  # a copy of each model the step made, for capture (P7-T07a)
 COMMANDS = "overrides/course_model.abmatt"
 IMPL_VERSION = 1
 _IMPORT_WRONG = (
@@ -113,6 +117,9 @@ def course_model_step(
             result = make_course_model(made, given, work, target, model=model)
         finally:
             shutil.rmtree(work, ignore_errors=True)
+        built = root / BUILT_DIR / spec.outputs[0]
+        built.parent.mkdir(parents=True, exist_ok=True)
+        atomic_write_bytes(built, target.read_bytes())  # what an outside edit is compared with
         return NodeResult(tuple(_issue(spec, note) for note in result.notes))
 
     params: dict[str, object] = {

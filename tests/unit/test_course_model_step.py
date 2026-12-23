@@ -121,6 +121,8 @@ def test_the_step_builds_and_reports_its_notes(tmp_path: Path) -> None:
     result = node.run(context(tmp_path, manifest))
     target = tmp_path / ".ctstudio" / "stage" / "course_model.brres"
     assert target.read_bytes() == ARCHIVE
+    kept = tmp_path / ".ctstudio" / "built" / "course_model.brres"
+    assert kept.is_file() and kept.read_bytes() == ARCHIVE, "a copy for capture to compare with"
     assert [(i.severity, i.code, i.component) for i in result.issues] == [
         ("warning", "PICTURE_CONVERTED", "course_model")
     ]

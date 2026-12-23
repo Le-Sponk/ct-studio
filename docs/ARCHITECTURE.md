@@ -504,8 +504,24 @@ names against the regenerated material list and warn the user about orphans — 
 reports this. Before any overwrite of a file whose hash differs from what the app last
 wrote, a timestamped backup is made — no exceptions.
 
-Choice 1 (Keep & capture) is Phase 7. Choices 2 and 3 are core functions in
-`core/components/edited.py`; the GUI offers them on the card's banner (§10).
+Choices 2 and 3 are core functions in `core/components/edited.py`; the GUI offers them on
+the card's banner (§10). Choice 1 is `core/components/capture.py` (P7-T07a; its button is
+P7-T07c), for the course model only:
+- Each run of the course model step keeps a copy of the model it made in
+  `.ctstudio/built/course_model.brres`. `capture_edit(project, rszst, *, materials=())`
+  refuses unless that copy is the model the last build recorded (state.json digest), so
+  the comparison is with what was really edited.
+- It compares the two through rszst `brres-to-json` (`capture_diff.changed_materials`,
+  material by material by name, animations counted for the material they move), dumps
+  the edited model's presets and keeps those of the changed materials in
+  `overrides/captured/course_model/`, with `captured.json` (each material's changed
+  fields) and `CAPTURED.txt` (the same in words). Replaced files are backed up beside them.
+- A material whose only change is its lighting colours (`chanData`) is left out unless
+  named: ABMatt rewrites them in every material on save (TOOLS.md). Materials only in the
+  edit are named: no build can apply edits to them.
+- The edited model is left in place; the next build backs it up and replaces it.
+  Refusals use `edited.checked_edit` (as Lock and Discard), and also an ABMatt-only
+  project (it cannot reapply presets).
 - `edited_files(project, part)` lists the outputs changed, or added to an output folder, since
   they were made (`status.output_changes`, the comparison the status uses). A gone output is
   not an edit.
