@@ -5,9 +5,9 @@
 
 **Current phase:** 6 — Blender bridge (P6 gate passed, tag `phase-06-done`; HC1 pending;
 P6-T07 awaits the owner's decision)
-**Next task:** P5-HC1 — Human checkpoint 1 (owner); agent: P7-T07b
+**Next task:** P5-HC1 — Human checkpoint 1 (owner); agent: P7-T07c
 **Name:** CT Studio · package/CLI `ctstudio` · project data `.ctstudio/` (ADR-015)
-**Last green commit:** `c8b760e` (Check, Windows + Ubuntu; Integration, Windows + Ubuntu)
+**Last green commit:** `ae52ff8` (Check, Windows + Ubuntu; Integration, Windows + Ubuntu)
 
 ## In progress
 - P5-HC1 — Human checkpoint 1 (owner, on the Mint host): see "Needs human — BLOCKING".
@@ -19,13 +19,22 @@ P6-T07 awaits the owner's decision)
   `.brres` files into `files/objects/` (or set up auto-add), rebuild, and retry the cannon.
   Later (agent): `--pt-dir` so the archive keeps the original's `./` folder (cosmetic;
   `wszst diff` lists every file as different without it).
-- P7-T07b — Forgetting captured edits per material, core and CLI (agent; P7-T05e2 waits
-  for the owner's two build-run answers, Needs human). Plan: `core/components/forget.py`
-  (presets moved aside as backups, record kept true), `ctstudio forget --material NAME`,
-  the kept/orphan notes name it; real-tool test: captured edits win over opposite rules
-  until forgotten.
+- P7-T07c — Keep & capture and Forget in the Materials window (agent; P7-T05e2 waits for the
+  owner's two build-run answers, Needs human).
 
 ## Done (newest first)
+- 2026-12-23 P7-T07b Forgetting captured edits per material, core and CLI (`ae52ff8`).
+  `ctstudio forget --material NAME` moves a material's kept edit aside as a backup and takes
+  it off the list, so the material rules apply to it again from the next build. Names are
+  checked first (nothing changes on a refusal); a held file says what was forgotten and
+  forgetting again repairs the list; a stale record never moves another file. The build's
+  "kept your BrawlCrate edits" note now names the user's settings it skipped and the
+  command (agent: the command until P7-T07c's button, owner may overrule). Review 1
+  NEEDS_REVISION (held CAPTURED.txt retry), fixed; review 2 APPROVE. 40 mutants caught.
+  Gate 7,549 / 12; integration 219 / 25 locally, incl. captured edits winning over opposite
+  rules until forgotten. CI: Check Windows 7,544/17 (job 158218408626), Ubuntu 7,539/22
+  (job 158218409227); Integration Windows 217/21 (job 158218409088), Ubuntu 221/17 (job
+  158218408495).
 - 2026-12-23 P7-T07a Capturing edits, core and CLI (`c8b760e`). `ctstudio capture` compares
   the course model edited in BrawlCrate/RiiStudio with the copy each build now keeps in
   `.ctstudio/built/`, keeps the changed materials' presets in

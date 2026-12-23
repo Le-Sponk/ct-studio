@@ -588,7 +588,7 @@ colours on save, so a material changed only there is left out unless named (agen
 may overrule). The comparison needs the model the build made: the step keeps a copy in
 `.ctstudio/built/`. The edited model stays in place until the next build backs it up.
 
-#### [ ] P7-T07b — Forgetting captured edits per material (core and CLI)
+#### [x] P7-T07b — Forgetting captured edits per material (core and CLI) (commit ae52ff8)
 "Forget captured edits" for one material removes its preset (backup kept) and its summary
 lines, so material rules apply to it again; the orphan note names this control.
 **Acceptance:** a captured cull and xlu edit survives a rule that sets the opposite (rule
