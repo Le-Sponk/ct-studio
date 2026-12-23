@@ -118,8 +118,10 @@ docs/
   (`posteffect/` is a folder; objects and track info have none), `required` (all but
   objects), tool ids per mode, and its `ctstudio.toml` table (`objects`: none, `track_info`:
   `[project]`). Modes are `auto`, `manual` and `template`. The skybox's `template` mode copies
-  an original track's skybox (`template_track`, PROJECT_BRIEF §5). Only manual mode is built
-  today (§7); Phases 6-8 build the auto and template modes.
+  an original track's skybox (`template_track`, PROJECT_BRIEF §5). Auto mode is built for the
+  course model and, from its own collection, the skybox (P7-T09: the course model's step for
+  part `skybox`, model `vrcorn`, its own `[components.skybox]` overrides, the course model's
+  backend; no collection chosen stops the plan); Phases 7-8 build the others.
 - **FileKind** — `core/formats/magic.py` `identify(path)` recognises SZS (Yaz0), U8, BRRES,
   KMP, KCL, the four post-effect files with a magic, PNG, DAE, OBJ and .blend (plain, gzip or
   Zstandard) from contents only; byte layouts in MKW_DOMAIN §11. Size fields must match, so

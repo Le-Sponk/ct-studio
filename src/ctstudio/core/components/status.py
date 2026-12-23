@@ -112,6 +112,8 @@ def settings_key(manifest: Manifest, component: str) -> str:
     table = manifest_io.as_data(getattr(manifest.components, component))
     table.pop("file", None)
     used: dict[str, object] = {"component": table}
+    if component == "skybox" and table["mode"] == "auto":  # made by the course model's tool
+        used["backend"] = manifest.components.course_model.backend
     if "blender" in spec.tools_for(str(table["mode"])):
         used["blend"] = manifest.project.blend
         blender = manifest_io.as_data(manifest.blender)
@@ -236,6 +238,8 @@ def _blockers(
             missing.append("no .blend file chosen for this project")
         elif not input_path(project.root, blend).is_file():
             missing.append(f"{blend} was not found")
+    if spec.id == "skybox" and mode == "auto" and not project.manifest.blender.collections.skybox:
+        missing.append("no Blender collection is chosen for it")  # the build stops (P7-T09)
     return tuple(missing)
 
 
@@ -243,9 +247,9 @@ def _tools(
     spec: ComponentSpec, manifest: Manifest, mode: str, tools: Collection[str]
 ) -> tuple[tuple[str, ...], tuple[str, ...]]:
     """The tools the part needs, and plain notes on what it is made without. A course model
-    in auto mode needs Blender and the tools of the backend the build would choose
-    (``backends.chosen_backend``); its optional tools are only noted (P7-T05b2)."""
-    if spec.id != "course_model" or mode != "auto":
+    or skybox in auto mode needs Blender and the tools of the backend the build would choose
+    (``backends.chosen_backend``); its optional tools are only noted (P7-T05b2, P7-T09)."""
+    if spec.id not in ("course_model", "skybox") or mode != "auto":
         return spec.tools_for(mode), ()
     backend = chosen_backend(manifest.components.course_model.backend, tools.__contains__)
     left = tuple(

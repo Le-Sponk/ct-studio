@@ -223,6 +223,8 @@ def _skybox(t: Table) -> m.Skybox:
         mode=t.choice("mode", m.SKYBOX_MODES, "auto"),
         file=t.optional_text("file"),
         template_track=t.member("template_track", SLOTS, DEFAULT_SLOT, _SLOT),
+        textures={name: _texture(e) for name, e in t.named("textures").items()},
+        materials={name: _material(e) for name, e in t.named("materials").items()},
         extra=t.rest(),
     )
 

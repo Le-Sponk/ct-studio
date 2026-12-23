@@ -86,12 +86,30 @@ def test_the_status_text(tmp_path: Path) -> None:
     assert lines[at + 1 : at + 3] == [f"        {NEVER}", f"        without ABMatt, {MATERIALS}"]
 
 
-def test_other_parts_keep_their_own_tools(tmp_path: Path) -> None:
-    """Only the course model is built by the chosen backend so far (P7-T09: the others)."""
+def test_a_skybox_from_blender_needs_the_course_model_s_tool(tmp_path: Path) -> None:
+    """The skybox in auto mode is built by the course model's backend (P7-T09)."""
     manifest = changed(project(tmp_path), course_model={"backend": "default"})
     found = frozenset(FIVE - {"rszst"})
     statuses = evaluate(Project(tmp_path, manifest), found, load_state(tmp_path))
     assert statuses["course_model"].state is State.MISSING
     assert statuses["skybox"] == ComponentStatus(
+        State.MISSING, ("vrcorn_model.brres has not been made yet",)
+    )
+    named = changed(project(tmp_path), course_model={"backend": "rszst"})
+    statuses = evaluate(Project(tmp_path, named), found, load_state(tmp_path))
+    assert statuses["skybox"] == ComponentStatus(
         State.ERROR, ("vrcorn_model.brres has not been made yet", needs("RiiStudio CLI"))
     )
+    statuses = evaluate(Project(tmp_path, manifest), frozenset(FIVE - {"blender"}))
+    assert statuses["skybox"].state is State.ERROR
+    assert needs("Blender") in statuses["skybox"].reasons
+    none = changed(manifest, collections={"skybox": ""})  # "(none)" in the mapping window
+    statuses = evaluate(Project(tmp_path, none), FIVE, load_state(tmp_path))
+    assert statuses["skybox"] == ComponentStatus(
+        State.ERROR,
+        ("vrcorn_model.brres has not been made yet", "no Blender collection is chosen for it"),
+    )
+    template = changed(none, skybox={"mode": "template"})  # copied, not from Blender
+    statuses = evaluate(Project(tmp_path, template), FIVE, load_state(tmp_path))
+    assert "no Blender collection is chosen for it" not in statuses["skybox"].reasons
+    assert "no Blender collection is chosen for it" not in statuses["course_model"].reasons

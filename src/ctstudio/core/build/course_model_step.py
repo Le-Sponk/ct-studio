@@ -1,7 +1,9 @@
 """The course model's build step in auto mode (P7-T05b1): ``stage:course_model``.
 
 ``auto_parts`` gives, for a course model in auto mode, the Blender export and this step;
-every other part is made as ``manual`` says (``stage.manual_parts``). The backend is chosen
+a skybox in auto mode (P7-T09) is the same step for its own collection, named ``vrcorn``
+with its own overrides (``[components.skybox]``) and the course model's backend; every
+other part is made as ``manual`` says (``stage.manual_parts``). The backend is chosen
 when the build is planned: the project file's ``backend`` when it names one, else RiiStudio
 CLI when it is found, else ABMatt with wimgt (ADR-004). The step's tools are that backend's
 own with wimgt and wszst for texture formats (a missing one stops the plan, naming it),
@@ -46,7 +48,13 @@ from ctstudio.core.pipelines.course_model import (
     ModelNote,
     make_course_model,
 )
-from ctstudio.core.project.manifest import Manifest, MaterialOverride, TextureOverride
+from ctstudio.core.project.manifest import (
+    CourseModel,
+    Manifest,
+    MaterialOverride,
+    Skybox,
+    TextureOverride,
+)
 from ctstudio.core.textures.analyze import TextureAnalyzer
 from ctstudio.core.tools.discovery import ToolLocation
 from ctstudio.core.tools.import_args import HINT, TOOL_NAMES, problems
@@ -54,6 +62,8 @@ from ctstudio.core.tools.process import CancelToken
 from ctstudio.core.validation.issues import Issue
 
 PART = "course_model"
+SKYBOX = "skybox"
+MODELS = {PART: MODEL, SKYBOX: "vrcorn"}  # the parts this step makes, and their model names
 CAPTURED_DIR = "overrides/captured"
 BUILT_DIR = ".ctstudio/built"  # a copy of each model the step made, for capture (P7-T07a)
 COMMANDS = "overrides/course_model.abmatt"
@@ -66,6 +76,11 @@ _CHOSEN = (
     ' CT Studio chose that tool because backend is "default"; set [components.course_model] '
     'backend to "rszst" or "abmatt" to match these arguments.'
 )
+_NO_SKY = "The skybox is set to come from Blender, but no collection is chosen for it."
+_NO_SKY_HINT = (
+    "Choose its collection in Project → Blender collections…, or set [components.skybox] "
+    'mode to "template" or "manual" in ctstudio.toml.'
+)
 type MakeBackend = Callable[[BackendId, Mapping[str, ToolLocation], CancelToken], BrresBackend]
 
 
@@ -74,16 +89,23 @@ def auto_parts(root: Path, manifest: Manifest, found: Found) -> MakePart:
     manual = manual_parts(root, manifest)
 
     def make(spec: ComponentSpec, mode: str) -> Iterable[Node] | None:
-        if spec.id != PART or mode != "auto":
+        if spec.id not in MODELS or mode != "auto":
             return manual(spec, mode)
+        if spec.id == SKYBOX and not manifest.blender.collections.skybox:
+            raise BuildGraphError(_NO_SKY, hint=_NO_SKY_HINT)  # else nothing is exported
         export = blender_export_step(root, manifest)
         backend = chosen_backend(manifest.components.course_model.backend, found)
-        if wrong := problems(backend, manifest.components.course_model.extra_import_args):
+        if spec.id == PART and (
+            wrong := problems(backend, manifest.components.course_model.extra_import_args)
+        ):
             message = _IMPORT_WRONG.format(TOOL_NAMES[backend]) + "; ".join(wrong) + "."
             if manifest.components.course_model.backend == "default":
                 message += _CHOSEN
             raise BuildGraphError(message, hint=HINT)
-        step = course_model_step(root, manifest, backend, backend_tools(backend, found))
+        tools = backend_tools(backend, found)
+        step = course_model_step(
+            root, manifest, backend, tools, part=spec.id, model=MODELS[spec.id]
+        )
         return [step] if export is None else [export, step]  # auto: always exported
 
     return make
@@ -103,12 +125,11 @@ def course_model_step(
     spec = COMPONENT_BY_ID[part]
     target = root / GENERATED_DIR / spec.outputs[0]
     captured = root / CAPTURED_DIR / part
-    table = manifest.components.course_model
 
     def run(ctx: BuildContext) -> NodeResult:
         given = _given(root, part, manifest, captured)
         if ctx.cancel.cancelled:  # the pictures took a while to look at
-            raise Cancelled("Building the course model")
+            raise Cancelled(f"Building the {spec.name.lower()}")
         for old in (root / ".ctstudio").glob(f".{part}-*"):  # left by a killed build
             shutil.rmtree(old, ignore_errors=True)
         work = Path(tempfile.mkdtemp(dir=root / ".ctstudio", prefix=f".{part}-"))
@@ -122,24 +143,17 @@ def course_model_step(
         atomic_write_bytes(built, target.read_bytes())  # what an outside edit is compared with
         return NodeResult(tuple(_issue(spec, note) for note in result.notes))
 
-    params: dict[str, object] = {
-        "backend": backend,
-        "model": model,
-        "textures": {name: _known(entry) for name, entry in table.textures.items()},
-        "materials": {name: _known(entry) for name, entry in table.materials.items()},
-    }
-    if part == PART and table.extra_import_args:  # absent when none: older keys still match
-        params["import_args"] = list(table.extra_import_args)
-
     def pictures() -> tuple[Path, ...]:
         return export_files(root, part)[1:]
 
-    inputs = (export_file(root, part), captured, command_file(root, manifest))
+    inputs = (export_file(root, part), captured)
+    if part == PART:  # the command file is the course model's (P7-T06b1)
+        inputs = (*inputs, command_file(root, manifest))
     return Node(
         f"stage:{part}",
         inputs,
         (target,),
-        params,
+        _params(manifest, part, backend, model),
         tuple(tools),
         frozenset(),
         IMPL_VERSION,
@@ -147,6 +161,27 @@ def course_model_step(
         component=part,
         late_inputs=pictures,
     )
+
+
+def _params(manifest: Manifest, part: str, backend: BackendId, model: str) -> dict[str, object]:
+    """The step's settings for its cache key: the part's overrides without their unknown
+    keys, the backend, the model name and the course model's extra import arguments."""
+    table = overrides(manifest, part)
+    params: dict[str, object] = {
+        "backend": backend,
+        "model": model,
+        "textures": {name: _known(entry) for name, entry in table.textures.items()},
+        "materials": {name: _known(entry) for name, entry in table.materials.items()},
+    }
+    extra = manifest.components.course_model.extra_import_args
+    if part == PART and extra:  # absent when none: older keys still match
+        params["import_args"] = list(extra)
+    return params
+
+
+def overrides(manifest: Manifest, part: str) -> CourseModel | Skybox:
+    """The project-file table holding ``part``'s texture and material overrides."""
+    return manifest.components.skybox if part == SKYBOX else manifest.components.course_model
 
 
 def command_file(root: Path, manifest: Manifest) -> Path:
@@ -215,9 +250,9 @@ def _given(root: Path, part: str, manifest: Manifest, captured: Path) -> CourseM
     pictures = tuple(p for p in export_files(root, part)[1:] if p.is_file())
     found = TextureAnalyzer().analyze_all(pictures)
     analyses = {picture.name: outcome for picture, outcome in zip(pictures, found, strict=True)}
-    table = manifest.components.course_model
+    table = overrides(manifest, part)
     commands = _commands(root, manifest) if part == PART else None
-    extra = table.extra_import_args if part == PART else ()
+    extra = manifest.components.course_model.extra_import_args if part == PART else ()
     return CourseModelInput(
         dae, pictures, analyses, table.textures, table.materials, captured, commands, extra
     )

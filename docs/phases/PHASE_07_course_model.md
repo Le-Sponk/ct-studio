@@ -634,9 +634,22 @@ outside-edit banner offers Keep material edits…, which opens Project → Cours
 Skybox (Blender collection mode) uses the same node with model name `vrcorn` and its own texture /
 material overrides namespace. (Template/manual modes come in P8.)
 **Acceptance:** fixture skybox builds; `wszst check` doesn't flag it.
+Done so far: `auto_parts` builds a skybox in auto mode with the course model's step
+(`course_model_step(part="skybox", model="vrcorn")`): the export's `vrcorn_model.dae` becomes
+`vrcorn_model.brres` with the course model's backend and the skybox's own
+`[components.skybox.textures]` / `.materials` (the course model's command file and extra
+import arguments are its own). No skybox collection stops the plan with a plain message, and the
+Skybox card says so beforehand; the card's status names the same tools as the course model's. The Textures and Materials
+windows stay course-model-only (agent, owner may overrule): skybox choices are set in
+`ctstudio.toml`. Test: `tests/integration/test_skybox_build_real.py` (the fixture's Skybox).
 
 ### [ ] P7-GATE — Phase review
 ### [ ] P7-HC2 — Human checkpoint 2
 Add when writing the steps (from P7-T01a): open one model saved by BrawlCrate in CT Studio
 (its reader accepts MDL0 v11 and TEX0 v1/v3 only; TEX0 v1 is accepted from the format notes
 and was never read from a real file) and note any refusal message.
+Add when writing the steps (from P7-T09 review): build a skybox from a Blender collection
+and look at it in Dolphin: is it seen from inside the sphere (CT Studio's default draws the
+front of each face, right for an inside-out sphere; an ordinary sphere with outward
+normals would be invisible from inside), and do lighting and fog look as on an original
+track's sky? If not, give skybox materials their own defaults.

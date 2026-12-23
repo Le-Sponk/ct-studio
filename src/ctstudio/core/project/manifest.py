@@ -162,6 +162,9 @@ class Skybox:
     mode: SkyboxMode = "auto"
     file: str | None = None
     template_track: str = DEFAULT_SLOT  # used in "template" mode
+    # auto mode (P7-T09): the skybox's own overrides, as the course model's
+    textures: Mapping[str, TextureOverride] = field(default_factory=lambda: {})
+    materials: Mapping[str, MaterialOverride] = field(default_factory=lambda: {})
     extra: Mapping[str, object] = field(default_factory=_extra)
 
 

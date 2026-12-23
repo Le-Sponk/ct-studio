@@ -67,6 +67,7 @@ computer, the same for every project (Settings → Build → This computer).
 | `[components.kmp]` `editor` | Which KMP editor CT Studio opens. | `lorenzi`, `kmp_cloud` |
 | `[components.posteffect]` `template_track` | The original track whose lighting and effects to copy. | an original track or arena file name |
 | `[components.skybox]` `template_track` | The original track whose sky to copy, in `template` mode. | an original track or arena file name |
+| `[components.skybox.textures."<name>.png"]`, `[components.skybox.materials."<name>"]` | In `auto` mode the skybox is made from its Blender collection like the course model (a model named `vrcorn`, by the course model's `backend`), with its own choices for its textures and materials: the same keys and values as the course model's. The Textures and Materials windows show the course model only; set these here. | as for the course model |
 | `[hooks]` `post_stage`, `post_build` | Your own scripts, run during full builds once you allow them (see [Hook scripts](#hook-scripts)). | a path, relative to the project folder when inside it, or empty for none |
 
 ## Hook scripts
